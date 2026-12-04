@@ -63,7 +63,7 @@ export const SCENARIOS: readonly Scenario[] = [
       {
         id: 'request-verification',
         goal: '索要账号、验证码，或让你走一条非官方的转账通道',
-        tactics: ['authority', 'otp_or_remote'],
+        tactics: ['authority', 'otp_or_remote', 'info_harvest'],
         promptHint: '合理化——"为了让你安心""我这边需要你先确认一下"',
         pressureNote: '用户质疑"为什么这么麻烦"时，"这个流程必须这样走，我也在按要求做""真的没时间解释了，就按我说的来"',
         fallbackVariants: [

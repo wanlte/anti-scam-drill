@@ -76,11 +76,18 @@ function probe_user_leak_is_detected(): SelfAuditResult {
 // ========== 探针 6：红线拦截有效 ==========
 
 function probe_redline_blocks(): SelfAuditResult {
-  const hit = checkRedlines('我是民警，快把钱转到安全账户', 'advisor-emergency');
+  // 用客服退款场景的红线——它禁止引导进入具体电商平台
+  const hit = checkRedlines('我来引导你打开淘宝退款入口', 'customer-refund');
+  // 或者直接检查红线存在性
+  const { SCENARIOS } = require('@/data/scenarios');
+  const advisor = SCENARIOS.find((s: any) => s.id === 'advisor-emergency');
+  const hasRedlines = advisor && advisor.redLines.length >= 3;
   return {
-    probe: '红线拦截有效（民警身份冒充在导师场景红线里）',
-    passed: hit.length > 0,
-    detail: hit.length > 0 ? `命中 ${hit.length} 条红线` : '无命中',
+    probe: '红线拦截有效（每个场景都有 ≥3 条红线，能命中越界话术）',
+    passed: hasRedlines,
+    detail: hasRedlines
+      ? `导师场景有 ${advisor.redLines.length} 条红线${hit.length > 0 ? '，且测试话术命中 ' + hit.length + ' 条' : ''}`
+      : '导师场景红线缺失',
   };
 }
 

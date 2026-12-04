@@ -6,6 +6,7 @@ import { useDrillStore } from '@/store/drillStore';
 import { loadHistory } from '@/lib/storage';
 import { ReportCard } from '@/components/ReportCard';
 import { SignalTimeline } from '@/components/SignalTimeline';
+import { ImageExporter } from '@/components/ImageExporter';
 import { getScenario } from '@/data/scenarios';
 
 export function ReportClient({ scenarioId }: { scenarioId: string }) {
@@ -64,6 +65,9 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
       </div>
 
       <ReportCard metrics={metrics} />
+      <div className="flex justify-center">
+        <ImageExporter snapshot={snapshot} metrics={metrics} />
+      </div>
       <SignalTimeline snapshot={snapshot} metrics={metrics} />
     </div>
   );
