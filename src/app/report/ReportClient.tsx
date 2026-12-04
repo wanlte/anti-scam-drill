@@ -47,10 +47,10 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
   if (!snapshot || !metrics) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <div className="text-neutral-500 mb-4">没有可用的演练记录。</div>
+        <div className="text-muted-foreground mb-4">没有可用的演练记录。</div>
         <Link
           href="/train"
-          className="inline-block rounded-full bg-primary px-6 py-2 text-primary-foreground font-medium"
+          className="inline-flex items-center gap-2 rounded-control bg-primary px-6 py-2.5 text-primary-foreground font-medium shadow-primary transition hover:bg-primary-dark"
         >
           开始一次随机演练
         </Link>
@@ -62,44 +62,44 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
     <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-xs text-neutral-500">训练报告 · 场景揭晓</div>
-          <h1 className="text-2xl font-bold mt-1">本次演练结果</h1>
+          <div className="text-xs text-muted-foreground">训练报告 · 场景揭晓</div>
+          <h1 className="text-2xl font-semibold tracking-tight mt-1">本次演练结果</h1>
         </div>
         <div className="flex gap-2 text-sm">
           <Link
             href={`/train?scenario=${scenarioId}`}
-            className="rounded-lg bg-primary px-3 py-1.5 text-primary-foreground hover:bg-primary-dark"
+            className="rounded-control bg-primary px-3.5 py-1.5 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
           >
             重练本场景
           </Link>
-          <Link href="/train" className="rounded-lg border border-border px-3 py-1.5 hover:bg-neutral-100">
+          <Link href="/train" className="rounded-control border border-border px-3.5 py-1.5 text-foreground/80 transition hover:bg-muted">
             随机盲抽
           </Link>
-          <Link href="/scenarios" className="rounded-lg border border-border px-3 py-1.5 hover:bg-neutral-100">
+          <Link href="/scenarios" className="rounded-control border border-border px-3.5 py-1.5 text-foreground/80 transition hover:bg-muted">
             了解盲抽机制
           </Link>
         </div>
       </div>
 
       {scoreDelta !== null && (
-        <div className={`rounded-xl border px-4 py-3 text-sm flex items-center justify-between ${
-          scoreDelta >= 0 ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : 'border-amber-200 bg-amber-50 text-amber-800'
+        <div className={`rounded-card border px-4 py-3 text-sm flex items-center justify-between ${
+          scoreDelta >= 0 ? 'border-safe/30 bg-safe-soft text-safe' : 'border-warning/30 bg-warning-soft text-warning'
         }`}>
           <span>与上次同场景演练（{prevScore} 分）相比</span>
-          <span className="font-bold">
+          <span className="font-semibold tabular-nums">
             {scoreDelta >= 0 ? `进步 ${scoreDelta} 分 ↑` : `退步 ${Math.abs(scoreDelta)} 分 ↓`}
           </span>
         </div>
       )}
       {scoreDelta === null && (
-        <div className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-neutral-500">
+        <div className="rounded-card border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
           这是你在「{scenario.title}」的首次演练——再练一次就能看到分数变化。
         </div>
       )}
 
       <Link
         href="/quiz?phase=post"
-        className="block rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary hover:bg-primary/10"
+        className="block rounded-card border border-primary/25 bg-primary-soft px-4 py-3 text-sm font-medium text-primary transition hover:bg-primary/10"
       >
         做完演练，花 2 分钟做个后测 → 量化你这次训练的能力提升
       </Link>

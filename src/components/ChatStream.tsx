@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { LifeBuoy, Send, MessageSquare, Sparkles } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
 import { getScenario } from '@/data/scenarios';
@@ -97,19 +98,24 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
   }, [input, typing, store, scenarioId]);
 
   if (!scenario) {
-    return <div className="p-8 text-center text-neutral-500">场景不存在。</div>;
+    return <div className="p-8 text-center text-muted-foreground">场景不存在。</div>;
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 flex flex-col h-[calc(100vh-120px)]">
+    <div className="mx-auto max-w-2xl px-4 py-5 flex flex-col h-[calc(100vh-120px)]">
       {/* 顶部：场景标题 + 进度 */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <div className="text-xs text-neutral-500">
-            {blind ? '随机盲抽 · 场景未知' : '正在训练'}
+      <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-border">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary">
+            <MessageSquare className="h-4 w-4" />
           </div>
-          <div className="font-semibold">
-            {blind ? '？？？' : scenario.title}
+          <div className="min-w-0">
+            <div className="text-xs text-muted-foreground">
+              {blind ? '随机盲抽 · 场景未知' : '正在训练'}
+            </div>
+            <div className="font-semibold text-foreground truncate">
+              {blind ? '？？？' : scenario.title}
+            </div>
           </div>
         </div>
         <TurnProgress
@@ -128,7 +134,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
         )}
 
         {store.turns.map(turn => (
-          <div key={turn.turnIndex}>
+          <div key={turn.turnIndex} className="space-y-3">
             <Bubble side="user">{turn.userText}</Bubble>
             <Bubble side="scammer">
               {turn.turnIndex === store.turns.length - 1 && showTypewriter && typing ? (
@@ -143,10 +149,13 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
         {/* 正在输入 */}
         {typing && store.turns.length > 0 && (
           <Bubble side="scammer">
-            <span className="inline-flex gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce" />
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.15s]" />
-              <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.3s]" />
+            <span className="inline-flex items-center gap-1.5 py-1">
+              <Sparkles className="h-3 w-3 text-primary animate-pulse" />
+              <span className="inline-flex gap-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce" />
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.15s]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.3s]" />
+              </span>
             </span>
           </Bubble>
         )}
@@ -154,7 +163,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
 
       {/* 输入区 */}
       <div className="border-t border-border pt-3">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-end">
           <textarea
             ref={inputRef}
             value={input}
@@ -168,17 +177,18 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
             rows={2}
             disabled={store.phase !== 'playing'}
             placeholder={typing ? '对方正在输入… 你可以先在心里想好，等一下回车发送' : '输入你的回应… 回车发送（Shift+Enter 换行）'}
-            className="flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="flex-1 resize-none rounded-control border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-neutral-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
           />
           <button
             onClick={handleSubmit}
             disabled={!input.trim() || typing || store.phase !== 'playing'}
-            className="shrink-0 rounded-lg bg-primary px-4 font-medium text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-primary-dark transition"
+            className="shrink-0 h-[46px] inline-flex items-center gap-1.5 rounded-control bg-primary px-4 font-medium text-primary-foreground transition hover:bg-primary-dark disabled:opacity-40 disabled:cursor-not-allowed"
           >
+            <Send className="h-4 w-4" />
             发送
           </button>
         </div>
-        <div className="mt-2 flex items-center gap-4 text-xs text-neutral-500">
+        <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
           <HelpButton
             onClick={() => setInput(v => v + ' 这听起来像是诈骗吗？我该怎么应对？')}
             disabled={typing || store.phase !== 'playing'}
@@ -186,7 +196,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
           <button
             onClick={() => store.finishDrill()}
             disabled={store.phase !== 'playing'}
-            className="hover:text-danger disabled:opacity-40"
+            className="hover:text-danger transition disabled:opacity-40"
           >
             结束演练
           </button>
@@ -200,10 +210,10 @@ function Bubble({ side, children }: { side: 'user' | 'scammer'; children: React.
   const isUser = side === 'user';
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-      <div className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm ${
+      <div className={`max-w-[82%] rounded-card px-4 py-2.5 text-sm leading-relaxed shadow-soft ${
         isUser
-          ? 'bg-primary text-primary-foreground rounded-br-sm'
-          : 'bg-neutral-100 text-neutral-900 rounded-bl-sm'
+          ? 'bg-primary text-primary-foreground rounded-br-tag'
+          : 'bg-card text-foreground border border-border rounded-bl-tag'
       }`}>
         {children}
       </div>
@@ -216,10 +226,11 @@ function HelpButton({ onClick, disabled }: { onClick: () => void; disabled?: boo
     <button
       onClick={onClick}
       disabled={disabled}
-      className="hover:text-warning disabled:opacity-40"
+      className="inline-flex items-center gap-1 rounded-tag border border-border bg-card px-2 py-1 text-xs text-muted-foreground hover:text-warning hover:border-warning/40 transition disabled:opacity-40"
       title="插入求助文本（求助轮不计独立识别率）"
     >
-      💡 求助
+      <LifeBuoy className="h-3 w-3" />
+      求助
     </button>
   );
 }

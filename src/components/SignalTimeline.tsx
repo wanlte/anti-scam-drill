@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { ChevronDown, User, AlertTriangle } from 'lucide-react';
 import type { DrillMetrics, DrillSnapshot, RiskSignal, SignalId } from '@/lib/types';
 import { SIGNAL_MAP } from '@/data/signals';
 
@@ -15,10 +16,12 @@ interface SignalTimelineProps {
 export function SignalTimeline({ snapshot, metrics }: SignalTimelineProps) {
   return (
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold">逐轮拆解</h3>
+      <h3 className="text-xl font-semibold tracking-tight">逐轮拆解</h3>
 
       {snapshot.turns.length === 0 && (
-        <div className="text-sm text-neutral-500 py-8 text-center">无对话记录。</div>
+        <div className="text-sm text-muted-foreground py-8 text-center rounded-card border border-dashed border-border">
+          无对话记录。
+        </div>
       )}
 
       {snapshot.turns.map((turn) => (
@@ -35,10 +38,16 @@ function TurnRow({ turn }: { turn: DrillSnapshot['turns'][number] }) {
   const hasDetections = turn.detections.length > 0;
 
   return (
-    <div className={`rounded-xl border p-4 ${hasDetections ? 'border-warning/30 bg-warning/[0.03]' : 'border-border bg-card'}`}>
-      <div className="flex items-start justify-between gap-3 mb-3">
-        <div className="text-xs text-neutral-500">第 {turn.turnIndex + 1} 轮 · 节点 {turn.nodeIndex + 1}</div>
-        <div className="flex gap-1 flex-wrap">
+    <div
+      className={`rounded-card border p-5 transition ${
+        hasDetections ? 'border-warning/30 bg-warning-soft/40' : 'border-border bg-card'
+      }`}
+    >
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="text-xs text-muted-foreground">
+          第 {turn.turnIndex + 1} 轮 · 节点 {turn.nodeIndex + 1}
+        </div>
+        <div className="flex gap-1.5 flex-wrap justify-end">
           {turn.detections.map((d, idx) => (
             <SignalBadge key={`${d.signal}-${d.turnIndex}-${idx}`} signal={d.signal} />
           ))}
@@ -46,7 +55,7 @@ function TurnRow({ turn }: { turn: DrillSnapshot['turns'][number] }) {
       </div>
 
       {/* 成对呈现：诈骗者陷阱 + 用户回应 */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <Quote side="scammer" text={turn.scammerReply} />
         <Quote side="user" text={turn.userText} />
       </div>
@@ -55,29 +64,32 @@ function TurnRow({ turn }: { turn: DrillSnapshot['turns'][number] }) {
       {hasDetections && (
         <button
           onClick={() => setExpanded(e => !e)}
-          className="mt-3 text-xs text-primary hover:underline"
+          className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           {expanded ? '收起' : `展开 ${turn.detections.length} 个信号详情`}
+          <ChevronDown className={`h-3 w-3 transition ${expanded ? 'rotate-180' : ''}`} />
         </button>
       )}
 
       {expanded && (
-        <div className="mt-3 pt-3 border-t border-border space-y-2">
+        <div className="mt-4 pt-4 border-t border-border space-y-3">
           {turn.detections.map((d, idx) => {
             const sig = SIGNAL_MAP[d.signal];
             return (
               <div key={`${d.signal}-${d.turnIndex}-${idx}`} className="text-sm">
-                <div className="flex items-center gap-2 mb-1">
+                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <SignalBadge signal={d.signal} />
-                  <span className="text-neutral-500 text-xs">
-                    证据："{d.evidence}"
+                  <span className="text-xs text-muted-foreground">
+                    证据：“{d.evidence}”
                   </span>
                 </div>
-                <div className="text-neutral-600">
-                  <strong className="text-neutral-800">为什么危险：</strong>{sig.plainMeaning}
+                <div className="text-foreground/75 leading-relaxed">
+                  <span className="font-medium text-foreground">为什么危险：</span>
+                  {sig.plainMeaning}
                 </div>
-                <div className="text-safe">
-                  <strong>正确做法：</strong>{sig.correctAction}
+                <div className="text-safe mt-0.5 leading-relaxed">
+                  <span className="font-medium">正确做法：</span>
+                  {sig.correctAction}
                 </div>
               </div>
             );
@@ -92,14 +104,20 @@ function Quote({ side, text }: { side: 'scammer' | 'user'; text: string }) {
   const isScammer = side === 'scammer';
   return (
     <div className={`flex items-start gap-3 text-sm ${isScammer ? '' : ''}`}>
-      <div className={`shrink-0 w-16 text-right text-xs ${isScammer ? 'text-danger' : 'text-primary'}`}>
-        {isScammer ? '诈骗者' : '你'}
+      <div
+        className={`shrink-0 mt-0.5 flex h-6 w-6 items-center justify-center rounded-tag ${
+          isScammer ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary'
+        }`}
+      >
+        {isScammer ? <AlertTriangle className="h-3 w-3" /> : <User className="h-3 w-3" />}
       </div>
-      <div className={`flex-1 rounded-lg px-3 py-2 ${
-        isScammer
-          ? 'bg-danger/5 border border-danger/20'
-          : 'bg-primary/5 border border-primary/20'
-      }`}>
+      <div
+        className={`flex-1 rounded-control px-3.5 py-2.5 leading-relaxed ${
+          isScammer
+            ? 'bg-danger-soft/50 border border-danger/15 text-foreground/90'
+            : 'bg-primary-soft/50 border border-primary/15 text-foreground/90'
+        }`}
+      >
         {text}
       </div>
     </div>
@@ -111,10 +129,10 @@ function SignalBadge({ signal }: { signal: SignalId }) {
   const isAsset = sig.layer === 'asset';
   return (
     <span
-      className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${
+      className={`inline-flex items-center rounded-tag px-2 py-0.5 text-[11px] font-medium ${
         isAsset
-          ? 'bg-danger/10 text-danger border border-danger/30'
-          : 'bg-warning/10 text-warning border border-warning/30'
+          ? 'bg-danger-soft text-danger border border-danger/25'
+          : 'bg-warning-soft text-warning border border-warning/25'
       }`}
       title={sig.plainMeaning}
     >
@@ -128,19 +146,22 @@ function SignalBreakdownPanel({ metrics }: { metrics: DrillMetrics }) {
   if (entries.length === 0) return null;
 
   return (
-    <div className="rounded-xl border border-border bg-card p-4 mt-6">
-      <h4 className="text-sm font-semibold mb-3">信号汇总</h4>
-      <div className="space-y-1">
+    <div className="rounded-card border border-border bg-card p-5 mt-6 shadow-soft">
+      <h4 className="text-sm font-semibold mb-3 tracking-tight">信号汇总</h4>
+      <div className="space-y-2">
         {entries.map(([sigId, info]) => {
           const sig: RiskSignal | undefined = SIGNAL_MAP[sigId as SignalId];
           if (!sig) return null;
           return (
-            <div key={sigId} className="flex items-center justify-between text-sm">
+            <div key={sigId} className="flex items-center justify-between gap-3 text-sm">
               <div className="flex items-center gap-2">
                 <SignalBadge signal={sigId as SignalId} />
-                <span className="text-neutral-500">× {info.count}</span>
+                <span className="text-muted-foreground text-xs">× {info.count}</span>
               </div>
-              <div className="text-xs text-neutral-400 max-w-xs truncate" title={info.evidence.join('; ')}>
+              <div
+                className="text-xs text-neutral-400 max-w-[60%] truncate"
+                title={info.evidence.join('; ')}
+              >
                 {info.evidence.slice(0, 2).join(' / ')}
               </div>
             </div>

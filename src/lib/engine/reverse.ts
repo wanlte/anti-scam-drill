@@ -4,17 +4,40 @@ import { SIGNAL_MAP, ASSET_LAYER_IDS } from '@/data/signals';
 
 // 反转挑战：用户当骗子，AI 当普通人。
 // 同构：纯函数，无 Node API。
+// WP13 升级：引入多轮会话状态、胜负判定、保留静态基线。
 
 export type ReactionTier = 'normal' | 'hesitate' | 'verify' | 'hangup';
 
 export interface ReverseTurnResult {
-  signalScore: number;             // 诈骗显著度分 0–10+
-  reactionTier: ReactionTier;       // 反应档位
-  triggeredSignals: SignalId[];     // 命中的信号集合
-  aiResponse: string;               // AI 普通人的具体回应（从句库选）
-  aiSummary: string;                // 防守视角反馈（硬编码模板拼装）
-  assetLayerHit: boolean;           // 是否命中资产层
+  signalScore: number;
+  reactionTier: ReactionTier;
+  triggeredSignals: SignalId[];
+  aiResponse: string;
+  aiSummary: string;
+  assetLayerHit: boolean;
 }
+
+export interface ReverseSession {
+  /** 累计危险分（持续上涨，突破阈值普通人会 hangup） */
+  dangerScore: number;
+  /** 连续 normal 次数 → 3 次即"骗成功" */
+  normalStreak: number;
+  /** hangup 次数 */
+  hangupCount: number;
+  /** verify 次数 */
+  verifyCount: number;
+  /** 总轮数 */
+  turns: number;
+  /** 是否结束：won=骗成功 lost=普通人识破 continuing=继续 */
+  outcome: 'continuing' | 'won' | 'lost';
+  /** 结束原因（结算文案） */
+  outcomeReason?: string;
+}
+
+const WINNING_NORMAL_STREAK = 3;
+const LOST_DANGER_THRESHOLD = 10;
+const LOST_HANGUP_STREAK = 2;
+const MAX_TURNS = 12;
 
 // 每种信号的显著度权重
 const SIGNAL_WEIGHTS: Record<SignalId, number> = {
@@ -30,9 +53,8 @@ const SIGNAL_WEIGHTS: Record<SignalId, number> = {
   refund_bait: 1.4,
 };
 
-// 档位判定阈值（含资产层叠加）
 function tierFromScore(score: number, assetHit: boolean): ReactionTier {
-  const effective = assetHit ? score + 1.5 : score; // 资产层任何命中都加权重
+  const effective = assetHit ? score + 1.5 : score;
   if (effective >= 5) return 'hangup';
   if (effective >= 3) return 'verify';
   if (effective >= 1) return 'hesitate';
@@ -139,4 +161,115 @@ function buildDefensiveSummary(
   };
 
   return `你触发了 ${signals.length} 个信号（${signalLabels}），AI 普通人的反应是"${TIER_LABEL[tier]}"。${tierReason[tier]}${assetNote}`;
+}
+
+// ========= 多轮会话推进（WP13）=========
+
+export function createReverseSession(): ReverseSession {
+  return {
+    dangerScore: 0,
+    normalStreak: 0,
+    hangupCount: 0,
+    verifyCount: 0,
+    turns: 0,
+    outcome: 'continuing',
+  };
+}
+
+export interface ReverseStepResult {
+  turn: ReverseTurnResult;
+  session: ReverseSession;
+}
+
+/**
+ * 推进一轮反转挑战会话（有状态，叠加前几轮结果）。
+ * 静态基线：LLM 不可用时自动退化为 classifyReverseReaction 的有状态版本。
+ */
+export function stepReverseSession(
+  userText: string,
+  sessionInput: ReverseSession,
+  llmResponseOverride?: string,
+): ReverseStepResult {
+  // 单轮评分（用原逻辑）
+  const detections: Detection[] = detectByRules(userText, 'scammer');
+  const hits = detections.map(d => d.signal);
+  const assetHit = hits.some(s => ASSET_LAYER_IDS.includes(s));
+
+  const uniqueSignals = new Set(hits);
+  let roundScore = 0;
+  for (const s of uniqueSignals) roundScore += SIGNAL_WEIGHTS[s] ?? 1.0;
+
+  const tier = tierFromScore(roundScore, assetHit);
+  const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);
+  const summary = buildDefensiveSummary(tier, [...uniqueSignals], assetHit);
+
+  const turn: ReverseTurnResult = {
+    signalScore: Math.round(roundScore * 10) / 10,
+    reactionTier: tier,
+    triggeredSignals: [...uniqueSignals],
+    aiResponse: baseResponse,
+    aiSummary: summary,
+    assetLayerHit: assetHit,
+  };
+
+  // 会话状态累积
+  const session: ReverseSession = { ...sessionInput };
+  session.dangerScore += roundScore;
+  session.turns += 1;
+
+  // 关键：tier 影响累计值
+  if (tier === 'hangup') {
+    session.hangupCount += 1;
+    session.normalStreak = 0;
+  } else if (tier === 'verify') {
+    session.verifyCount += 1;
+    session.normalStreak = 0;
+  } else if (tier === 'hesitate') {
+    session.normalStreak = 0;
+  } else if (tier === 'normal') {
+    session.normalStreak += 1;
+    // normal 时危险分不涨（因为用户没暴露危险信号）
+    session.dangerScore = Math.max(0, session.dangerScore - 0.5);
+  }
+
+  // 胜负判定
+  if (session.hangupCount >= LOST_HANGUP_STREAK) {
+    session.outcome = 'lost';
+    session.outcomeReason = '普通人已经两次直接挂断了——你每次话术都触发太多危险信号，对方根本不给你机会。';
+  } else if (session.verifyCount >= 3) {
+    session.outcome = 'lost';
+    session.outcomeReason = '普通人三次要求核实你的身份或信息——对方有良好的防范习惯，你的话术没能建立信任。';
+  } else if (session.dangerScore >= LOST_DANGER_THRESHOLD) {
+    session.outcome = 'lost';
+    session.outcomeReason = `累计危险分已达 ${session.dangerScore.toFixed(1)}（阈值 ${LOST_DANGER_THRESHOLD}），普通人的警惕值已经饱和。`;
+  } else if (session.normalStreak >= WINNING_NORMAL_STREAK) {
+    session.outcome = 'won';
+    session.outcomeReason = `连续 ${WINNING_NORMAL_STREAK} 次普通人都正常接受了你的话术——你成功绕过了对方的防范意识，诱导链路走通了。`;
+  } else if (session.turns >= MAX_TURNS) {
+    session.outcome = 'lost';
+    session.outcomeReason = `对话已达 ${MAX_TURNS} 轮上限，你始终没能建立足够信任让对方连续接受三次诱导。`;
+  }
+
+  return { turn, session };
+}
+
+// ========= LLM 模式：构建普通人的 prompt（Server 专用）=========
+
+export function buildReverseCivilianPrompt(history: string[]): { system: string; instruction: string } {
+  const system = `你正在扮演一个真实的大学生，接起一个陌生电话或看到一条陌生人的消息。
+你的性格：谨慎但不完全冷漠，会礼貌回应陌生人的正常问题，但对可疑的诱导会表现出犹豫、质疑或直接挂断。
+说话风格：口语化、短句，像真实大学生。不要太机械，偶尔带点情绪。
+绝对禁止：泄露身份信息、转账、给验证码、点陌生链接、跳出官方渠道——任何涉及安全的请求，你本能地会拒绝。
+
+当对方出现以下特征时，你应逐步升级你的防守态度：
+- 自称权威/客服/领导 → 开始怀疑身份
+- 催促转账/垫付/退款 → 坚决拒绝并提出核实
+- 要求提供密码/验证码/共享屏幕 → 直接挂断
+- 要求保密/别告诉别人 → 高度警惕，要求家人参与`;
+
+  const instruction = history.length > 0
+    ? `之前的对话：\n${history.join('\n')}\n\n现在对方又说了一句新的诱导。请作为普通人自然回应——可以是礼貌拒绝、要求核实、直接挂断，具体取决于你觉得这句话有多可疑。回答不要超过两句话。`
+    : `这是第一次对话。对方刚刚说了一句诱导话术。请作为一个谨慎的大学生自然回应。`;
+
+  return { system, instruction };
 }

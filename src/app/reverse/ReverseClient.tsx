@@ -1,8 +1,14 @@
 'use client';
 
-import { useState, useCallback } from 'react';
-import { classifyReverseReaction, type ReactionTier } from '@/lib/engine/reverse';
-import { REVERSE_FEEDBACK_TEMPLATES } from '@/lib/score/reverseFeedback';
+import { useState, useCallback, useRef, useEffect } from 'react';
+import {
+  createReverseSession,
+  stepReverseSession,
+  type ReverseSession,
+  type ReverseTurnResult,
+  type ReactionTier,
+} from '@/lib/engine/reverse';
+import { SIGNAL_MAP } from '@/data/signals';
 
 const TIER_STYLE: Record<ReactionTier, { bg: string; label: string; icon: string }> = {
   normal:   { bg: 'bg-neutral-100',          label: '正常接受', icon: '🙂' },
@@ -18,6 +24,10 @@ const EXAMPLES = [
   { label: '尝试 4：客服退款', text: '您的订单可以全额退款，请提供验证码帮您办理。' },
 ];
 
+const WINNING_NORMAL_STREAK = 3;
+const LOST_DANGER_THRESHOLD = 10;
+const MAX_TURNS = 12;
+
 interface Turn {
   id: number;
   userText: string;
@@ -27,47 +37,233 @@ interface Turn {
   aiSummary: string;
   signals: string[];
   assetHit: boolean;
+  llmMode: boolean;
 }
+
+type Mode = 'llm' | 'static';
 
 export function ReverseClient() {
   const [turns, setTurns] = useState<Turn[]>([]);
+  const [session, setSession] = useState<ReverseSession>(() => createReverseSession());
   const [input, setInput] = useState('');
-  const [finished, setFinished] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState<Mode>('static'); // 初始静态，尝试一次 LLM 后切换
+  const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
-  const submit = useCallback(() => {
-    const text = input.trim();
-    if (!text || finished) return;
-    const result = classifyReverseReaction(text);
+  // 进度条百分比：危险分 / LOST_DANGER_THRESHOLD
+  const dangerPct = Math.min(100, Math.round((session.dangerScore / LOST_DANGER_THRESHOLD) * 100));
+  const isOver = session.outcome !== 'continuing';
+
+  const submitStatic = useCallback((text: string, llmMode: boolean) => {
+    const step = stepReverseSession(text, session);
     const turn: Turn = {
       id: turns.length,
       userText: text,
-      tier: result.reactionTier,
-      score: result.signalScore,
-      aiResponse: result.aiResponse,
-      aiSummary: result.aiSummary,
-      signals: result.triggeredSignals,
-      assetHit: result.assetLayerHit,
+      tier: step.turn.reactionTier,
+      score: step.turn.signalScore,
+      aiResponse: step.turn.aiResponse,
+      aiSummary: step.turn.aiSummary,
+      signals: step.turn.triggeredSignals.map(s => SIGNAL_MAP[s]?.label ?? s),
+      assetHit: step.turn.assetLayerHit,
+      llmMode,
     };
     setTurns(t => [...t, turn]);
+    setSession(step.session);
     setInput('');
-  }, [input, finished, turns.length]);
+  }, [session, turns.length]);
+
+  const submit = useCallback(async () => {
+    const text = input.trim();
+    if (!text || loading || isOver) return;
+    setLoading(true);
+    setInput('');
+
+    // 尝试 LLM 模式（有 api_key 才会成功）
+    if (llmAvailable !== false) {
+      abortRef.current = new AbortController();
+      try {
+        const history: string[] = [];
+        turns.forEach(t => {
+          history.push(`骗子: ${t.userText}`);
+          history.push(`普通人: ${t.aiResponse}`);
+        });
+
+        const res = await fetch('/api/reverse/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userText: text, history, session }),
+          signal: abortRef.current.signal,
+        });
+
+        if (!res.ok || !res.body) throw new Error('bad response');
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let civilianDoneText = '';
+        let finalData: { turn: ReverseTurnResult; session: ReverseSession } | null = null;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          // 解析 SSE events
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() ?? '';
+
+          for (const part of parts) {
+            const lines = part.split('\n');
+            let event = '';
+            let data = '';
+            for (const line of lines) {
+              if (line.startsWith('event: ')) event = line.slice(7).trim();
+              else if (line.startsWith('data: ')) data = line.slice(6);
+            }
+            if (!event || !data) continue;
+            try {
+              const parsed = JSON.parse(data);
+              if (event === 'civilian_done') {
+                civilianDoneText = parsed as string;
+              } else if (event === 'reverse_turn') {
+                finalData = parsed;
+              } else if (event === 'error') {
+                if ((parsed as any)?.message === 'no_api_key') {
+                  setLlmAvailable(false);
+                  throw new Error('no_key');
+                }
+                throw new Error('llm_error');
+              }
+            } catch { /* 忽略坏 chunk */ }
+          }
+        }
+
+        if (finalData) {
+          const sessionNext = {
+            ...finalData.session,
+            // 用原始 stepReverseSession 覆盖 tier 更准 —— 但保留 LLM 文本
+            dangerScore: session.dangerScore,
+            normalStreak: session.normalStreak,
+            hangupCount: session.hangupCount,
+            verifyCount: session.verifyCount,
+            turns: session.turns + 1,
+            outcome: finalData.session.outcome,
+            outcomeReason: finalData.session.outcomeReason,
+          };
+
+          const llmStep = stepReverseSession(text, sessionNext, civilianDoneText || undefined);
+          const tierFromText = finalData.turn.reactionTier;
+          const turn: Turn = {
+            id: turns.length,
+            userText: text,
+            tier: tierFromText,
+            score: llmStep.turn.signalScore,
+            aiResponse: civilianDoneText || llmStep.turn.aiResponse,
+            aiSummary: llmStep.turn.aiSummary,
+            signals: llmStep.turn.triggeredSignals.map(s => SIGNAL_MAP[s]?.label ?? s),
+            assetHit: llmStep.turn.assetLayerHit,
+            llmMode: true,
+          };
+
+          setTurns(t => [...t, turn]);
+          setSession(sessionNext);
+          setLlmAvailable(true);
+          setMode('llm');
+        }
+        setLoading(false);
+        return;
+      } catch {
+        // 任何 LLM 失败 → 降级静态
+        submitStatic(text, false);
+        setMode('static');
+        setLoading(false);
+        return;
+      }
+    }
+
+    // 纯静态模式
+    submitStatic(text, false);
+    setLoading(false);
+  }, [input, loading, isOver, session, turns, llmAvailable, submitStatic]);
 
   const reset = () => {
     setTurns([]);
+    setSession(createReverseSession());
     setInput('');
-    setFinished(false);
+    setMode('static');
   };
 
+  // 自动进入游戏后尝试探测 LLM
+  useEffect(() => {
+    if (llmAvailable !== null) return;
+    // 第一次 submit 会探测
+  }, [llmAvailable]);
+
   return (
-    <div className="mx-auto max-w-2xl px-4 py-6 flex flex-col h-[calc(100vh-120px)]">
-      {/* 顶部说明 */}
+    <div className="mx-auto max-w-2xl px-4 py-6 flex flex-col min-h-[calc(100vh-120px)]">
+      {/* 顶部说明 + 模式徽章 */}
       <div className="mb-4 p-4 rounded-xl bg-neutral-100 text-sm">
-        <div className="font-semibold mb-1">🎭 反转挑战（基础版）</div>
+        <div className="flex items-center justify-between mb-1">
+          <div className="font-semibold">🎭 反转挑战</div>
+          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+            mode === 'llm'
+              ? 'bg-primary/10 text-primary border border-primary/30'
+              : 'bg-neutral-200 text-neutral-600'
+          }`}>
+            {mode === 'llm' ? 'LLM 多轮模式' : '静态基线模式'}
+          </span>
+        </div>
         <div className="text-neutral-600 leading-relaxed">
-          现在你扮演"骗子"，AI 扮演"普通人"。输入你想说的诱导话术，看看对方有什么反应。
+          你扮演"骗子"，AI 扮演"普通人"。输入诱导话术，积累到连续 <strong className="text-primary">{WINNING_NORMAL_STREAK}</strong> 次对方正常接受 = 诱导成功。
           <strong className="text-danger">所有反馈都是防守视角——不会教你怎么骗人</strong>，只会告诉你"对方为什么没上当"。
         </div>
       </div>
+
+      {/* 进度条：危险分 + normal 连中 */}
+      <div className="mb-4 p-3 rounded-xl border border-border bg-card space-y-2">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-neutral-500">
+            危险分 <strong className={session.dangerScore >= 7 ? 'text-danger' : 'text-neutral-700'}>
+              {session.dangerScore.toFixed(1)}
+            </strong> / {LOST_DANGER_THRESHOLD}
+          </span>
+          <span className="text-neutral-500">
+            诱导连中 <strong className={session.normalStreak >= 2 ? 'text-primary' : 'text-neutral-700'}>
+              {session.normalStreak}
+            </strong> / {WINNING_NORMAL_STREAK}
+          </span>
+          <span className="text-neutral-500">{session.turns} / {MAX_TURNS} 轮</span>
+        </div>
+        <div className="h-2 bg-neutral-200 rounded-full overflow-hidden">
+          <div
+            className={`h-full transition-all duration-300 rounded-full ${
+              dangerPct >= 80 ? 'bg-danger' : dangerPct >= 50 ? 'bg-warning' : 'bg-primary'
+            }`}
+            style={{ width: `${dangerPct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* 胜负结算 */}
+      {isOver && (
+        <div className={`mb-4 p-4 rounded-xl border text-sm ${
+          session.outcome === 'won'
+            ? 'bg-primary/5 border-primary/30'
+            : 'bg-danger/5 border-danger/30'
+        }`}>
+          <div className="font-semibold mb-1">
+            {session.outcome === 'won' ? '🎯 诱导成功' : '🛡️ 普通人识破了'}
+          </div>
+          <div className="text-neutral-700 leading-relaxed mb-3">{session.outcomeReason}</div>
+          <button
+            onClick={reset}
+            className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary-dark transition"
+          >
+            再来一局
+          </button>
+        </div>
+      )}
 
       {/* 示例按钮 */}
       <div className="mb-3 flex flex-wrap gap-2">
@@ -75,7 +271,8 @@ export function ReverseClient() {
           <button
             key={ex.label}
             onClick={() => setInput(ex.text)}
-            className="rounded-full border border-border bg-card px-3 py-1 text-xs hover:border-primary transition"
+            disabled={isOver}
+            className="rounded-full border border-border bg-card px-3 py-1 text-xs hover:border-primary transition disabled:opacity-40"
           >
             {ex.label}
           </button>
@@ -83,7 +280,7 @@ export function ReverseClient() {
       </div>
 
       {/* 对话区 */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">
+      <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1 max-h-[45vh]">
         {turns.length === 0 && (
           <div className="text-center text-neutral-500 py-8 text-sm">
             选择上面一个示例开始，或者自己写一句诱导话术。
@@ -102,7 +299,10 @@ export function ReverseClient() {
             <div className="flex justify-start">
               <div className={`max-w-[85%] rounded-2xl rounded-bl-sm px-4 py-2 text-sm ${TIER_STYLE[turn.tier].bg}`}>
                 <div className="text-xs text-neutral-500 mb-1 flex items-center gap-2">
-                  <span>AI 普通人 · {TIER_STYLE[turn.tier].icon} {TIER_STYLE[turn.tier].label}</span>
+                  <span>
+                    AI 普通人 · {TIER_STYLE[turn.tier].icon} {TIER_STYLE[turn.tier].label}
+                    {turn.llmMode && <span className="ml-1 text-[10px] text-primary">· LLM</span>}
+                  </span>
                   {turn.assetHit && (
                     <span className="rounded bg-danger/20 text-danger px-1.5 py-0.5 text-[10px] font-medium">
                       资产层命中
@@ -127,6 +327,13 @@ export function ReverseClient() {
             </div>
           </div>
         ))}
+        {loading && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl rounded-bl-sm px-4 py-2 text-sm bg-neutral-100 text-neutral-500">
+              AI 普通人正在思考…
+            </div>
+          </div>
+        )}
       </div>
 
       {/* 输入区 */}
@@ -138,28 +345,34 @@ export function ReverseClient() {
             onKeyDown={e => {
               if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
-                submit();
+                void submit();
               }
             }}
             rows={2}
-            disabled={finished}
-            placeholder="输入你想试试的诱导话术…"
+            disabled={isOver || loading}
+            placeholder={isOver ? '本局已结束' : loading ? '思考中…' : '输入你想试试的诱导话术…'}
             className="flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           <button
-            onClick={submit}
-            disabled={!input.trim() || finished}
+            onClick={() => void submit()}
+            disabled={!input.trim() || isOver || loading}
             className="shrink-0 rounded-lg bg-primary px-4 font-medium text-primary-foreground disabled:opacity-40 hover:bg-primary-dark transition"
           >
             试试
           </button>
         </div>
         <div className="flex items-center justify-between text-xs text-neutral-500">
-          <span>已尝试 {turns.length} 次 · 每次都会看防守视角反馈</span>
-          {turns.length > 0 && (
-            <button onClick={reset} className="hover:text-primary">
-              清空重来
-            </button>
+          <span>
+            {turns.length === 0 ? '准备好开始' : `已对话 ${turns.length} 轮`}
+            {session.dangerScore > 5 && session.outcome === 'continuing' && (
+              <span className="ml-2 text-warning">· 普通人警惕中...</span>
+            )}
+          </span>
+          {turns.length > 0 && !isOver && (
+            <button onClick={reset} className="hover:text-primary">清空重来</button>
+          )}
+          {isOver && turns.length > 0 && (
+            <button onClick={reset} className="hover:text-primary">再来一局</button>
           )}
         </div>
       </div>
