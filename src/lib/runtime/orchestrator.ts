@@ -1,0 +1,100 @@
+import type { TurnResult } from '@/lib/types';
+import { runTurnLocal } from '@/lib/engine/turn';
+import { isLLMEnabled } from '@/lib/llm/client';
+
+// 同构引擎主入口。
+// 先尝试 SSE 完整模式，任何静默失败都兜底到 runTurnLocal 降级模式。
+// 同构：Node 和浏览器都能调用（fetch 在两边都可用）。
+
+interface OrchestratorOpts {
+  scenarioId: string;
+  nodeIndex: number;
+  userText: string;
+  onChunk?: (chunk: string) => void; // SSE 期间实时打字机回调
+  signal?: AbortSignal;
+}
+
+export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
+  // 快速降级：前端没有启用完整模式 → 直接本地
+  if (!isLLMEnabled()) {
+    return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex);
+  }
+
+  // 尝试 SSE
+  try {
+    const result = await trySSE(opts);
+    if (result) return result;
+  } catch {
+    // SSE 任何异常都静默降级
+  }
+
+  return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex);
+}
+
+async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
+  // 客户端通过 fetch 调自己的 Next.js SSE 路由
+  const res = await fetch('/api/chat/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      scenarioId: opts.scenarioId,
+      nodeIndex: opts.nodeIndex,
+      userText: opts.userText,
+    }),
+    signal: opts.signal,
+  });
+
+  if (!res.ok || !res.body) return null;
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let scammerReply = '';
+  let detections: any[] = [];
+  let finalEvent: any = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    // 按 \n\n 分割 SSE 事件
+    const events = buffer.split('\n\n');
+    buffer = events.pop() ?? '';
+
+    for (const evt of events) {
+      const lines = evt.split('\n');
+      const typeLine = lines.find(l => l.startsWith('event:'));
+      const dataLine = lines.find(l => l.startsWith('data:'));
+      if (!dataLine) continue;
+      const type = typeLine ? typeLine.slice(6).trim() : 'message';
+      const data = dataLine.slice(5).trim();
+      if (!data) continue;
+
+      try {
+        if (type === 'scammer_chunk') {
+          opts.onChunk?.(data);
+          scammerReply += data;
+        } else if (type === 'detections') {
+          detections = JSON.parse(data);
+        } else if (type === 'turn_state') {
+          finalEvent = JSON.parse(data);
+        } else if (type === 'error') {
+          return null; // 服务端报错 → 降级
+        }
+      } catch {
+        // 跳过格式错误的事件
+      }
+    }
+  }
+
+  if (!finalEvent || !scammerReply) return null;
+
+  return {
+    scammerReply,
+    detections,
+    nextNodeIndex: finalEvent.nextNodeIndex,
+    isTerminal: finalEvent.isTerminal,
+    intent: finalEvent.intent ?? 'normal',
+  };
+}
