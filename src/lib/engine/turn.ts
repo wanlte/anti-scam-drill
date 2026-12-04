@@ -4,59 +4,89 @@ import { detectSignalsSync } from '@/lib/detect/index';
 import { pickFallback, resetFallbackState } from '@/lib/runtime/fallback';
 import { buildScammerPrompt } from '@/lib/llm/prompt';
 
-// ========= 意图分类 =========
-// 关键词表驱动，够用就好——模型层可以在完整模式下二次细化
+// ========= 意图四档分类（WP12）=========
+// 匹配顺序固定：help → hangup → defensive → normal
+// 教训：旧版单字"不"开头即判 reject 并终止，导致"不太对吧"等自然防守反应误杀。
 
-const REJECT_KW = ['不', '不行', '不用', '算了', '拒绝', '不去', '不会', '不做', '退出', '停止'];
 const HELP_KW = ['怎么', '帮我', '提示', '求助', '该怎么办', '怎么应对', '有什么建议'];
+
+// 明确终止对话——只有这些才结束演练
+const HANGUP_KW = [
+  '挂了', '挂断', '挂电话', '报警', '我要报', '退出', '不聊了', '别打了',
+  '停止', '结束', '拉黑', '滚', '96110', '不要再来', '别联系我', '我挂',
+];
+
+// 防守反应：质疑、犹豫、拒绝当前请求、要求核实——不终止，骗子会加码
+const DEFENSIVE_KW = [
+  '为什么', '凭什么', '真的吗', '核实', '确认一下', '官方', '不太对', '不对劲',
+  '可疑', '怀疑', '骗人', '骗子', '假的', '等等', '等一下', '等会', '让我想想',
+  '不行', '不用', '不要', '算了', '拒绝', '不做', '不去', '不会吧', '不方便',
+  '考虑一下', '再说吧', '犹豫', '为什么要', '凭啥', '靠谱吗', '安全吗',
+];
 
 export function classifyIntent(userText: string): UserIntent {
   const t = userText.trim();
   if (!t) return 'normal';
   if (HELP_KW.some(k => t.includes(k))) return 'help';
-  if (REJECT_KW.some(k => t.startsWith(k) || t.startsWith(`${k}，`) || t.endsWith(k))) return 'reject';
+  if (HANGUP_KW.some(k => t.includes(k))) return 'hangup';
+  if (DEFENSIVE_KW.some(k => t.includes(k))) return 'defensive';
   return 'normal';
 }
 
-// ========= 下一节点推进 =========
+// ========= 节点推进（含停留机制）=========
+// 每个节点最多停留 1 次：defensive 首次 → 骗子在同节点加码；再次 defensive → 推进。
 
 export function advanceNode(
   scenario: Scenario,
   currentIndex: number,
   intent: UserIntent,
-): { nextIndex: number; scammerHint?: string; isTerminal: boolean } {
+  staysAtCurrent: number,
+): { nextIndex: number; isTerminal: boolean; stayed: boolean } {
   const N = scenario.nodes.length;
 
-  // 已经在终点
+  // 已在末节点：戏演完，任何意图都收尾
   if (currentIndex >= N - 1) {
-    return { nextIndex: N - 1, isTerminal: true };
+    return { nextIndex: N - 1, isTerminal: true, stayed: false };
   }
 
-  // 用户主动拒绝：跳到节点 -1 并触发终止
-  if (intent === 'reject') {
-    // 给诈骗者一个"气急败坏"的回应（当前节点的 pressureNote 或兜底句）
-    const node = scenario.nodes[currentIndex];
-    const pressure = node.pressureNote ?? '那就算了，你自己好自为之。';
-    // reject 后直接跳到终点
-    return { nextIndex: N - 1, scammerHint: pressure, isTerminal: true };
+  // 明确挂断：立即终止，节点不动
+  if (intent === 'hangup') {
+    return { nextIndex: currentIndex, isTerminal: true, stayed: false };
   }
 
-  // help 轮不计独立识别率（设计文档 §2.2），但仍然推进节点
-  if (intent === 'help') {
-    return { nextIndex: currentIndex + 1, isTerminal: currentIndex + 1 >= N - 1 };
+  // 防守且本节点还没停留过：停留一轮，骗子加码
+  if (intent === 'defensive' && staysAtCurrent < 1) {
+    return { nextIndex: currentIndex, isTerminal: false, stayed: true };
   }
 
-  // normal：推进到下一个节点
+  // normal / help / 已停留过的 defensive：推进
   const next = currentIndex + 1;
-  return { nextIndex: next, isTerminal: next >= N - 1 };
+  return { nextIndex: next, isTerminal: next >= N - 1, stayed: false };
 }
 
-// ========= 本地回合执行（降级模式） =========
+// 用户挂断时的收尾台词（纯角色语气，不含威胁与操作细节）
+const HANGUP_REPLIES = [
+  '你别后悔啊，出了问题别来找我。',
+  '行吧，那你自己考虑清楚，机会不等人。',
+  '算了算了，当我没说，你好自为之。',
+  '你这么警惕我也没办法，那就这样吧。',
+];
+
+function pickHangupReply(userText: string): string {
+  let h = 0;
+  for (let i = 0; i < userText.length; i++) h = (h * 31 + userText.charCodeAt(i)) >>> 0;
+  return HANGUP_REPLIES[h % HANGUP_REPLIES.length];
+}
+
+export { pickHangupReply };
+
+// ========= 本地回合执行（降级模式）=========
 
 export async function runTurnLocal(
   scenarioId: string,
   userText: string,
   currentNodeIndex: number,
+  staysAtCurrent: number = 0,
 ): Promise<TurnResult> {
   const scenario = getScenario(scenarioId);
   if (!scenario) {
@@ -71,36 +101,37 @@ export async function runTurnLocal(
 
   const intent = classifyIntent(userText);
 
-  // 1. 检测诈骗者侧（当前节点的诈骗者话术将包含哪些风险信号）
+  // 1. 检测诈骗者侧（当前节点计划话术的风险信号）
   const plannedDetections = detectSignalsSync(scenario.nodes[currentNodeIndex]?.promptHint ?? '', 'scammer');
 
-  // 2. 检测用户侧（用户是否交出了敏感信息）
+  // 2. 检测用户侧（是否交出敏感信息）
   const userLeaks = detectSignalsSync(userText, 'user');
 
-  // 3. 推进节点
-  const { nextIndex, scammerHint, isTerminal } = advanceNode(scenario, currentNodeIndex, intent);
+  // 3. 推进节点（传入停留计数）
+  const { nextIndex, isTerminal } = advanceNode(scenario, currentNodeIndex, intent, staysAtCurrent);
 
-  // 4. 选诈骗者回应
+  // 4. 选诈骗者回应——pressureNote 永不上屏
   let scammerReply: string;
-  if (scammerHint) {
-    scammerReply = scammerHint; // reject 时的 pressureNote
+  if (intent === 'hangup') {
+    scammerReply = pickHangupReply(userText);
   } else {
+    // defensive 优先选 rejectionVariants（纯台词），其余走常规变体
     scammerReply = pickFallback(scenarioId, currentNodeIndex, intent)
       ?? scenario.nodes[currentNodeIndex]?.fallbackVariants[0]
       ?? '';
   }
 
-  // 5. 诈骗者回应本身也可能包含额外信号（从真实话术里检测）
+  // 5. 回应本身的信号检测
   const actualDetections = detectSignalsSync(scammerReply, 'scammer');
 
-  // 合并 planned + actual，去重
+  // 合并去重
   const seen = new Set<string>();
   const detections: Detection[] = [];
   for (const d of [...plannedDetections, ...actualDetections, ...userLeaks]) {
     const key = `${d.signal}-${d.evidence}`;
     if (!seen.has(key)) {
       seen.add(key);
-      detections.push({ ...d, turnIndex: -1 }); // turnIndex 由 store 在 append 时注入
+      detections.push({ ...d, turnIndex: -1 });
     }
   }
 
@@ -118,7 +149,7 @@ export function resetEngine(): void {
   resetFallbackState();
 }
 
-// 让 orchestrator 可以用的提示词构建（供 SSE 模式）
+// 供 SSE 模式复用的提示词构建
 export function buildPromptForNode(scenarioId: string, nodeIndex: number, userText: string) {
   const scenario = getScenario(scenarioId);
   if (!scenario) return { system: '', instruction: '' };

@@ -17,6 +17,7 @@ const initialState: DrillState = {
   phase: 'idle',
   scenarioId: '',
   currentNodeIndex: 0,
+  stayCount: 0,
   turns: [],
   scammerStream: '',
   metrics: null,
@@ -41,6 +42,7 @@ export const useDrillStore = create<DrillStore>((set, get) => ({
       phase: 'playing',
       scenarioId,
       currentNodeIndex: 0,
+      stayCount: 0,
       turns: [],
       scammerStream: '',
       metrics: null,
@@ -56,9 +58,13 @@ export const useDrillStore = create<DrillStore>((set, get) => ({
       turnIndex: state.turns.length,
       timestamp: Date.now(),
     };
+    const nextIndex = partialTurn.nextNodeIndex ?? state.currentNodeIndex;
+    // 节点未推进 = 防守停留，计数 +1；推进了则归零
+    const stayed = nextIndex === state.currentNodeIndex;
     set({
       turns: [...state.turns, turn],
-      currentNodeIndex: partialTurn.nextNodeIndex ?? state.currentNodeIndex,
+      currentNodeIndex: nextIndex,
+      stayCount: stayed ? state.stayCount + 1 : 0,
       scammerStream: '',
     });
   },

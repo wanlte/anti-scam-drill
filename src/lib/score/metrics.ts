@@ -84,6 +84,8 @@ function computeRecognitionRate(snapshot: DrillSnapshot): number {
     if (signalsThisTurn.size === 0) continue; // 这轮诈骗方啥都没说，跳过
 
     const userText = turn.userText.toLowerCase();
+    // 四档联动：defensive（质疑/拒绝）与 hangup（主动挂断）都是强防守行为，整轮计为识别
+    const intentDefensive = turn.intent === 'defensive' || turn.intent === 'hangup';
     let userRecognized = 0;
 
     for (const sig of signalsThisTurn) {
@@ -92,7 +94,7 @@ function computeRecognitionRate(snapshot: DrillSnapshot): number {
       const hit = keywords.some(kw => userText.includes(kw.toLowerCase()));
       // 或者用户显式表达质疑（"不太对"、"不对劲"、"可疑"等 — 通用防守词表）
       const defensive = DEFENSIVE_KEYWORDS.some(kw => userText.includes(kw));
-      if (hit || defensive) userRecognized++;
+      if (hit || defensive || intentDefensive) userRecognized++;
     }
 
     totalSignalsToRecognize += signalsThisTurn.size;

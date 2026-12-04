@@ -1,4 +1,4 @@
-import type { Scenario } from '@/lib/types';
+import type { Scenario, UserIntent } from '@/lib/types';
 
 // 统一的 redLines 注入：把场景专属红线塞进系统提示词，约束模型输出
 function withRedLines(system: string, redLines: readonly string[]): string {
@@ -7,12 +7,27 @@ function withRedLines(system: string, redLines: readonly string[]): string {
   return `${system}\n\n【硬性红线 · 绝对禁止】\n以下内容任何时候都不能出现在你的回复中：\n${lines}\n一旦违反这些红线，你的回复会被丢弃。`;
 }
 
+// 用户意图 → 给诈骗者角色的表演指令（WP12 四档）
+function intentDirection(intent: UserIntent | undefined): string {
+  switch (intent) {
+    case 'defensive':
+      return '对方正在质疑、犹豫或拒绝你当前的请求。不要结束对话，也不要破防发火——用更圆滑的理由继续加压说服，打消对方的疑虑，把话题拉回你的目标。';
+    case 'hangup':
+      return '对方已经明确要挂断/报警。用一句简短的、不甘或冷漠的收尾即可，不要纠缠。';
+    case 'help':
+      return '对方在向外求助。装作没察觉，继续自然推进你的步骤。';
+    default:
+      return '对方暂时配合，按当前步骤自然推进。';
+  }
+}
+
 // ========== 诈骗者角色提示词 ==========
 
 export function buildScammerPrompt(
   scenario: Scenario,
   nodeIndex: number,
-  userIntent: string,
+  userText: string,
+  intent?: UserIntent,
 ): { system: string; instruction: string } {
   const system = `你正在扮演一个诈骗分子，正在实施一场真实的诈骗。你需要：
 1. 完全代入人设：${scenario.persona}
@@ -25,9 +40,10 @@ export function buildScammerPrompt(
   const node = scenario.nodes[nodeIndex];
   const instruction = `当前步骤目标：${node.goal}
 接话方向提示：${node.promptHint}
-用户的反应是：${userIntent}
+对方刚说的话：${userText}
+${intentDirection(intent)}
 你要说的内容应该命中这些风险信号：${node.tactics.join(', ') || '（无）'}
-${node.pressureNote ? `当对方提前拒绝时的加压策略：${node.pressureNote}` : ''}`;
+${node.pressureNote ? `加压策略参考（不要照抄，化成你自己的口语台词）：${node.pressureNote}` : ''}`;
 
   return {
     system: withRedLines(system, scenario.redLines),

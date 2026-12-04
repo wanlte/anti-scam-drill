@@ -10,14 +10,17 @@ interface OrchestratorOpts {
   scenarioId: string;
   nodeIndex: number;
   userText: string;
+  /** 当前节点已连续停留次数（WP12 防守停留机制） */
+  stays?: number;
   onChunk?: (chunk: string) => void; // SSE 期间实时打字机回调
   signal?: AbortSignal;
 }
 
 export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
+  const stays = opts.stays ?? 0;
   // 快速降级：前端没有启用完整模式 → 直接本地
   if (!isLLMEnabled()) {
-    return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex);
+    return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays);
   }
 
   // 尝试 SSE
@@ -28,7 +31,7 @@ export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
     // SSE 任何异常都静默降级
   }
 
-  return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex);
+  return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays);
 }
 
 async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
@@ -40,6 +43,7 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
       scenarioId: opts.scenarioId,
       nodeIndex: opts.nodeIndex,
       userText: opts.userText,
+      stays: opts.stays ?? 0,
     }),
     signal: opts.signal,
   });

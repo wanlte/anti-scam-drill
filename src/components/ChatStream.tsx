@@ -65,6 +65,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
         scenarioId,
         nodeIndex: store.currentNodeIndex,
         userText: text,
+        stays: store.stayCount,
       });
 
       // 触发打字机动画

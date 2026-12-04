@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import AboutClient from './AboutClient';
+import { SIGNALS } from '@/data/signals';
 
 export default function AboutPage() {
   return (
@@ -62,6 +63,36 @@ export default function AboutPage() {
       </section>
 
       <section>
+        <h2 className="text-lg font-semibold mb-3">🧭 方法论：从理论到验证的完整链路</h2>
+        <p className="text-sm text-neutral-700 leading-relaxed mb-4">
+          产品的每个设计环节都挂接可追溯的理论或权威依据，而不是经验堆砌：
+        </p>
+        <div className="space-y-2 text-sm">
+          {[
+            ['① 理论框架', 'Cialdini《影响力》六大说服原则 + Rogers 保护动机理论（PMT），解释诈骗为什么能绕过理性'],
+            ['② 信号体系', '把抽象原则落成 10 条可机检的风险信号（情绪层 7 条 + 资产层 3 条），每条标注理论出处'],
+            ['③ 场景工程', '5 棵多轮诱导树，对齐公安部十大高发类型，话术结构来自真实通报且逐条过红线'],
+            ['④ 行为评分', '四档意图（配合 / 防守 / 挂断 / 求助）+ 四指标报告，把对话行为转成可解释的分数'],
+            ['⑤ 效果验证', 'SJT 情景判断测验：前测 → 演练 → 后测 → 7 天留存，用分数差值证明训练真实有效'],
+          ].map(([step, desc]) => (
+            <div key={step} className="flex gap-3 rounded-lg border border-border bg-card p-3">
+              <div className="shrink-0 font-semibold text-primary">{step}</div>
+              <div className="text-neutral-700 leading-relaxed">{desc}</div>
+            </div>
+          ))}
+        </div>
+        <h3 className="text-base font-semibold mt-5 mb-2">参考文献与权威出处</h3>
+        <ul className="list-disc list-inside text-xs text-neutral-600 space-y-1 leading-5">
+          <li>Cialdini, R. B. (2006). <em>Influence: The Psychology of Persuasion</em>（影响力六原则：互惠、承诺一致、社会认同、喜好、权威、稀缺）</li>
+          <li>Rogers, R. W. (1975). A Protection Motivation Theory of Fear Appeals and Attitude Change. <em>Journal of Psychology</em>, 91, 93-114.</li>
+          <li>Slovic, P. 等：情感启发式（Affect Heuristic）相关研究</li>
+          <li>公安部 2026 年 6 月 12 日新闻发布会：十大高发电信网络诈骗类型及宏观态势</li>
+          <li>最高人民检察院 2025 年工作报告：电信网络诈骗犯罪起诉数据</li>
+          <li>《中华人民共和国个人信息保护法》：敏感个人信息处理规则</li>
+        </ul>
+      </section>
+
+      <section>
         <h2 className="text-lg font-semibold mb-3">🎲 为什么随机盲抽</h2>
         <p className="text-sm text-neutral-700 leading-relaxed">
           真实的诈骗不会提前告诉你"我是哪种类型"。如果让你先选场景，你的大脑会提前进入检查模式，
@@ -93,22 +124,19 @@ export default function AboutPage() {
       <AboutClient />
 
       <section>
-        <h2 className="text-lg font-semibold mb-3">🎓 10 种诈骗信号</h2>
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-2 text-xs">
-          {[
-            ['制造紧迫感', 'urgency'],
-            ['冒用权威', 'authority'],
-            ['引导转账', 'fund_transfer'],
-            ['索要验证码', 'otp_or_remote'],
-            ['跳出官方', 'channel_switch'],
-            ['套取信息', 'info_harvest'],
-            ['要求保密', 'secrecy'],
-            ['情感绑架', 'emotional'],
-            ['承诺高回报', 'reward_promise'],
-            ['退款理赔', 'refund_bait'],
-          ].map(([label, id]) => (
-            <div key={id} className="rounded-lg border border-border bg-card p-2 text-center">
-              {label}
+        <h2 className="text-lg font-semibold mb-3">🎓 10 种诈骗信号与理论出处</h2>
+        <div className="grid md:grid-cols-2 gap-2 text-sm">
+          {SIGNALS.map(s => (
+            <div key={s.id} className="rounded-lg border border-border bg-card p-3">
+              <div className="font-medium mb-1">
+                {s.label}
+                <span className={`ml-2 text-xs px-1.5 py-0.5 rounded ${
+                  s.layer === 'asset' ? 'bg-danger/10 text-danger' : 'bg-neutral-100 text-neutral-500'
+                }`}>
+                  {s.layer === 'asset' ? '资产层' : '情绪层'}
+                </span>
+              </div>
+              <div className="text-xs text-neutral-500 leading-5">{s.theorySource}</div>
             </div>
           ))}
         </div>

@@ -13,6 +13,8 @@ export interface RiskSignal {
   severity: 1 | 2 | 3;
   plainMeaning: string;
   correctAction: string;
+  /** 理论/权威出处（WP12 理论可追溯） */
+  theorySource: string;
 }
 
 export interface Detection {
@@ -23,8 +25,12 @@ export interface Detection {
   confidence: number;
 }
 
-// 三种意图，满足 WP5 engine 层：normal（正常对话）/reject（拒绝）/help（求助）
-export type UserIntent = 'normal' | 'reject' | 'help';
+// 四档意图（WP12）：
+// normal    配合/陈述/顺着走
+// defensive 质疑、犹豫、拒绝当前请求、要求核实——不终止对话，是教学核心时刻
+// hangup    明确终止对话（挂断/报警/退出）
+// help      求助，不计独立识别率
+export type UserIntent = 'normal' | 'defensive' | 'hangup' | 'help';
 
 export interface ScenarioNode {
   id: string;
@@ -32,6 +38,9 @@ export interface ScenarioNode {
   tactics: SignalId[];
   promptHint: string;
   fallbackVariants: string[];
+  /** 被用户质疑/防守时的纯角色台词（禁止放导演备注）。可选，缺省回退 fallbackVariants */
+  rejectionVariants?: string[];
+  /** 仅供给 LLM 的导演加压策略，禁止直接作为对话台词上屏 */
   pressureNote?: string;
 }
 
@@ -115,10 +124,44 @@ export interface DrillSnapshot {
   settledAt: number;
 }
 
+// ========= SJT 情景判断测验（WP12 教育有效性证据链）=========
+
+export type QuizPhase = 'pre' | 'post' | 'retention';
+
+export interface SjtOption {
+  text: string;
+  /** 防守质量分级：0 配合 / 1 犹豫 / 2 倾向核实 / 3 果断正确处置 */
+  score: 0 | 1 | 2 | 3;
+}
+
+export interface SjtQuestion {
+  id: string;
+  signalId: SignalId;
+  /** 理论/权威出处，与 About 方法论页共用引用体系 */
+  theorySource: string;
+  /** 消息截图式情境题干 */
+  stem: string;
+  options: SjtOption[];
+  /** 作答完成后展示的解析 */
+  explain: string;
+}
+
+export interface SjtResult {
+  phase: QuizPhase;
+  /** 实际得分 */
+  score: number;
+  /** 满分（题数 × 3） */
+  total: number;
+  at: number;
+  questionIds: string[];
+}
+
 export interface DrillState {
   phase: 'idle' | 'playing' | 'settled';
   scenarioId: string;
   currentNodeIndex: number;
+  /** 当前节点连续停留（defensive 未推进）的次数 */
+  stayCount: number;
   turns: TurnRecord[];
   scammerStream: string;
   metrics: DrillMetrics | null;

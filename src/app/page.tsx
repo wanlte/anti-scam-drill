@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { SCENARIOS } from '@/data/scenarios';
+import { QuizEntry } from '@/components/QuizEntry';
 
 export default function Home() {
   return (
@@ -24,6 +25,8 @@ export default function Home() {
           开始随机演练 →
         </Link>
       </section>
+
+      <QuizEntry />
 
       {/* 信号速览 */}
       <section className="py-10">

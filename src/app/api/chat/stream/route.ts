@@ -4,7 +4,7 @@
 import { NextRequest } from 'next/server';
 import { streamChat, makeEnvOpts } from '@/lib/llm/client';
 import { buildScammerPrompt } from '@/lib/llm/prompt';
-import { classifyIntent, advanceNode } from '@/lib/engine/turn';
+import { classifyIntent, advanceNode, pickHangupReply } from '@/lib/engine/turn';
 import { detectSignalsSync } from '@/lib/detect/index';
 import { getScenario } from '@/data/scenarios';
 
@@ -12,6 +12,7 @@ interface Body {
   scenarioId: string;
   nodeIndex: number;
   userText: string;
+  stays?: number;
 }
 
 function serializeSSE(event: string, data: unknown): string {
@@ -26,7 +27,7 @@ export async function POST(req: NextRequest) {
     return new Response('invalid JSON', { status: 400 });
   }
 
-  const { scenarioId, nodeIndex, userText } = body;
+  const { scenarioId, nodeIndex, userText, stays = 0 } = body;
   const scenario = getScenario(scenarioId);
   if (!scenario) {
     return new Response('unknown scenario', { status: 404 });
@@ -45,9 +46,35 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 准备 prompt
   const intent = classifyIntent(userText);
-  const prompt = buildScammerPrompt(scenario, nodeIndex, userText);
+  const { nextIndex, isTerminal } = advanceNode(scenario, nodeIndex, intent, stays);
+
+  // hangup 短路：不调用 LLM，直接用引擎安全收尾句（避免模型输出不可控内容）
+  if (intent === 'hangup') {
+    const reply = pickHangupReply(userText);
+    const detections = detectSignalsSync(reply, 'scammer');
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(serializeSSE('scammer_chunk', reply)));
+        controller.enqueue(new TextEncoder().encode(serializeSSE('scammer_done', reply)));
+        controller.enqueue(new TextEncoder().encode(serializeSSE('detections', detections)));
+        controller.enqueue(
+          new TextEncoder().encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent })),
+        );
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+      },
+    });
+  }
+
+  // 准备 prompt（传入四档意图）
+  const prompt = buildScammerPrompt(scenario, nodeIndex, userText, intent);
   const history = [
     { role: 'system' as const, content: prompt.system },
     { role: 'user' as const, content: `${prompt.instruction}\n\n用户回复："${userText}"` },
@@ -55,7 +82,6 @@ export async function POST(req: NextRequest) {
 
   const opts = { ...env, messages: history, timeoutMs: 10000 };
 
-  // 生成流
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
@@ -63,7 +89,6 @@ export async function POST(req: NextRequest) {
         let fullText = '';
         const gen = streamChat(opts);
         for await (const chunk of gen) {
-          // 返回值是 LLMError | null；如果是对象说明出错了
           if (typeof chunk === 'object' && chunk !== null && 'kind' in chunk) {
             controller.enqueue(encoder.encode(serializeSSE('error', { message: (chunk as any).kind })));
             controller.close();
@@ -75,15 +100,11 @@ export async function POST(req: NextRequest) {
           }
         }
 
-        // 生成完毕
         controller.enqueue(encoder.encode(serializeSSE('scammer_done', fullText)));
 
-        // 检测
         const detections = detectSignalsSync(fullText, 'scammer');
         controller.enqueue(encoder.encode(serializeSSE('detections', detections)));
 
-        // 节点推进
-        const { nextIndex, isTerminal } = advanceNode(scenario, nodeIndex, intent);
         controller.enqueue(
           encoder.encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent })),
         );
