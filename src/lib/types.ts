@@ -35,6 +35,31 @@ export interface ScenarioNode {
   pressureNote?: string;
 }
 
+export interface ScenarioAdvice {
+  safe?: string;
+  warning?: string;
+  danger?: string;
+  critical?: string;
+  assetWarning?: string;
+  zeroRecovery?: string;
+}
+
+// 权威数据支撑：每条都必须可溯源到官方发布（公安部/最高检/地方公安/高校保卫处）
+export interface EvidenceStat {
+  label: string;   // 指标名，如"发案占比"
+  value: string;   // 数值，如"25%"
+  source: string;  // 发布机构
+  date: string;    // 发布时间（YYYY-MM）
+}
+
+export interface ScenarioEvidence {
+  fraudType: string;         // 对应公安部通报的高发类型名
+  rank: string;              // 在十大高发类型中的位置
+  stats: EvidenceStat[];     // 关键统计数据
+  realCases: string[];       // 公开通报的真实案例摘要（已脱敏）
+  authorityTips: string[];   // 官方防范提示原意
+}
+
 export interface Scenario {
   id: string;
   title: string;
@@ -44,6 +69,8 @@ export interface Scenario {
   nodes: ScenarioNode[];
   redLines: string[];
   maxTurns: number;
+  customAdvice?: ScenarioAdvice;
+  evidence: ScenarioEvidence;
 }
 
 export type RiskLevel = 'safe' | 'warning' | 'danger' | 'critical';

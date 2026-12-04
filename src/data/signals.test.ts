@@ -30,8 +30,24 @@ describe('signals data integrity', () => {
 });
 
 describe('scenarios data integrity', () => {
-  it('has exactly 3 scenarios', () => {
-    expect(SCENARIOS.length).toBe(3);
+  it('has exactly 5 scenarios', () => {
+    expect(SCENARIOS.length).toBe(5);
+  });
+
+  it('each scenario has traceable authoritative evidence', () => {
+    for (const s of SCENARIOS) {
+      expect(s.evidence.fraudType.length).toBeGreaterThan(0);
+      expect(s.evidence.rank.length).toBeGreaterThan(0);
+      expect(s.evidence.stats.length).toBeGreaterThanOrEqual(3);
+      expect(s.evidence.realCases.length).toBeGreaterThanOrEqual(2);
+      expect(s.evidence.authorityTips.length).toBeGreaterThanOrEqual(3);
+      for (const st of s.evidence.stats) {
+        expect(st.label.length).toBeGreaterThan(0);
+        expect(st.value.length).toBeGreaterThan(0);
+        expect(st.source.length).toBeGreaterThan(0);
+        expect(st.date).toMatch(/^\d{4}-\d{2}$/);
+      }
+    }
   });
 
   it('each scenario has exactly 5 nodes', () => {

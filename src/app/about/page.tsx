@@ -28,12 +28,46 @@ export default function AboutPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold mb-3">📚 素材来源</h2>
+        <h2 className="text-lg font-semibold mb-3">📚 素材来源与权威依据</h2>
+        <p className="text-sm text-neutral-700 leading-relaxed mb-3">
+          本产品的场景设计不是凭空编的，而是对齐官方公开通报的高发类型与真实案例：
+        </p>
         <ul className="list-disc list-inside text-sm text-neutral-700 space-y-1">
-          <li>10 种诈骗信号分类：参考公开反诈通报、中国反诈骗中心常见套路分类</li>
-          <li>3 个场景诱导树：由开发团队原创创作，基于真实诈骗话术的结构模式</li>
-          <li>所有兜底变体：自行创作，逐条过红线检查</li>
+          <li>
+            <strong>高发类型</strong>：公安部 2026 年 6 月 12 日发布会通报的十大高发诈骗类型
+            （刷单返利、虚假购物服务、虚假网络投资理财、冒充电商物流客服、贷款征信、网络游戏虚假交易、
+            网络婚恋交友、冒充公检法、冒充领导熟人、机票退改签），该 10 类合计占全部电诈案件 85%
+          </li>
+          <li>
+            <strong>宏观数据</strong>：2025 年全国侦破电诈案件 25.8 万起、紧急止付涉诈资金 2170.7 亿元（公安部）；
+            2025 年起诉电诈犯罪 6.9 万人（最高人民检察院工作报告）
+          </li>
+          <li>
+            <strong>受害人画像</strong>：湖北省公安厅 2025 年数据显示 16-35 岁青年占受骗人 45.86%，
+            其中 16-25 岁 00 后占 21.5%；上海市公安局数据显示 25 岁以下群体占全部电诈案件 15%
+          </li>
+          <li>
+            <strong>校园案例</strong>：公安部暑期安全提示、北京化工大学/辽宁科技大学/榆林大学等高校保卫处警情通报
+          </li>
+          <li>
+            <strong>10 种诈骗信号分类</strong>：参考公开反诈通报与国家反诈中心常见套路分类
+          </li>
+          <li>
+            <strong>诱导树话术</strong>：我们原创创作，基于真实诈骗话术的结构模式，逐条过红线检查
+          </li>
         </ul>
+        <p className="mt-3 text-xs text-neutral-500">
+          每个场景对应的权威数据、真实案例与官方防范提示，会在演练结束后的报告中逐条展开并标注来源与发布时间。
+        </p>
+      </section>
+
+      <section>
+        <h2 className="text-lg font-semibold mb-3">🎲 为什么随机盲抽</h2>
+        <p className="text-sm text-neutral-700 leading-relaxed">
+          真实的诈骗不会提前告诉你"我是哪种类型"。如果让你先选场景，你的大脑会提前进入检查模式，
+          训练测的就是知识记忆而非真实反应。因此演练入口不提供场景选择——系统随机分配，
+          演练全程隐藏场景名称，直到报告揭晓。<strong>不确定性</strong>正是诈骗分子最依赖、也最该被训练的部分。
+        </p>
       </section>
 
       <section>
@@ -83,8 +117,8 @@ export default function AboutPage() {
       <section>
         <h2 className="text-lg font-semibold mb-3">🚀 快速开始</h2>
         <div className="flex gap-3">
-          <Link href="/scenarios" className="rounded-full bg-primary px-5 py-2 text-primary-foreground font-medium">
-            选择场景开始训练
+          <Link href="/train" className="rounded-full bg-primary px-5 py-2 text-primary-foreground font-medium">
+            开始随机演练
           </Link>
           <Link href="/reverse" className="rounded-full border border-border px-5 py-2 font-medium hover:border-primary">
             试试反转挑战

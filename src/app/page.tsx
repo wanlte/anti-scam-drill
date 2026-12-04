@@ -15,13 +15,13 @@ export default function Home() {
         </h1>
         <p className="text-lg text-neutral-600 max-w-2xl mx-auto mb-8">
           AI 扮演真实诈骗分子，多轮诱导对话。结束后摊开报告——你中了哪些陷阱、哪句话暴露了什么信号、下次该怎么说。
-          <span className="block mt-2 text-sm text-neutral-500">训练中默认沉默（信号不提前剧透），你可以主动求助（求助不计独立识别率）。</span>
+          <span className="block mt-2 text-sm text-neutral-500">场景随机盲抽，你不知道会遇到哪种骗局——这才是真实的处境。</span>
         </p>
         <Link
-          href="/scenarios"
+          href="/train"
           className="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-medium text-primary-foreground transition hover:bg-primary-dark"
         >
-          选择场景开始训练 →
+          开始随机演练 →
         </Link>
       </section>
 
@@ -48,18 +48,30 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 场景预览 */}
+      {/* 权威依据 */}
       <section className="py-10">
-        <h2 className="text-xl font-semibold mb-4">三种场景，覆盖最常见的诈骗类型</h2>
+        <h2 className="text-xl font-semibold mb-4">为什么这些场景值得练</h2>
         <div className="grid md:grid-cols-3 gap-4">
-          {SCENARIOS.map(s => (
-            <Link key={s.id} href={`/train?scenario=${s.id}`} className="block rounded-xl border border-border bg-card p-5 hover:border-primary transition">
-              <div className="text-xs text-neutral-500 mb-1">场景 · {s.id}</div>
-              <div className="font-semibold mb-2">{s.title}</div>
-              <div className="text-sm text-neutral-600 line-clamp-2">{s.persona.slice(0, 40)}...</div>
-            </Link>
-          ))}
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="text-2xl font-bold text-primary mb-1">25.8 万起</div>
+            <div className="text-sm text-neutral-600 mb-2">2025 年全国侦破电诈案件</div>
+            <div className="text-xs text-neutral-500">公安部 · 2026.06</div>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="text-2xl font-bold text-primary mb-1">45.86%</div>
+            <div className="text-sm text-neutral-600 mb-2">16-35 岁青年占受骗人比例（最高）</div>
+            <div className="text-xs text-neutral-500">湖北省公安厅 · 2026.03</div>
+          </div>
+          <div className="rounded-xl border border-border bg-card p-5">
+            <div className="text-2xl font-bold text-primary mb-1">85%</div>
+            <div className="text-sm text-neutral-600 mb-2">十大高发类型占全部电诈案件比例</div>
+            <div className="text-xs text-neutral-500">公安部刑侦局 · 2026.06</div>
+          </div>
         </div>
+        <p className="mt-4 text-sm text-neutral-600">
+          题库覆盖十大高发类型中的 {SCENARIOS.length} 类，每个场景的诱导结构与真实案例均可溯源到公安部、地方公安及高校保卫处的公开通报，
+          在演练报告里逐条展开。
+        </p>
       </section>
     </div>
   );

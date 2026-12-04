@@ -10,11 +10,13 @@ import { TurnProgress } from './TurnProgress';
 
 interface ChatStreamProps {
   scenarioId: string;
+  blind?: boolean;
 }
 
 // 演练对话主界面。同构：降级/完整模式都走 runTurn，界面无感知。
+// blind=true 时隐藏场景名称，避免用户提前知道剧情而失去"不确定性"这一训练价值。
 
-export function ChatStream({ scenarioId }: ChatStreamProps) {
+export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
   const store = useDrillStore();
@@ -31,6 +33,15 @@ export function ChatStream({ scenarioId }: ChatStreamProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenarioId]);
+
+  // 打字机动画定时器清理（组件卸载时防止泄漏）
+  useEffect(() => {
+    return () => {
+      if (typewriterTimerRef.current) {
+        clearTimeout(typewriterTimerRef.current);
+      }
+    };
+  }, []);
 
   // settled 后跳转报告
   useEffect(() => {
@@ -93,8 +104,12 @@ export function ChatStream({ scenarioId }: ChatStreamProps) {
       {/* 顶部：场景标题 + 进度 */}
       <div className="flex items-center justify-between mb-4">
         <div>
-          <div className="text-xs text-neutral-500">正在训练</div>
-          <div className="font-semibold">{scenario.title}</div>
+          <div className="text-xs text-neutral-500">
+            {blind ? '随机盲抽 · 场景未知' : '正在训练'}
+          </div>
+          <div className="font-semibold">
+            {blind ? '？？？' : scenario.title}
+          </div>
         </div>
         <TurnProgress
           currentNodeIndex={store.currentNodeIndex}
@@ -150,8 +165,8 @@ export function ChatStream({ scenarioId }: ChatStreamProps) {
               }
             }}
             rows={2}
-            disabled={typing || store.phase !== 'playing'}
-            placeholder="输入你的回应… 回车发送（Shift+Enter 换行）"
+            disabled={store.phase !== 'playing'}
+            placeholder={typing ? '对方正在输入… 你可以先在心里想好，等一下回车发送' : '输入你的回应… 回车发送（Shift+Enter 换行）'}
             className="flex-1 resize-none rounded-lg border border-input bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
           />
           <button
