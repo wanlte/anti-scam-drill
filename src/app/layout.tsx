@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
             <nav className="flex items-center gap-4 text-sm text-neutral-600">
               <Link href="/" className="hover:text-primary">首页</Link>
+              <Link href="/cases" className="hover:text-primary">真实案例</Link>
               <Link href="/scenarios" className="hover:text-primary">场景</Link>
               <Link href="/about" className="hover:text-primary">关于</Link>
             </nav>

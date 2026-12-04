@@ -156,6 +156,31 @@ export interface SjtResult {
   questionIds: string[];
 }
 
+// ========= 真实案例展示模块 =========
+
+export interface ScamCase {
+  id: string;
+  title: string;
+  /** 简化受害者画像（虚构），帮助大学生共情 */
+  victim: string;
+  /** 涉案金额（人民币） */
+  amount: string;
+  /** 公开通报的来源与年份 */
+  source: string;
+  /** 对应公安部高发分类 */
+  fraudCategory: string;
+  /** 命中的风险信号（对应 SIGNALS 里的 id） */
+  hitSignals: SignalId[];
+  /** 诈骗者话术链（5-7 条关键台词，按顺序） */
+  scammerLines: string[];
+  /** 受害者真实行为链（对应每轮） */
+  victimMoves: string[];
+  /** 案件最终结局（钱追回 / 部分追回 / 无法追回 / 险些被骗） */
+  outcome: string;
+  /** 事后可操作的防范建议（3-5 条，具体可执行） */
+  lessons: string[];
+}
+
 export interface DrillState {
   phase: 'idle' | 'playing' | 'settled';
   scenarioId: string;

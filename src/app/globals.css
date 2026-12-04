@@ -1,43 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f8fb;
-  --foreground: #1a1a1a;
+  /* 设计取向：浅色信任蓝（参考 Stripe 的低饱和浅色 + Vercel 的克制度 + Linear 的排版） */
+  --background: #f7f9fc;
+  --foreground: #16202e;
   --card: #ffffff;
-  --card-foreground: #1a1a1a;
-  --border: #e4e8ef;
-  --input: #e4e8ef;
+  --card-foreground: #16202e;
+  --border: #e6ebf2;
+  --input: #d8e0ea;
 
-  /* 主色：冷静的蓝，传达"训练、工具、理性" */
-  --primary: #2b6cb0;
+  /* 柔和区块底色与灰蓝次要文字（替代散落的 neutral 灰，统一蓝灰调性） */
+  --muted: #f1f5f9;
+  --muted-foreground: #5b6b7f;
+
+  /* 主色：稳重信任蓝，传达"理性、工具、官方可信"，避免高饱和促销感 */
+  --primary: #2456d6;
   --primary-foreground: #ffffff;
-  --primary-light: #4a90d9;
-  --primary-dark: #1e4d85;
+  --primary-light: #5b82e8;
+  --primary-dark: #1b3fa6;
+  --primary-soft: #eaf0fe;
 
-  /* 警示橙：训练中提示"你该注意"但还不是致命 */
-  --warning: #dd6b20;
+  /* 警示琥珀：训练中提示"你该注意"但还不是致命，降饱和不制造焦虑 */
+  --warning: #d97706;
   --warning-foreground: #ffffff;
-  --warning-light: #ed8936;
+  --warning-light: #f59e0b;
+  --warning-soft: #fef3e2;
 
-  /* 风险红：资产层高危信号，红灯、致命级 */
-  --danger: #c53030;
+  /* 风险朱红：资产层高危信号，红灯、致命级，仅功能性出现 */
+  --danger: #d14343;
   --danger-foreground: #ffffff;
-  --danger-light: #e53e3e;
+  --danger-light: #e56161;
+  --danger-soft: #fdecec;
 
-  /* 安全绿：用户识别出信号、拒绝、被挽回 */
-  --safe: #2f855a;
+  /* 安全翠绿：用户识别出信号、拒绝、被挽回 */
+  --safe: #2e9e6b;
   --safe-foreground: #ffffff;
-  --safe-light: #38a169;
+  --safe-light: #45b385;
+  --safe-soft: #e8f6f0;
 
-  /* 中性灰：信号徽章、时间线 */
-  --neutral-50: #f7fafc;
-  --neutral-100: #edf2f7;
+  /* 中性蓝灰阶：信号徽章、时间线，向 slate 靠拢保持冷调统一 */
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
   --neutral-200: #e2e8f0;
-  --neutral-300: #cbd5e0;
-  --neutral-500: #718096;
-  --neutral-600: #4a5568;
-  --neutral-700: #2d3748;
-  --neutral-900: #1a202c;
+  --neutral-300: #cbd5e1;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-900: #0f172a;
+
+  /* 统一圆角尺度：标签 6 / 控件 8 / 卡片 12，杜绝随机圆角 */
+  --radius-tag: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+
+  /* 克制阴影：默认卡片无重阴影，仅浮层与 hover 使用极柔和投影 */
+  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-float: 0 12px 28px -8px rgba(16, 24, 40, 0.12), 0 3px 8px -3px rgba(16, 24, 40, 0.06);
+  --shadow-primary: 0 8px 18px -6px rgba(36, 86, 214, 0.28);
+
+  /* 统一动效时长：快速、克制，遵循三站 150-200ms 区间 */
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
 }
 
 @theme inline {
@@ -68,6 +91,18 @@
   --color-neutral-600: var(--neutral-600);
   --color-neutral-700: var(--neutral-700);
   --color-neutral-900: var(--neutral-900);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-safe-soft: var(--safe-soft);
+  --radius-tag: var(--radius-tag);
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-float: var(--shadow-float);
+  --shadow-primary: var(--shadow-primary);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -75,12 +110,54 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  /* 启用已引入的 Geist（英文/数字），中文回退系统字体，告别 Arial */
+  font-family: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
   line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /* 基础可访问性 */
 :focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+@layer base {
+  /* 标题轻微负字距：Geist 英文/数字更精致紧凑，对中文影响极小 */
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+
+  /* 统一交互元素过渡节奏，快速克制，杜绝拖沓动画 */
+  a,
+  button,
+  input,
+  textarea,
+  select {
+    transition-duration: var(--duration-fast);
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* 选中文本与品牌色协调 */
+  ::selection {
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+  }
+}
+
+/* 尊重系统"减弱动态效果"设置：关闭非必要动效 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
