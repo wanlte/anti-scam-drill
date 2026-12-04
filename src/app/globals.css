@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f6f8fb;
+  --foreground: #1a1a1a;
+  --card: #ffffff;
+  --card-foreground: #1a1a1a;
+  --border: #e4e8ef;
+  --input: #e4e8ef;
+
+  /* 主色：冷静的蓝，传达"训练、工具、理性" */
+  --primary: #2b6cb0;
+  --primary-foreground: #ffffff;
+  --primary-light: #4a90d9;
+  --primary-dark: #1e4d85;
+
+  /* 警示橙：训练中提示"你该注意"但还不是致命 */
+  --warning: #dd6b20;
+  --warning-foreground: #ffffff;
+  --warning-light: #ed8936;
+
+  /* 风险红：资产层高危信号，红灯、致命级 */
+  --danger: #c53030;
+  --danger-foreground: #ffffff;
+  --danger-light: #e53e3e;
+
+  /* 安全绿：用户识别出信号、拒绝、被挽回 */
+  --safe: #2f855a;
+  --safe-foreground: #ffffff;
+  --safe-light: #38a169;
+
+  /* 中性灰：信号徽章、时间线 */
+  --neutral-50: #f7fafc;
+  --neutral-100: #edf2f7;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e0;
+  --neutral-500: #718096;
+  --neutral-600: #4a5568;
+  --neutral-700: #2d3748;
+  --neutral-900: #1a202c;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-light: var(--warning-light);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-light: var(--danger-light);
+  --color-safe: var(--safe);
+  --color-safe-foreground: var(--safe-foreground);
+  --color-safe-light: var(--safe-light);
+  --color-neutral-50: var(--neutral-50);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-300: var(--neutral-300);
+  --color-neutral-500: var(--neutral-500);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-900: var(--neutral-900);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.6;
+}
+
+/* 基础可访问性 */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
