@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { ArrowRight, Bell } from 'lucide-react';
 import { getLatestResult, shouldPromptRetention } from '@/lib/quiz/storage';
 import type { SjtResult } from '@/lib/types';
 
@@ -27,36 +28,30 @@ export function QuizEntry() {
       {retentionDue && (
         <Link
           href="/quiz?phase=retention"
-          className="block mb-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800 hover:bg-amber-100"
+          className="group flex items-center gap-2 mb-3 rounded-card border border-warning/30 bg-warning-soft/60 px-5 py-3 text-sm text-foreground/85 transition hover:bg-warning-soft"
         >
-          距你上次测验已过 7 天——花 2 分钟做个留存测验，看看防守本能还在不在 →
+          <Bell className="h-4 w-4 shrink-0 text-warning" />
+          距你上次测验已过 7 天——花 2 分钟做个留存测验，看看防守本能还在不在
+          <ArrowRight className="h-4 w-4 shrink-0 text-warning transition-transform group-hover:translate-x-0.5" />
         </Link>
       )}
-      <div className="rounded-2xl border border-border bg-card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div className="rounded-card border border-border bg-card p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4 transition hover:shadow-soft">
         <div>
-          <div className="font-semibold mb-1">反诈能力测验（SJT）</div>
-          <div className="text-sm text-neutral-600">
+          <div className="font-semibold mb-1 tracking-tight">反诈能力测验（SJT）</div>
+          <div className="text-sm text-muted-foreground leading-relaxed">
             {pre
               ? `你已完成前测（${prePercent} 分）。做完演练再来后测，能力提升一眼可见。`
               : '8 道情境题测出你的基线水平，训练后复测对比，用数据证明训练效果。'}
           </div>
         </div>
         <div className="flex gap-2 shrink-0">
-          {pre ? (
-            <Link
-              href="/quiz?phase=post"
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-dark"
-            >
-              去做后测
-            </Link>
-          ) : (
-            <Link
-              href="/quiz?phase=pre"
-              className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-dark"
-            >
-              2 分钟前测
-            </Link>
-          )}
+          <Link
+            href={pre ? '/quiz?phase=post' : '/quiz?phase=pre'}
+            className="inline-flex items-center gap-2 rounded-control bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
+          >
+            {pre ? '去做后测' : '2 分钟前测'}
+            <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
       </div>
     </section>

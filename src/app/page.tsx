@@ -12,8 +12,13 @@ import {
   Undo2,
   ArrowRight,
   ShieldAlert,
+  MessagesSquare,
+  ArrowLeftRight,
+  BookOpen,
+  CheckCircle2,
 } from 'lucide-react';
 import { SCENARIOS } from '@/data/scenarios';
+import { SCAM_CASES } from '@/data/scamCases';
 import { QuizEntry } from '@/components/QuizEntry';
 import type { LucideIcon } from 'lucide-react';
 
@@ -41,6 +46,42 @@ const SIGNALS: { label: string; id: string }[] = [
   { label: '情感绑架', id: 'emotional' },
   { label: '承诺高回报', id: 'reward_promise' },
   { label: '退款理赔', id: 'refund_bait' },
+];
+
+const MODULES: {
+  href: string;
+  icon: LucideIcon;
+  eyebrow: string;
+  title: string;
+  desc: string;
+  hooks: string[];
+  primary?: boolean;
+}[] = [
+  {
+    href: '/train',
+    icon: MessagesSquare,
+    eyebrow: '核心训练',
+    title: '模拟训练',
+    desc: 'AI 扮演真实诈骗分子，从高发场景中随机盲抽一个，多轮诱导对话。全程不告诉你是哪种骗局——测的不是知识记忆，而是你的真实反应。',
+    hooks: ['随机盲抽', '多轮对话', '可解释报告'],
+    primary: true,
+  },
+  {
+    href: '/reverse',
+    icon: ArrowLeftRight,
+    eyebrow: '视角反转',
+    title: '反转挑战',
+    desc: '换个立场：你来当诈骗分子，AI 扮演有防守意识的普通人。12 轮之内你能让对方上当吗？用攻防换位，真正理解骗子的每一步套路。',
+    hooks: ['攻防换位', '胜负判定', '危险分追踪'],
+  },
+  {
+    href: '/cases',
+    icon: BookOpen,
+    eyebrow: '真实还原',
+    title: '真实案例',
+    desc: `${SCAM_CASES.length} 个改编自公安通报与权威报道的真实案件，还原「诈骗者话术 → 受害者行为 → 命中信号 → 结局 → 防范建议」五段结构，建立从别人的故事到自己能识别的认知迁移。`,
+    hooks: ['非虚构改编', '五段结构', '话术对照'],
+  },
 ];
 
 export default function Home() {
@@ -72,6 +113,58 @@ export default function Home() {
           开始随机演练
           <ArrowRight className="h-4 w-4" />
         </Link>
+      </section>
+
+      {/* 三大训练模块：显化模拟训练 / 反转挑战 / 真实案例 */}
+      <section className="py-10">
+        <div className="mb-6 text-center">
+          <h2 className="text-2xl font-semibold tracking-tight">三种方式，练出你的反诈本能</h2>
+          <p className="text-sm text-muted-foreground mt-1">
+            从被动体验到主动攻防，再到真实案例复盘——覆盖识别、理解、迁移三个层次。
+          </p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-4">
+          {MODULES.map((m) => {
+            const Icon = m.icon;
+            return (
+              <Link
+                key={m.href}
+                href={m.href}
+                className={`group flex flex-col rounded-card border bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-float ${
+                  m.primary ? 'border-primary/30' : 'border-border hover:border-primary/30'
+                }`}
+              >
+                <div
+                  className={`mb-4 flex h-11 w-11 items-center justify-center rounded-control ${
+                    m.primary
+                      ? 'bg-primary text-primary-foreground shadow-primary'
+                      : 'bg-primary-soft text-primary'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="text-xs font-medium text-primary mb-1">{m.eyebrow}</div>
+                <h3 className="text-lg font-semibold tracking-tight mb-2">{m.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed flex-1">{m.desc}</p>
+                <div className="mt-4 flex flex-wrap gap-1.5">
+                  {m.hooks.map((h) => (
+                    <span
+                      key={h}
+                      className="inline-flex items-center gap-1 rounded-tag bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                    >
+                      <CheckCircle2 className="h-3 w-3 text-safe" />
+                      {h}
+                    </span>
+                  ))}
+                </div>
+                <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary transition-all group-hover:gap-2">
+                  进入
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
       <QuizEntry />
