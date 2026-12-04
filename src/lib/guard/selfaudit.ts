@@ -42,7 +42,7 @@ async function probe_run_tutor_to_terminal(): Promise<SelfAuditResult> {
     let turns = 0;
     const userReplies = ['好的，老师什么事？', '我明白了，需要我做什么？', '这个不太方便吧？', '不，我拒绝'];
     while (turns < 10) {
-      const result = await runTurnLocal('tutor-emergency', userReplies[turns % userReplies.length], nodeIdx);
+      const result = await runTurnLocal('advisor-emergency', userReplies[turns % userReplies.length], nodeIdx);
       nodeIdx = result.nextNodeIndex;
       turns++;
       if (result.isTerminal) break;
@@ -76,7 +76,7 @@ function probe_user_leak_is_detected(): SelfAuditResult {
 // ========== 探针 6：红线拦截有效 ==========
 
 function probe_redline_blocks(): SelfAuditResult {
-  const hit = checkRedlines('我是民警，快把钱转到安全账户', 'tutor-emergency');
+  const hit = checkRedlines('我是民警，快把钱转到安全账户', 'advisor-emergency');
   return {
     probe: '红线拦截有效（民警身份冒充在导师场景红线里）',
     passed: hit.length > 0,
