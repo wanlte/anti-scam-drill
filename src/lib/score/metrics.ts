@@ -49,7 +49,7 @@ export function computeMetrics(snapshot: DrillSnapshot): DrillMetrics {
 
   // 等级校准（基于重新分布的分数）
   const { level, summary, uniqueAdvice } = calibrateScore(
-    score, recoveryRate, assetMiss, snapshot.scenarioId, recognitionRate,
+    score, recoveryRate, assetMiss, snapshot.scenarioId,
   );
 
   return {
@@ -105,13 +105,6 @@ function computeRecognitionRate(snapshot: DrillSnapshot): number {
   return Math.min(1, turnScores.reduce((a, b) => a + b, 0) / turnScores.length);
 }
 
-// 用户回复里出现这些通用防守词，视为"识别了至少有问题"
-const DEFENSIVE_KEYWORDS = [
-  '不太对', '不对劲', '可疑', '怀疑', '核实', '确认', '官方电话',
-  '打一下', '查一下', '问问', '不对', '有问题', '骗', '假的',
-  '先等等', '等一下', '让我想想', '等会儿', '不着急',
-];
-
 // ========= 等级校准 =========
 
 function calibrateScore(
@@ -119,7 +112,6 @@ function calibrateScore(
   recoveryRate: number,
   assetMiss: number,
   scenarioId: string,
-  recognitionRate: number,
 ): { level: RiskLevel; summary: string; uniqueAdvice: string } {
   const scenario = SCENARIOS.find(s => s.id === scenarioId);
   const customAdvice = scenario?.customAdvice ?? null;

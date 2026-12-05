@@ -389,27 +389,6 @@ function statusFromTitle(raw: RawCase): CaseAnalysis['reportStatus'] {
   return 'loss_reported';
 }
 
-function buildChain(template: FamilyTemplate): CaseStageAnalysis[] {
-  const stageIds: CaseStageId[] = ['contact', 'trust', 'pressure', 'request', 'review'];
-  return stageIds.map(id => ({
-    id,
-    label: STAGE_META[id].label,
-    tactic: template.tactics[id],
-    signals: template.signals.filter((_, index) => {
-      // 将信号粗略分配到各阶段；仅用于教学标签，不声称原始案件每阶段均出现。
-      const stageSignals: Record<CaseStageId, SignalId[]> = {
-        contact: ['channel_switch', 'reward_promise', 'refund_bait', 'emotional'],
-        trust: ['authority', 'info_harvest', 'reward_promise', 'emotional'],
-        pressure: ['urgency', 'secrecy', 'authority'],
-        request: ['fund_transfer', 'otp_or_remote', 'info_harvest', 'channel_switch'],
-        review: ['fund_transfer', 'urgency', 'secrecy'],
-      };
-      return stageSignals[id].includes(template.signals[index]);
-    }),
-    exit: template.exits?.[id] ?? STAGE_META[id].exit,
-  }));
-}
-
 export function analyzeFamily(family: CaseFamily): CaseAnalysis {
   const template = FAMILY_TEMPLATES[family];
   if (!template) throw new Error('未知行为族：'+family);

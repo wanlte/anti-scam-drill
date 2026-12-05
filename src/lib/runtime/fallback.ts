@@ -1,4 +1,4 @@
-import type { Scenario, UserIntent } from '@/lib/types';
+import type { UserIntent } from '@/lib/types';
 import { getScenario } from '@/data/scenarios';
 
 // 降级选择器：从预写变体中选一句，作为 LLM 不可用时的兜底。

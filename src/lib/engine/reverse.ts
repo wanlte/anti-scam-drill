@@ -48,7 +48,6 @@ export interface ReverseSession {
   outcomeReason?: string;
 }
 
-const WINNING_NORMAL_STREAK = 3;
 const LOST_DANGER_THRESHOLD = 10;
 const LOST_HANGUP_STREAK = 2;
 const MAX_TURNS = 12;
