@@ -9,7 +9,7 @@ import { buildQuiz, gradeQuiz, type BuiltQuiz, type QuizAnswer, type QuizGrade }
 import { saveQuizResult, getLatestResult } from '@/lib/quiz/storage';
 
 const PHASE_COPY: Record<QuizPhase, { title: string; subtitle: string }> = {
-  pre: { title: '反诈能力前测', subtitle: '训练前的基线水平，8 道情境题，约 2 分钟' },
+  pre: { title: '反诈能力前测', subtitle: '训练前的基线水平，每次随机 10 道情境题，约 3 分钟' },
   post: { title: '训练后测', subtitle: '看看完整演练后，你的判断力提升了多少' },
   retention: { title: '7 天留存测验', subtitle: '一周后复测，检验这些防守本能是否真的留下来了' },
 };
@@ -27,7 +27,7 @@ export function QuizClient({ phase }: { phase: QuizPhase }) {
   const copy = PHASE_COPY[phase];
 
   function start() {
-    const built = buildQuiz(SJT_QUESTIONS, 8);
+    const built = buildQuiz(SJT_QUESTIONS, 10);
     setQuiz(built);
     setCurrent(0);
     setPicked({});
@@ -76,7 +76,7 @@ export function QuizClient({ phase }: { phase: QuizPhase }) {
           <ul className="text-sm text-muted-foreground space-y-2 leading-6">
             <li>· 每题是一条你可能真实收到的消息或接到的电话</li>
             <li>· 4 个应对选项没有绝对对错，但防守质量不同，分值 0-3 分</li>
-            <li>· 共 8 题，选项顺序随机，凭第一反应作答即可</li>
+            <li>· 题库共 {SJT_QUESTIONS.length} 题，每次随机 10 题并覆盖 10 类风险信号；选项顺序随机</li>
           </ul>
           <div className="flex flex-wrap gap-3 pt-2">
             <button

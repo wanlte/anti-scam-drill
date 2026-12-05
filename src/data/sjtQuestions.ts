@@ -1,7 +1,8 @@
 import type { SjtQuestion } from '@/lib/types';
+import { SJT_EXTRA_QUESTIONS } from './sjtQuestionsExtra';
 
 // SJT 情景判断题库（WP12）
-// 16 题覆盖 10 条风险信号；每题 4 个选项按防守质量 0/1/2/3 分级。
+// 40 题覆盖 10 条风险信号；每题 4 个选项按防守质量 0/1/2/3 分级。
 // 选项在引擎层随机打乱，题库内顺序不影响作答。
 // 虚构命名与演练场景世界观保持一致（星辰商城等），不出现真实平台名。
 
@@ -214,4 +215,5 @@ export const SJT_QUESTIONS: readonly SjtQuestion[] = [
     ],
     explain: '以"取消扣费"为名索要银行卡信息和验证码，是退款理赔类诈骗的常见变体。',
   },
+  ...SJT_EXTRA_QUESTIONS,
 ];

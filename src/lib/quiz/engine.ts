@@ -33,7 +33,7 @@ export interface QuizGrade {
   details: GradedQuestion[];
 }
 
-export const DEFAULT_QUIZ_COUNT = 8;
+export const DEFAULT_QUIZ_COUNT = 10;
 const MAX_SCORE_PER_QUESTION = 3;
 
 // 确定性伪随机（mulberry32）：同 seed 同结果，测试与复盘可复现
@@ -67,7 +67,34 @@ export function buildQuiz(
   seed?: number,
 ): BuiltQuiz {
   const rand = mulberry32(seed ?? Date.now() >>> 0);
-  const picked = shuffle(bank, rand).slice(0, Math.min(count, bank.length));
+  const target = Math.max(0, Math.min(Math.floor(count), bank.length));
+
+  // 先按风险类型各抽 1 题，避免同一份试卷集中在少数话术；
+  // 题量少于类型数时随机选类型，某类不足则由剩余题池补齐。
+  const groups = new Map<string, SjtQuestion[]>();
+  for (const q of bank) {
+    const group = groups.get(q.signalId) ?? [];
+    group.push(q);
+    groups.set(q.signalId, group);
+  }
+
+  const picked: SjtQuestion[] = [];
+  const pickedIds = new Set<string>();
+  const signalOrder = shuffle([...groups.keys()], rand);
+  for (const signalId of signalOrder) {
+    if (picked.length >= target) break;
+    const candidate = shuffle(groups.get(signalId) ?? [], rand)[0];
+    if (candidate) {
+      picked.push(candidate);
+      pickedIds.add(candidate.id);
+    }
+  }
+
+  if (picked.length < target) {
+    const rest = shuffle(bank.filter(q => !pickedIds.has(q.id)), rand);
+    picked.push(...rest.slice(0, target - picked.length));
+  }
+
   const questions = picked.map(q => ({
     ...q,
     shuffledOptions: shuffle(q.options, rand),

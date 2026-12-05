@@ -102,7 +102,7 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
         href="/quiz?phase=post"
         className="block rounded-card border border-primary/25 bg-primary-soft px-4 py-3 text-sm font-medium text-primary transition hover:bg-primary/10"
       >
-        做完演练，花 2 分钟做个后测 → 量化你这次训练的能力提升
+        做完演练，花 3 分钟做个后测 → 量化你这次训练的能力提升
       </Link>
 
       <ReportCard metrics={metrics} />

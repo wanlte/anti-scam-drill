@@ -4,8 +4,9 @@ import { SJT_QUESTIONS } from '@/data/sjtQuestions';
 import { shouldPromptRetention, loadQuizResults, saveQuizResult } from '@/lib/quiz/storage';
 
 describe('SJT 题库完整性', () => {
-  it('16 题、10 信号全覆盖、每题 4 选项分值 0/1/2/3', () => {
-    expect(SJT_QUESTIONS.length).toBe(16);
+  it('至少 40 题、10 信号全覆盖、每题 4 选项分值 0/1/2/3', () => {
+    expect(SJT_QUESTIONS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(SJT_QUESTIONS.map(q => q.id)).size).toBe(SJT_QUESTIONS.length);
     const signals = new Set(SJT_QUESTIONS.map(q => q.signalId));
     expect(signals.size).toBe(10);
     for (const q of SJT_QUESTIONS) {
@@ -28,15 +29,29 @@ describe('buildQuiz 组卷', () => {
     );
   });
 
-  it('抽出 8 题，乱序后选项内容集合不变', () => {
-    const quiz = buildQuiz(SJT_QUESTIONS, 8, 7);
-    expect(quiz.questions.length).toBe(8);
+  it('默认抽出 10 题且不重复，乱序后选项内容集合不变', () => {
+    const quiz = buildQuiz(SJT_QUESTIONS, undefined, 7);
+    expect(quiz.questions.length).toBe(10);
+    expect(new Set(quiz.questions.map(q => q.id)).size).toBe(10);
     for (const q of quiz.questions) {
       const origin = SJT_QUESTIONS.find(o => o.id === q.id)!;
       expect(new Set(q.shuffledOptions.map(o => o.text))).toEqual(
         new Set(origin.options.map(o => o.text)),
       );
     }
+  });
+
+  it('10 题组卷覆盖全部 10 类风险信号', () => {
+    for (const seed of [1, 7, 42, 999]) {
+      const quiz = buildQuiz(SJT_QUESTIONS, 10, seed);
+      expect(new Set(quiz.questions.map(q => q.signalId)).size).toBe(10);
+    }
+  });
+
+  it('题量小于风险类型数时不重复、不崩溃', () => {
+    const quiz = buildQuiz(SJT_QUESTIONS, 3, 7);
+    expect(quiz.questions.length).toBe(3);
+    expect(new Set(quiz.questions.map(q => q.id)).size).toBe(3);
   });
 
   it('不同 seed 组卷或选项顺序存在差异', () => {
