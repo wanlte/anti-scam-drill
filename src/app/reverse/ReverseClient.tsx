@@ -53,7 +53,9 @@ type Mode = 'llm' | 'static';
 
 export function ReverseClient() {
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [session, setSession] = useState<ReverseSession>(() => createReverseSession());
+  // 首屏使用确定的占位案卷，挂载后再随机抽取，避免 SSR/CSR 随机值不一致。
+  const [session, setSession] = useState<ReverseSession>(() => createReverseSession('brushing', 'real-case-01'));
+  const [caseReady, setCaseReady] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('static');
@@ -72,7 +74,7 @@ export function ReverseClient() {
     : null;
 
   const civilian = getCivilianPersona(civilianId);
-  const brief = getReverseCaseBrief(session);
+  const brief = caseReady ? getReverseCaseBrief(session) : null;
   const dangerPct = Math.min(100, Math.round((session.dangerScore / LOST_DANGER_THRESHOLD) * 100));
   const isOver = session.outcome !== 'continuing';
   const trusted = session.trustedStages ?? [];
@@ -113,12 +115,18 @@ export function ReverseClient() {
           history.push(`普通人: ${t.aiResponse}`);
         });
 
-        const res = await fetch('/api/reverse/stream', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userText: text, history, session, civilianPersonaId: civilianId }),
-          signal: abortRef.current.signal,
-        });
+        const timeout = setTimeout(() => abortRef.current?.abort(), 12000);
+        let res: Response;
+        try {
+          res = await fetch('/api/reverse/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userText: text, history, session, civilianPersonaId: civilianId }),
+            signal: abortRef.current.signal,
+          });
+        } finally {
+          clearTimeout(timeout);
+        }
 
         if (!res.ok || !res.body) throw new Error('bad response');
 
@@ -144,20 +152,21 @@ export function ReverseClient() {
               else if (line.startsWith('data: ')) data = line.slice(6);
             }
             if (!event || !data) continue;
+            let parsed: unknown;
             try {
-              const parsed = JSON.parse(data);
-              if (event === 'civilian_done') {
-                civilianDoneText = parsed as string;
-              } else if (event === 'reverse_turn') {
-                finalData = parsed;
-              } else if (event === 'error') {
-                if ((parsed as { message?: string })?.message === 'no_api_key') {
-                  setLlmAvailable(false);
-                  throw new Error('no_key');
-                }
-                throw new Error('llm_error');
-              }
-            } catch { /* 忽略坏 chunk */ }
+              parsed = JSON.parse(data);
+            } catch {
+              continue; // 忽略格式错误的事件
+            }
+            if (event === 'civilian_done') {
+              civilianDoneText = parsed as string;
+            } else if (event === 'reverse_turn') {
+              finalData = parsed as { turn: ReverseTurnResult; session: ReverseSession };
+            } else if (event === 'error') {
+              const message = (parsed as { message?: string })?.message;
+              if (message === 'no_api_key') setLlmAvailable(false);
+              throw new Error(message === 'no_api_key' ? 'no_key' : 'llm_error');
+            }
           }
         }
 
@@ -171,6 +180,8 @@ export function ReverseClient() {
           setSession(finalSession);
           setLlmAvailable(true);
           setMode('llm');
+        } else {
+          throw new Error('no_final_turn');
         }
         setLoading(false);
         return;
