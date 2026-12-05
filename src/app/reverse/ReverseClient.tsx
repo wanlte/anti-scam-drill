@@ -55,7 +55,9 @@ export function ReverseClient() {
   const [turns, setTurns] = useState<Turn[]>([]);
   // 首屏使用确定的占位案卷，挂载后再随机抽取，避免 SSR/CSR 随机值不一致。
   const [session, setSession] = useState<ReverseSession>(() => createReverseSession('brushing', 'real-case-01'));
-  const [caseReady, setCaseReady] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [pendingCaseMode, setPendingCaseMode] = useState<'random' | 'match-scenario'>('random');
+  const [pendingScenarioId, setPendingScenarioId] = useState<string | null>(null);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('static');
@@ -69,12 +71,12 @@ export function ReverseClient() {
     setHistory(loadReverseHistory());
   }, []);
 
-  const selectedScenario: ReverseScenario | null = scenarioId
-    ? REVERSE_SCENARIOS.find(s => s.id === scenarioId) ?? null
+  const selectedScenario: ReverseScenario | null = pendingScenarioId
+    ? REVERSE_SCENARIOS.find(s => s.id === pendingScenarioId) ?? null
     : null;
 
   const civilian = getCivilianPersona(civilianId);
-  const brief = caseReady ? getReverseCaseBrief(session) : null;
+  const brief = started ? getReverseCaseBrief(session) : null;
   const dangerPct = Math.min(100, Math.round((session.dangerScore / LOST_DANGER_THRESHOLD) * 100));
   const isOver = session.outcome !== 'continuing';
   const trusted = session.trustedStages ?? [];
@@ -102,7 +104,7 @@ export function ReverseClient() {
 
   const submit = useCallback(async () => {
     const text = input.trim();
-    if (!text || loading || isOver) return;
+    if (!text || loading || isOver || !started) return;
     setLoading(true);
     setInput('');
 
@@ -197,18 +199,33 @@ export function ReverseClient() {
     setLoading(false);
   }, [input, loading, isOver, session, turns, llmAvailable, civilianId, submitStatic]);
 
-  const reset = (newScenarioId?: string | null) => {
-    abortRef.current?.abort();
-    const sid = newScenarioId ?? scenarioId;
-    const selected = sid ? REVERSE_SCENARIOS.find(s => s.id === sid) : null;
-    const initCivilianId = selected?.civilianRecommend ?? civilianId;
+  const selectScenario = (id: string | null) => {
+    setPendingScenarioId(id);
+    const match = id ? REVERSE_SCENARIOS.find(s => s.id === id) : null;
+    if (match?.civilianRecommend) setCivilianId(match.civilianRecommend);
+  };
+
+  const startChallenge = () => {
+    const selected = pendingScenarioId ? REVERSE_SCENARIOS.find(s => s.id === pendingScenarioId) : null;
+    const family = pendingCaseMode === 'match-scenario' ? selected?.family : undefined;
+    setSession(createReverseSession(family, undefined, civilianId));
+    setScenarioId(pendingScenarioId);
     setTurns([]);
-    setSession(createReverseSession(selected?.family, undefined, initCivilianId));
-    setScenarioId(sid ?? null);
-    setCivilianId(initCivilianId);
     setInput('');
     setMode('static');
     setLlmAvailable(null);
+    setStarted(true);
+  };
+
+  const reset = (opts?: { keepSetup?: boolean } | null) => {
+    abortRef.current?.abort();
+    if (opts?.keepSetup) {
+      startChallenge();
+      return;
+    }
+    setStarted(false);
+    setTurns([]);
+    setInput('');
   };
 
   useEffect(() => {
@@ -254,8 +271,8 @@ export function ReverseClient() {
         </p>
       </div>
 
-      {/* 剧本场景选择（开始前显示） */}
-      {turns.length === 0 && (
+      {/* 开始前配置 */}
+      {!started && (<>
         <div className="mb-4 rounded-card border border-border bg-card p-4">
           <div className="flex items-center gap-2 mb-3">
             <Film className="h-4 w-4 text-primary" />
@@ -268,7 +285,7 @@ export function ReverseClient() {
               return (
                 <button
                   key={s.id}
-                  onClick={() => reset(active ? null : s.id)}
+                  onClick={() => selectScenario(active ? null : s.id)}
                   className={`text-left rounded-control border p-3 transition ${
                     active
                       ? 'border-primary bg-primary/5'
@@ -303,10 +320,32 @@ export function ReverseClient() {
               自由模式：你自己决定要诱导谁、说什么。
             </div>
           )}
-        </div>
-      )}
 
-      {brief && (
+          <div className="pt-2 border-t border-border/60 mt-2">
+            <div className="text-xs text-muted-foreground mb-2">案卷目标</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingCaseMode('random')}
+                className={`rounded-full border px-3 py-1.5 text-xs ${pendingCaseMode === 'random' ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-primary/40'}`}
+              >随机真实案卷（默认）</button>
+              <button
+                type="button"
+                disabled={!selectedScenario}
+                onClick={() => setPendingCaseMode('match-scenario')}
+                className={`rounded-full border px-3 py-1.5 text-xs disabled:opacity-40 ${pendingCaseMode === 'match-scenario' ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-muted-foreground hover:border-primary/40 disabled:hover:border-border'}`}
+              >匹配所选剧本类型</button>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={startChallenge}
+          className="w-full rounded-control bg-primary px-6 py-3 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
+        >开始挑战 →</button>
+      </>)}
+
+      {started && brief && (
         <div className="mb-4 rounded-card border border-primary/20 bg-primary-soft/40 p-4">
           <div className="text-[11px] text-primary mb-1">本局随机案卷目标 · 结束后可查看通报原文</div>
           <div className="font-semibold text-sm">{brief.analysis.familyLabel}</div>
