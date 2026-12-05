@@ -2,24 +2,28 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { LifeBuoy, Send, MessageSquare, Sparkles } from 'lucide-react';
+import { LifeBuoy, Send, Sparkles } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
 import { getScenario } from '@/data/scenarios';
+import { getPersona, getDefaultPersona } from '@/data/personas';
+import type { Persona } from '@/lib/types';
 import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
 
 interface ChatStreamProps {
   scenarioId: string;
   blind?: boolean;
+  personaId?: string;
 }
 
 // 演练对话主界面。同构：降级/完整模式都走 runTurn，界面无感知。
 // blind=true 时隐藏场景名称，避免用户提前知道剧情而失去"不确定性"这一训练价值。
 
-export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
+export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
+  const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
   const store = useDrillStore();
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
@@ -49,6 +53,10 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
     if (store.phase === 'settled' && store.snapshot) {
       // 保存到 history
       import('@/lib/storage').then(m => m.saveHistory(store.snapshot!));
+      // 累加反诈段位经验（WP14 可玩性评分）
+      if (store.metrics) {
+        import('@/lib/personaStorage').then(m => m.addDrillScore(store.metrics!.score));
+      }
       const sid = store.snapshot.scenarioId;
       router.push(`/report?scenario=${sid}`);
     }
@@ -62,11 +70,20 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
     setTyping(true);
 
     try {
+      // 组装对话历史（WP14：让 LLM 记住上下文，避免"失忆式"重复机械）
+      const history: string[] = [];
+      for (const t of store.turns.slice(-6)) {
+        history.push(`用户：${t.userText}`);
+        history.push(`你（${persona.name}）：${t.scammerReply}`);
+      }
+
       const result = await runTurn({
         scenarioId,
         nodeIndex: store.currentNodeIndex,
         userText: text,
         stays: store.stayCount,
+        personaId,
+        history,
       });
 
       // 触发打字机动画
@@ -106,15 +123,15 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
       {/* 顶部：场景标题 + 进度 */}
       <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-border">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-soft text-primary">
-            <MessageSquare className="h-4 w-4" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-soft text-lg">
+            {persona.avatar}
           </div>
           <div className="min-w-0">
             <div className="text-xs text-muted-foreground">
-              {blind ? '随机盲抽 · 场景未知' : '正在训练'}
+              {blind ? '随机盲抽 · 对方身份未知' : `正在与「${scenario.title}」对话`}
             </div>
             <div className="font-semibold text-foreground truncate">
-              {blind ? '？？？' : scenario.title}
+              {blind ? '对方' : persona.name}
             </div>
           </div>
         </div>
@@ -128,7 +145,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
       <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">
         {/* 开场白 */}
         {store.turns.length === 0 && (
-          <Bubble side="scammer">
+          <Bubble side="scammer" avatar={persona.avatar}>
             {scenario.opening}
           </Bubble>
         )}
@@ -136,7 +153,7 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
         {store.turns.map(turn => (
           <div key={turn.turnIndex} className="space-y-3">
             <Bubble side="user">{turn.userText}</Bubble>
-            <Bubble side="scammer">
+            <Bubble side="scammer" avatar={persona.avatar}>
               {turn.turnIndex === store.turns.length - 1 && showTypewriter && typing ? (
                 <Typewriter text={turn.scammerReply} />
               ) : (
@@ -206,10 +223,13 @@ export function ChatStream({ scenarioId, blind = false }: ChatStreamProps) {
   );
 }
 
-function Bubble({ side, children }: { side: 'user' | 'scammer'; children: React.ReactNode }) {
+function Bubble({ side, avatar, children }: { side: 'user' | 'scammer'; avatar?: string; children: React.ReactNode }) {
   const isUser = side === 'user';
   return (
-    <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
+    <div className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
+      {!isUser && avatar && (
+        <span className="shrink-0 mb-0.5 text-xl" aria-hidden>{avatar}</span>
+      )}
       <div className={`max-w-[82%] rounded-card px-4 py-2.5 text-sm leading-relaxed shadow-soft ${
         isUser
           ? 'bg-primary text-primary-foreground rounded-br-tag'

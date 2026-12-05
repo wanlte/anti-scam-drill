@@ -5,11 +5,14 @@
 import { NextRequest } from 'next/server';
 import { streamChat, makeEnvOpts } from '@/lib/llm/client';
 import { buildReverseCivilianPrompt, stepReverseSession } from '@/lib/engine/reverse';
+import { getCivilianPersona } from '@/data/personas';
 
 interface Body {
   userText: string;
   /** 前几轮：['骗子话术1', '普通人反应1', '骗子话术2', '普通人反应2'] */
   history: string[];
+  /** 受害者画像 id（WP14） */
+  civilianPersonaId?: string;
   /** 客户端传来的累计 session（避免 SSE 之间丢状态） */
   session: {
     dangerScore: number;
@@ -62,8 +65,9 @@ export async function POST(req: NextRequest) {
     outcome: 'continuing',
   });
 
-  // 2. LLM 只负责生成更自然的 AI 普通人回应
-  const { system, instruction } = buildReverseCivilianPrompt(body.history);
+  // 2. LLM 只负责生成更自然的 AI 普通人回应（带受害者画像）
+  const civilian = getCivilianPersona(body.civilianPersonaId ?? 'student-mei');
+  const { system, instruction } = buildReverseCivilianPrompt(body.history, civilian);
   const messages = [
     { role: 'system' as const, content: system },
     { role: 'user' as const, content: `${instruction}\n\n对方新说的是："${body.userText}"` },

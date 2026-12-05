@@ -7,12 +7,15 @@ import { buildScammerPrompt } from '@/lib/llm/prompt';
 import { classifyIntent, advanceNode, pickHangupReply } from '@/lib/engine/turn';
 import { detectSignalsSync } from '@/lib/detect/index';
 import { getScenario } from '@/data/scenarios';
+import { getPersona, getDefaultPersona } from '@/data/personas';
 
 interface Body {
   scenarioId: string;
   nodeIndex: number;
   userText: string;
   stays?: number;
+  personaId?: string;
+  history?: string[];
 }
 
 function serializeSSE(event: string, data: unknown): string {
@@ -27,7 +30,7 @@ export async function POST(req: NextRequest) {
     return new Response('invalid JSON', { status: 400 });
   }
 
-  const { scenarioId, nodeIndex, userText, stays = 0 } = body;
+  const { scenarioId, nodeIndex, userText, stays = 0, personaId, history } = body;
   const scenario = getScenario(scenarioId);
   if (!scenario) {
     return new Response('unknown scenario', { status: 404 });
@@ -73,14 +76,16 @@ export async function POST(req: NextRequest) {
     });
   }
 
-  // 准备 prompt（传入四档意图）
-  const prompt = buildScammerPrompt(scenario, nodeIndex, userText, intent);
-  const history = [
+  // 准备 prompt（传入四档意图 + 画像 + 对话历史）
+  const persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
+  const historyText = (history ?? []).join('\n');
+  const prompt = buildScammerPrompt(scenario, nodeIndex, userText, intent, persona, historyText);
+  const messages = [
     { role: 'system' as const, content: prompt.system },
     { role: 'user' as const, content: `${prompt.instruction}\n\n用户回复："${userText}"` },
   ];
 
-  const opts = { ...env, messages: history, timeoutMs: 10000 };
+  const opts = { ...env, messages, timeoutMs: 10000, temperature: 0.9 };
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({

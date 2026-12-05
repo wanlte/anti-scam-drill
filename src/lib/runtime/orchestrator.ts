@@ -12,6 +12,10 @@ interface OrchestratorOpts {
   userText: string;
   /** 当前节点已连续停留次数（WP12 防守停留机制） */
   stays?: number;
+  /** 画像 id（WP14 人物画像，缺省用场景默认画像） */
+  personaId?: string;
+  /** 对话历史（供 LLM 记住上下文，WP14 人味核心） */
+  history?: string[];
   onChunk?: (chunk: string) => void; // SSE 期间实时打字机回调
   signal?: AbortSignal;
 }
@@ -44,6 +48,8 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
       nodeIndex: opts.nodeIndex,
       userText: opts.userText,
       stays: opts.stays ?? 0,
+      personaId: opts.personaId,
+      history: opts.history,
     }),
     signal: opts.signal,
   });

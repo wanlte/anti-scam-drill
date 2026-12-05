@@ -20,6 +20,7 @@ import {
 import { SCENARIOS } from '@/data/scenarios';
 import { SCAM_CASES } from '@/data/scamCases';
 import { QuizEntry } from '@/components/QuizEntry';
+import { RankBadge } from '@/components/RankBadge';
 import type { LucideIcon } from 'lucide-react';
 
 const SIGNAL_ICONS: Record<string, LucideIcon> = {
@@ -106,13 +107,23 @@ export default function Home() {
           AI 扮演真实诈骗分子，多轮诱导对话。结束后摊开报告——你中了哪些陷阱、哪句话暴露了什么信号、下次该怎么说。
           <span className="block mt-2 text-sm text-neutral-500">场景随机盲抽，你不知道会遇到哪种骗局——这才是真实的处境。</span>
         </p>
-        <Link
-          href="/train"
-          className="inline-flex items-center gap-2 rounded-control bg-primary px-6 py-3 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark hover:-translate-y-0.5"
-        >
-          开始随机演练
-          <ArrowRight className="h-4 w-4" />
-        </Link>
+        <div className="flex flex-col items-center gap-4">
+          <Link
+            href="/train"
+            className="inline-flex items-center gap-2 rounded-control bg-primary px-6 py-3 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark hover:-translate-y-0.5"
+          >
+            开始随机演练
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+          <div className="flex items-center gap-3">
+            <Link href="/personas" className="text-sm text-muted-foreground hover:text-primary transition underline-offset-2 hover:underline">
+              自定义诈骗者画像 →
+            </Link>
+          </div>
+        </div>
+        <div className="mt-8 flex justify-center">
+          <RankBadge />
+        </div>
       </section>
 
       {/* 三大训练模块：显化模拟训练 / 反转挑战 / 真实案例 */}

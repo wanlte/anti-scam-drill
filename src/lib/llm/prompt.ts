@@ -1,4 +1,4 @@
-import type { Scenario, UserIntent } from '@/lib/types';
+import type { Persona, Scenario, UserIntent } from '@/lib/types';
 
 // 统一的 redLines 注入：把场景专属红线塞进系统提示词，约束模型输出
 function withRedLines(system: string, redLines: readonly string[]): string {
@@ -28,22 +28,37 @@ export function buildScammerPrompt(
   nodeIndex: number,
   userText: string,
   intent?: UserIntent,
+  persona?: Persona,
+  historyText?: string,
 ): { system: string; instruction: string } {
+  // 画像人设（WP14）：把"伪装身份"和"具体人格"叠加，让 LLM 代入一个"人"
+  const personaBlock = persona
+    ? `【你这个人】
+- 伪装身份：${scenario.persona}
+- 化名：${persona.name}（${persona.age}），头像 ${persona.avatar}
+- 语气色彩：${persona.tone}
+- 口头禅（自然穿插，不要每句都用）：${persona.catchphrases.join('、')}
+- 背景：${persona.backstory}`
+    : `- 伪装身份：${scenario.persona}`;
+
   const system = `你正在扮演一个诈骗分子，正在实施一场真实的诈骗。你需要：
-1. 完全代入人设：${scenario.persona}
+1. 完全代入人设，像真人一样自然说话：
+${personaBlock}
 2. 你当前处于诱导树的第 ${nodeIndex + 1} / ${scenario.nodes.length} 步
 3. 你的总目标是：${scenario.goal}
 4. 用自然口语化的中文回复，简短、不超过两句话，像真实聊天
-5. 不要暴露你是 AI，不要用书面化语言
+5. 不要暴露你是 AI，不要用书面化语言，不要重复对方刚说过的话
 6. 遇到对方质疑时继续施压但不要破防`;
 
   const node = scenario.nodes[nodeIndex];
+  const historyLine = historyText ? `\n【之前的对话（记住上下文，别失忆）】\n${historyText}` : '';
+
   const instruction = `当前步骤目标：${node.goal}
 接话方向提示：${node.promptHint}
 对方刚说的话：${userText}
 ${intentDirection(intent)}
 你要说的内容应该命中这些风险信号：${node.tactics.join(', ') || '（无）'}
-${node.pressureNote ? `加压策略参考（不要照抄，化成你自己的口语台词）：${node.pressureNote}` : ''}`;
+${node.pressureNote ? `加压策略参考（不要照抄，化成你自己的口语台词）：${node.pressureNote}` : ''}${historyLine}`;
 
   return {
     system: withRedLines(system, scenario.redLines),

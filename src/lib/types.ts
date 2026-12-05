@@ -181,6 +181,45 @@ export interface ScamCase {
   lessons: string[];
 }
 
+// ========= 人物画像系统（WP14）=========
+// 画像 = 诈骗者/受害者的"人味"层：姓名、头像、年龄、语气色彩、口头禅、背景故事。
+// 与 Scenario.persona（伪装身份/角色语气）叠加，让 LLM 能代入一个具体的人，而不是念台词。
+
+export interface Persona {
+  id: string;
+  /** 化名/称呼 */
+  name: string;
+  /** emoji 头像（形象展示） */
+  avatar: string;
+  /** 年龄/年龄段 */
+  age: string;
+  /** 语气色彩，如"高冷专业""热情亲切""慌张急促" */
+  tone: string;
+  /** 口头禅（3-5 条） */
+  catchphrases: string[];
+  /** 一句话背景故事，让角色有具体人格 */
+  backstory: string;
+  /** 若为某场景默认画像，记录所属场景 id */
+  defaultForScenario?: string;
+  /** 用户自定义画像标记 */
+  custom?: boolean;
+}
+
+// 反转挑战的"AI 普通人"受害者画像：身份 + 性格防守习惯 + 需警惕的弱点（防守视角）
+export interface CivilianPersona {
+  id: string;
+  name: string;
+  avatar: string;
+  /** 身份画像，如"大二学生""退休老人" */
+  profile: string;
+  /** 性格与防守习惯描述 */
+  personality: string;
+  /** 容易被骗的薄弱点（防守视角，用于教学：这类人最该警惕什么） */
+  watchouts: string[];
+  /** 口头禅 */
+  catchphrases: string[];
+}
+
 export interface DrillState {
   phase: 'idle' | 'playing' | 'settled';
   scenarioId: string;

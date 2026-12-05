@@ -2,6 +2,6 @@
 
 import { ChatStream } from '@/components/ChatStream';
 
-export function TrainClient({ scenarioId, blind }: { scenarioId: string; blind?: boolean }) {
-  return <ChatStream scenarioId={scenarioId} blind={blind} />;
+export function TrainClient({ scenarioId, blind, personaId }: { scenarioId: string; blind?: boolean; personaId?: string }) {
+  return <ChatStream scenarioId={scenarioId} blind={blind} personaId={personaId} />;
 }

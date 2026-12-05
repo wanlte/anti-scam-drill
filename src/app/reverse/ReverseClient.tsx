@@ -9,6 +9,7 @@ import {
   type ReactionTier,
 } from '@/lib/engine/reverse';
 import { SIGNAL_MAP } from '@/data/signals';
+import { CIVILIAN_PERSONAS, getCivilianPersona } from '@/data/personas';
 
 const TIER_STYLE: Record<ReactionTier, { bg: string; label: string; icon: string }> = {
   normal:   { bg: 'bg-neutral-100',          label: '正常接受', icon: '🙂' },
@@ -49,7 +50,10 @@ export function ReverseClient() {
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('static'); // 初始静态，尝试一次 LLM 后切换
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
+  const [civilianId, setCivilianId] = useState('student-mei'); // 受害者画像
   const abortRef = useRef<AbortController | null>(null);
+
+  const civilian = getCivilianPersona(civilianId);
 
   // 进度条百分比：危险分 / LOST_DANGER_THRESHOLD
   const dangerPct = Math.min(100, Math.round((session.dangerScore / LOST_DANGER_THRESHOLD) * 100));
@@ -92,7 +96,7 @@ export function ReverseClient() {
         const res = await fetch('/api/reverse/stream', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ userText: text, history, session }),
+          body: JSON.stringify({ userText: text, history, session, civilianPersonaId: civilianId }),
           signal: abortRef.current.signal,
         });
 
@@ -200,6 +204,13 @@ export function ReverseClient() {
     // 第一次 submit 会探测
   }, [llmAvailable]);
 
+  // 诱导成功 → 累加反诈段位经验（WP14 可玩性评分）
+  useEffect(() => {
+    if (session.outcome === 'won') {
+      import('@/lib/personaStorage').then(m => m.addReverseWin());
+    }
+  }, [session.outcome]);
+
   return (
     <div className="mx-auto max-w-2xl px-4 py-6 flex flex-col min-h-[calc(100vh-120px)]">
       {/* 顶部说明 + 模式徽章 */}
@@ -217,6 +228,32 @@ export function ReverseClient() {
         <div className="text-neutral-600 leading-relaxed">
           你扮演"骗子"，AI 扮演"普通人"。输入诱导话术，积累到连续 <strong className="text-primary">{WINNING_NORMAL_STREAK}</strong> 次对方正常接受 = 诱导成功。
           <strong className="text-danger">所有反馈都是防守视角——不会教你怎么骗人</strong>，只会告诉你"对方为什么没上当"。
+        </div>
+      </div>
+
+      {/* 受害者画像选择 */}
+      <div className="mb-4">
+        <div className="text-xs text-neutral-500 mb-2">你要骗的对象（AI 普通人画像）</div>
+        <div className="flex flex-wrap gap-2">
+          {CIVILIAN_PERSONAS.map(p => {
+            const active = p.id === civilianId;
+            return (
+              <button
+                key={p.id}
+                onClick={() => { setCivilianId(p.id); }}
+                disabled={turns.length > 0}
+                className={`flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition disabled:opacity-40 ${
+                  active ? 'border-primary bg-primary/5 text-primary' : 'border-border bg-card text-neutral-600 hover:border-primary/40'
+                }`}
+              >
+                <span className="text-base">{p.avatar}</span>
+                {p.name} · {p.profile}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-1.5 text-xs text-neutral-400 leading-relaxed">
+          {civilian.personality}（开始后不可切换）
         </div>
       </div>
 
@@ -300,7 +337,7 @@ export function ReverseClient() {
               <div className={`max-w-[85%] rounded-2xl rounded-bl-sm px-4 py-2 text-sm ${TIER_STYLE[turn.tier].bg}`}>
                 <div className="text-xs text-neutral-500 mb-1 flex items-center gap-2">
                   <span>
-                    AI 普通人 · {TIER_STYLE[turn.tier].icon} {TIER_STYLE[turn.tier].label}
+                    {civilian.avatar} {civilian.name} · {TIER_STYLE[turn.tier].icon} {TIER_STYLE[turn.tier].label}
                     {turn.llmMode && <span className="ml-1 text-[10px] text-primary">· LLM</span>}
                   </span>
                   {turn.assetHit && (

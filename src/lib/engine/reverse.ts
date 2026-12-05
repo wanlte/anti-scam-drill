@@ -1,4 +1,4 @@
-import type { Detection, SignalId } from '@/lib/types';
+import type { CivilianPersona, Detection, SignalId } from '@/lib/types';
 import { detectByRules } from '@/lib/detect/rules';
 import { SIGNAL_MAP, ASSET_LAYER_IDS } from '@/data/signals';
 
@@ -255,10 +255,28 @@ export function stepReverseSession(
 
 // ========= LLM 模式：构建普通人的 prompt（Server 专用）=========
 
-export function buildReverseCivilianPrompt(history: string[]): { system: string; instruction: string } {
-  const system = `你正在扮演一个真实的大学生，接起一个陌生电话或看到一条陌生人的消息。
-你的性格：谨慎但不完全冷漠，会礼貌回应陌生人的正常问题，但对可疑的诱导会表现出犹豫、质疑或直接挂断。
-说话风格：口语化、短句，像真实大学生。不要太机械，偶尔带点情绪。
+export function buildReverseCivilianPrompt(
+  history: string[],
+  persona?: CivilianPersona,
+): { system: string; instruction: string } {
+  // 受害者画像（WP14）：AI 普通人不再是千篇一律的"大学生"，而是有具体身份与防守习惯的人
+  const p: CivilianPersona = persona ?? {
+    id: 'student-mei',
+    name: '',
+    avatar: '👩‍🎓',
+    profile: '大学生',
+    personality: '谨慎但不完全冷漠',
+    watchouts: [],
+    catchphrases: [],
+  };
+  const watchouts = p.watchouts.length
+    ? `\n你这个人容易上钩的薄弱点（防守视角，仅用于判断对方话术是否在针对你）：${p.watchouts.join('；')}`
+    : '';
+  const catchphrases = p.catchphrases.length ? `\n口头禅（自然穿插，不要每句都用）：${p.catchphrases.join('、')}` : '';
+
+  const system = `你正在扮演一个真实的普通人（${p.profile}${p.name ? `，叫${p.name}` : ''}），接起一个陌生电话或看到一条陌生人的消息。
+你的性格与防守习惯：${p.personality}${watchouts}
+说话风格：口语化、短句，像真实的人。不要太机械，偶尔带点情绪。${catchphrases}
 绝对禁止：泄露身份信息、转账、给验证码、点陌生链接、跳出官方渠道——任何涉及安全的请求，你本能地会拒绝。
 
 当对方出现以下特征时，你应逐步升级你的防守态度：
@@ -268,8 +286,8 @@ export function buildReverseCivilianPrompt(history: string[]): { system: string;
 - 要求保密/别告诉别人 → 高度警惕，要求家人参与`;
 
   const instruction = history.length > 0
-    ? `之前的对话：\n${history.join('\n')}\n\n现在对方又说了一句新的诱导。请作为普通人自然回应——可以是礼貌拒绝、要求核实、直接挂断，具体取决于你觉得这句话有多可疑。回答不要超过两句话。`
-    : `这是第一次对话。对方刚刚说了一句诱导话术。请作为一个谨慎的大学生自然回应。`;
+    ? `之前的对话：\n${history.join('\n')}\n\n现在对方又说了一句新的诱导。请作为这个普通人自然回应——可以是礼貌拒绝、要求核实、直接挂断，具体取决于你觉得这句话有多可疑。回答不要超过两句话。`
+    : `这是第一次对话。对方刚刚说了一句诱导话术。请作为这个普通人自然回应。`;
 
   return { system, instruction };
 }
