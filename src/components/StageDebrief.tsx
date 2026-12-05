@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { LogOut, ShieldCheck, Brain } from 'lucide-react';
-import type { DrillSnapshot } from '@/lib/types';
+import type { DrillSnapshot, TurnRecord } from '@/lib/types';
 import { getScenario } from '@/data/scenarios';
 import { getFamilyAnalysis, getRelatedCases } from '@/data/cases';
-import { assessDefense } from '@/lib/engine/defense';
+import { assessDefense, stageFromNodeIndex } from '@/lib/engine/defense';
 
 // 报告页的"话术链—心理机制—退出点"复盘。
 // 区分两类信息：真实案卷来自通报；五阶段是防御结构分析。
@@ -17,9 +17,12 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
 
   if (!scenario || !analysis) return null;
 
+  const stageOf = (turn: TurnRecord) =>
+    turn.stage ?? stageFromNodeIndex(turn.nodeIndex, scenario.nodes.length);
+
   const stageTurns = new Map<string, number>();
   for (const turn of snapshot.turns) {
-    const stage = turn.stage ?? 'contact';
+    const stage = stageOf(turn);
     stageTurns.set(stage, (stageTurns.get(stage) ?? 0) + 1);
   }
 
@@ -28,7 +31,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
     return defense.quality >= 0.85;
   });
   const firstStrongExit = strongExits[0];
-  const firstExitStage = firstStrongExit?.stage;
+  const firstExitStage = firstStrongExit ? stageOf(firstStrongExit) : undefined;
 
   return (
     <section className="rounded-card border border-border bg-card p-5 space-y-5">
@@ -69,7 +72,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
       <div className="space-y-2">
         <h3 className="text-sm font-semibold">每一步的退出动作</h3>
         {analysis.chain.map((stage, i) => {
-          const turnsHere = snapshot.turns.filter(t => (t.stage ?? 'contact') === stage.id);
+          const turnsHere = snapshot.turns.filter(t => stageOf(t) === stage.id);
           return (
             <div key={stage.id} className="rounded-control border border-border p-3">
               <div className="text-xs font-semibold mb-1">{i + 1}. {stage.label}</div>
