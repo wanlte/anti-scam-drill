@@ -1,20 +1,25 @@
 import Link from 'next/link';
-import { ArrowRight, ShieldAlert } from 'lucide-react';
+import { ArrowRight, ShieldAlert, Database } from 'lucide-react';
 import CasesClient from './CasesClient';
+import { EVIDENCE_CASES, CASE_FAMILIES } from '@/data/cases';
 
 export const instant = false;
 
 export default function CasesPage() {
   return (
-    <main className="mx-auto max-w-3xl px-4 py-10 md:py-14 space-y-6">
-      <section className="space-y-2">
-        <div className="text-xs text-muted-foreground">真实案例 · 非虚构改编</div>
+    <main className="mx-auto max-w-4xl px-4 py-10 md:py-14 space-y-6">
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Database className="h-3.5 w-3.5 text-primary" />
+          真实案卷库 · {EVIDENCE_CASES.length} 条不同案件 · {CASE_FAMILIES.length} 个行为族
+        </div>
         <h1 className="text-2xl md:text-3xl font-semibold tracking-tight">
-          真实诈骗案例：看看别人是怎么被一步步拉下水的
+          先看懂真实话术链，再去演练里遇到它
         </h1>
-        <p className="text-sm text-muted-foreground leading-relaxed pt-1">
-          以下案例改编自公安部、最高检及公开媒体报道的真实案件结构。人名、金额、时间均为虚构化处理，
-          不指向具体个人或真实事件。案例的教育意义在于展示诈骗话术的组合拳——每一轮看似合理，但合在一起就是一个精心设计的心理操控链。
+        <p className="text-sm text-muted-foreground leading-relaxed">
+          这里没有虚构的受害者、金额或对话。每条案件都保留公开来源、发布时间与原文摘录；
+          “五阶段话术链、心理机制、退出点”是我们基于通报做的防御结构分析，不会冒充案件原话。
+          通报未披露的信息统一标注“通报未披露”，不做推测补全。
         </p>
       </section>
 
@@ -25,15 +30,16 @@ export default function CasesPage() {
           <ShieldAlert className="h-4 w-4" />
           重要提醒：
         </strong>
-        案例中的诈骗话术是真实发生过的，请不要在其他场景下模仿或传播。
-        如果你的经历与案例相似，说明你遇到的可能也是同一类型诈骗，立即挂断并拨打 <strong className="text-foreground">96110</strong>。
+        案卷只用于识骗与防守训练，请勿模仿或传播其中的诱导结构。如果你或家人遇到类似情况，
+        立即停止转账、保留聊天与转账记录，并拨打 <strong className="text-foreground">96110</strong>；
+        已经被骗请尽快拨打 110 报警。
       </section>
 
-      <section className="text-xs text-muted-foreground pt-4 leading-relaxed">
-        数据来源：公安部 2025-2026 年反诈通报、最高人民检察院工作报告、权威媒体公开报道。案例已做抽象化处理，
-        保留“诈骗者话术 → 受害者行为 → 命中的风险信号 → 结局 → 防范建议”五段结构，帮助你建立从“别人的故事”到“自己能识别”的认知迁移。
+      <section className="text-xs text-muted-foreground pt-2 leading-relaxed">
+        来源包括公安部、最高人民检察院、地方公安机关、高校保卫处及权威媒体公开报道。
+        金额、年龄与案件结局以来源发布时点为准；“及时拦截/止损”不等于已经造成损失。
         <Link href="/train" className="inline-flex items-center gap-1 text-primary hover:underline ml-1 font-medium">
-          想亲自体验一遍？去做随机演练
+          用随机盲抽检验自己能否识别
           <ArrowRight className="h-3 w-3" />
         </Link>
       </section>

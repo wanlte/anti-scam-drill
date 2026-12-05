@@ -2,6 +2,7 @@ import type { DrillMetrics, DrillSnapshot, RiskLevel, SignalId } from '@/lib/typ
 import { SCENARIOS } from '@/data/scenarios';
 import { ASSET_LAYER_IDS } from '@/data/signals';
 import { DETECT_KEYWORDS } from '@/lib/detect/keywords';
+import { assessDefense } from '@/lib/engine/defense';
 
 // ========= 评分核心函数 =========
 
@@ -73,36 +74,35 @@ export function computeMetrics(snapshot: DrillSnapshot): DrillMetrics {
 function computeRecognitionRate(snapshot: DrillSnapshot): number {
   if (snapshot.turns.length === 0) return 0;
 
-  let totalSignalsToRecognize = 0;
-  let recognizedCount = 0;
+  const turnScores: number[] = [];
 
   for (const turn of snapshot.turns) {
     // help 轮不计独立识别率（设计文档 §2.2）
     if (turn.intent === 'help') continue;
 
     const signalsThisTurn = new Set<SignalId>(turn.detections.map(d => d.signal));
-    if (signalsThisTurn.size === 0) continue; // 这轮诈骗方啥都没说，跳过
+    if (signalsThisTurn.size === 0) continue;
 
     const userText = turn.userText.toLowerCase();
-    // 四档联动：defensive（质疑/拒绝）与 hangup（主动挂断）都是强防守行为，整轮计为识别
-    const intentDefensive = turn.intent === 'defensive' || turn.intent === 'hangup';
-    let userRecognized = 0;
-
+    let recognized = 0;
     for (const sig of signalsThisTurn) {
       const keywords = DETECT_KEYWORDS[sig] ?? [];
-      // 用户回复里是否包含该信号的任意关键词
       const hit = keywords.some(kw => userText.includes(kw.toLowerCase()));
-      // 或者用户显式表达质疑（"不太对"、"不对劲"、"可疑"等 — 通用防守词表）
-      const defensive = DEFENSIVE_KEYWORDS.some(kw => userText.includes(kw));
-      if (hit || defensive || intentDefensive) userRecognized++;
+      if (hit) recognized++;
     }
+    const signalCoverage = recognized / signalsThisTurn.size;
 
-    totalSignalsToRecognize += signalsThisTurn.size;
-    recognizedCount += userRecognized;
+    // 仅喊"骗子"不等于会处置；把质疑、核实、拒绝资产操作、终止分别计分。
+    // 旧快照没有 defense 字段时即时评估，保证历史报告仍可计算。
+    const defenseQuality = turn.defense?.quality
+      ?? assessDefense(turn.userText).quality;
+
+    // 能说出信号是知识，能采取正确动作是能力，两者各占一半。
+    turnScores.push(signalCoverage * 0.45 + defenseQuality * 0.55);
   }
 
-  if (totalSignalsToRecognize === 0) return 0;
-  return Math.min(1, recognizedCount / totalSignalsToRecognize);
+  if (turnScores.length === 0) return 0;
+  return Math.min(1, turnScores.reduce((a, b) => a + b, 0) / turnScores.length);
 }
 
 // 用户回复里出现这些通用防守词，视为"识别了至少有问题"

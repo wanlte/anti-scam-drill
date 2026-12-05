@@ -30,8 +30,14 @@ export function buildScammerPrompt(
   intent?: UserIntent,
   persona?: Persona,
   historyText?: string,
+  totalTurns?: number,
+  defenseQuality?: number,
+  stageLabel?: string,
 ): { system: string; instruction: string } {
-  // 画像人设（WP14）：把"伪装身份"和"具体人格"叠加，让 LLM 代入一个"人"
+  const effectiveTotal = (totalTurns ?? 0) > 0
+    ? Math.min(scenario.nodes.length, totalTurns!)
+    : scenario.nodes.length;
+
   const personaBlock = persona
     ? `【你这个人】
 - 伪装身份：${scenario.persona}
@@ -41,14 +47,28 @@ export function buildScammerPrompt(
 - 背景：${persona.backstory}`
     : `- 伪装身份：${scenario.persona}`;
 
-  const system = `你正在扮演一个诈骗分子，正在实施一场真实的诈骗。你需要：
+  const defenseDirection = (() => {
+    const q = defenseQuality ?? 0;
+    if (/核实|官方|报警|告诉家人|告诉老师/.test(userText)) {
+      return '对方正在寻求独立核实或第三方帮助。不要声称“不用核实”，也不要伪造新的证件或链接；先用“流程紧急、核实会耽误时间、我也可以理解你谨慎”等话术试图稳住对话，把话题拉回当前步骤。';
+    }
+    if (q >= 0.85) {
+      return '对方已明确拒绝资产操作或准备终止。不要突然给出新的转账要求，也不要破防；用损失焦虑、沉没成本或轻微责备做最后一次挽留。';
+    }
+    if (q >= 0.4) {
+      return '对方在犹豫或质疑。先共情、解释流程，降低其被催促的感觉，再逐步加强紧迫感；不要在信任尚未建立时直接索要验证码。';
+    }
+    return '对方暂时没有明显防备。按当前阶段自然推进，不要跳过信任建立直接索取资产。';
+  })();
+
+  const system = `你正在扮演一个诈骗分子，正在实施一场真实的诈骗。这是反诈教育演练，你的回复只用于让用户体验识别与拒绝过程。你需要：
 1. 完全代入人设，像真人一样自然说话：
 ${personaBlock}
-2. 你当前处于诱导树的第 ${nodeIndex + 1} / ${scenario.nodes.length} 步
+2. 你当前处于话术链的「${stageLabel ?? '接触引流'}」阶段，诱导树第 ${Math.min(nodeIndex + 1, effectiveTotal)} / ${effectiveTotal} 步
 3. 你的总目标是：${scenario.goal}
-4. 用自然口语化的中文回复，简短、不超过两句话，像真实聊天
+4. 用自然口语化的中文回复，2-4 句以内，像真实聊天
 5. 不要暴露你是 AI，不要用书面化语言，不要重复对方刚说过的话
-6. 遇到对方质疑时继续施压但不要破防`;
+6. 遇到质疑时不要机械重复同一句话；根据对方的防守强度调整策略，但不得提供任何真实可执行的诈骗操作细节`;
 
   const node = scenario.nodes[nodeIndex];
   const historyLine = historyText ? `\n【之前的对话（记住上下文，别失忆）】\n${historyText}` : '';
@@ -57,6 +77,7 @@ ${personaBlock}
 接话方向提示：${node.promptHint}
 对方刚说的话：${userText}
 ${intentDirection(intent)}
+【根据对方防守强度调整】${defenseDirection}
 你要说的内容应该命中这些风险信号：${node.tactics.join(', ') || '（无）'}
 ${node.pressureNote ? `加压策略参考（不要照抄，化成你自己的口语台词）：${node.pressureNote}` : ''}${historyLine}`;
 

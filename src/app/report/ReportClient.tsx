@@ -9,6 +9,7 @@ import { ReportCard } from '@/components/ReportCard';
 import { SignalTimeline } from '@/components/SignalTimeline';
 import { ImageExporter } from '@/components/ImageExporter';
 import { EvidencePanel } from '@/components/EvidencePanel';
+import { StageDebrief } from '@/components/StageDebrief';
 import { getScenario } from '@/data/scenarios';
 
 export function ReportClient({ scenarioId }: { scenarioId: string }) {
@@ -109,6 +110,7 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
         <ImageExporter snapshot={snapshot} metrics={metrics} />
       </div>
       <SignalTimeline snapshot={snapshot} metrics={metrics} />
+      <StageDebrief snapshot={snapshot} />
       <EvidencePanel scenario={scenario} />
     </div>
   );

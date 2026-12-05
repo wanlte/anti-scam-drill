@@ -3,6 +3,7 @@ import { getScenario } from '@/data/scenarios';
 import { detectSignalsSync } from '@/lib/detect/index';
 import { pickFallback, resetFallbackState } from '@/lib/runtime/fallback';
 import { buildScammerPrompt } from '@/lib/llm/prompt';
+import { assessDefense, stageFromNodeIndex } from './defense';
 
 // ========= 意图四档分类（WP12）=========
 // 匹配顺序固定：help → hangup → defensive → normal
@@ -41,27 +42,36 @@ export function advanceNode(
   currentIndex: number,
   intent: UserIntent,
   staysAtCurrent: number,
-): { nextIndex: number; isTerminal: boolean; stayed: boolean } {
-  const N = scenario.nodes.length;
+  /** 用户选择的最大轮数（0 = 跟随场景 nodes.length） */
+  maxTurns: number = 0,
+): { nextIndex: number; isTerminal: boolean; stayed: boolean; effectiveNodes: number } {
+  const totalNodes = scenario.nodes.length;
+  // 用户选了 maxTurns 就用它，否则跟随场景节点数
+  const effectiveNodes = maxTurns > 0 ? Math.min(totalNodes, maxTurns) : totalNodes;
 
-  // 已在末节点：戏演完，任何意图都收尾
-  if (currentIndex >= N - 1) {
-    return { nextIndex: N - 1, isTerminal: true, stayed: false };
+  // 已在末节点（由用户选的轮数或场景总节点决定）：戏演完，任何意图都收尾
+  if (currentIndex >= effectiveNodes - 1) {
+    return { nextIndex: effectiveNodes - 1, isTerminal: true, stayed: false, effectiveNodes };
   }
 
   // 明确挂断：立即终止，节点不动
   if (intent === 'hangup') {
-    return { nextIndex: currentIndex, isTerminal: true, stayed: false };
+    return { nextIndex: currentIndex, isTerminal: true, stayed: false, effectiveNodes };
   }
 
   // 防守且本节点还没停留过：停留一轮，骗子加码
   if (intent === 'defensive' && staysAtCurrent < 1) {
-    return { nextIndex: currentIndex, isTerminal: false, stayed: true };
+    return { nextIndex: currentIndex, isTerminal: false, stayed: true, effectiveNodes };
   }
 
   // normal / help / 已停留过的 defensive：推进
   const next = currentIndex + 1;
-  return { nextIndex: next, isTerminal: next >= N - 1, stayed: false };
+  return {
+    nextIndex: next,
+    isTerminal: next >= effectiveNodes - 1,
+    stayed: false,
+    effectiveNodes,
+  };
 }
 
 // 用户挂断时的收尾台词（纯角色语气，不含威胁与操作细节）
@@ -87,6 +97,7 @@ export async function runTurnLocal(
   userText: string,
   currentNodeIndex: number,
   staysAtCurrent: number = 0,
+  maxTurns: number = 0,
 ): Promise<TurnResult> {
   const scenario = getScenario(scenarioId);
   if (!scenario) {
@@ -100,15 +111,18 @@ export async function runTurnLocal(
   }
 
   const intent = classifyIntent(userText);
+  const defense = assessDefense(userText);
+
+  // 传入 maxTurns，让节点推进尊重用户选择的轮数上限
+  const { nextIndex, isTerminal, effectiveNodes } = advanceNode(scenario, currentNodeIndex, intent, staysAtCurrent, maxTurns);
+  const stage = stageFromNodeIndex(currentNodeIndex, effectiveNodes);
 
   // 1. 检测诈骗者侧（当前节点计划话术的风险信号）
   const plannedDetections = detectSignalsSync(scenario.nodes[currentNodeIndex]?.promptHint ?? '', 'scammer');
-
   // 2. 检测用户侧（是否交出敏感信息）
   const userLeaks = detectSignalsSync(userText, 'user');
 
-  // 3. 推进节点（传入停留计数）
-  const { nextIndex, isTerminal } = advanceNode(scenario, currentNodeIndex, intent, staysAtCurrent);
+  // 3. 推进节点（已在上面的 advanceNode 里完成）
 
   // 4. 选诈骗者回应——pressureNote 永不上屏
   let scammerReply: string;
@@ -141,6 +155,13 @@ export async function runTurnLocal(
     nextNodeIndex: nextIndex,
     isTerminal,
     intent,
+    defense: {
+      kind: defense.kind,
+      label: defense.label,
+      quality: defense.quality,
+      feedback: defense.feedback,
+    },
+    stage,
   };
 }
 

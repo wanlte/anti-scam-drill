@@ -15,12 +15,14 @@ interface ChatStreamProps {
   scenarioId: string;
   blind?: boolean;
   personaId?: string;
+  /** 用户选择的最大轮数（0 = 跟随场景节点数） */
+  maxTurns?: number;
 }
 
 // 演练对话主界面。同构：降级/完整模式都走 runTurn，界面无感知。
 // blind=true 时隐藏场景名称，避免用户提前知道剧情而失去"不确定性"这一训练价值。
 
-export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamProps) {
+export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
   const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
@@ -33,8 +35,8 @@ export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamP
 
   // 首次进入：启动演练 + 显示开场白
   useEffect(() => {
-    if (store.phase === 'idle' || store.scenarioId !== scenarioId) {
-      store.startDrill(scenarioId);
+    if (store.phase === 'idle' || store.scenarioId !== scenarioId || store.maxTurns !== maxTurns) {
+      store.startDrill(scenarioId, maxTurns);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenarioId]);
@@ -82,6 +84,7 @@ export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamP
         nodeIndex: store.currentNodeIndex,
         userText: text,
         stays: store.stayCount,
+        maxTurns: store.maxTurns,
         personaId,
         history,
       });
@@ -96,6 +99,8 @@ export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamP
         scammerReply: result.scammerReply,
         detections: result.detections,
         intent: result.intent,
+        defense: result.defense,
+        stage: result.stage,
         nextNodeIndex: result.nextNodeIndex,
         isTerminal: result.isTerminal,
       });
@@ -137,7 +142,7 @@ export function ChatStream({ scenarioId, blind = false, personaId }: ChatStreamP
         </div>
         <TurnProgress
           currentNodeIndex={store.currentNodeIndex}
-          totalNodes={scenario.nodes.length}
+          totalNodes={store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length}
         />
       </div>
 

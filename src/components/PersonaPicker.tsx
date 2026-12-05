@@ -9,10 +9,19 @@ import type { Persona } from '@/lib/types';
 
 type Tab = 'default' | 'common' | 'custom';
 
+const TURN_PRESETS = [
+  { value: 0, label: '跟随场景', hint: '场景有几轮就几轮' },
+  { value: 3, label: '简短 3 轮', hint: '适合快速体验' },
+  { value: 5, label: '标准 5 轮', hint: '推荐' },
+  { value: 7, label: '深入 7 轮', hint: '骗子多步施压' },
+  { value: 9, label: '极限 9 轮', hint: '长跑，最接近真实' },
+];
+
 export function PersonaPicker() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('default');
   const [selected, setSelected] = useState<string | null>(null);
+  const [turns, setTurns] = useState(0); // 0 = 跟随场景
   const [customList, setCustomList] = useState<Persona[]>(() => loadCustomPersonas());
   const [showForm, setShowForm] = useState(false);
 
@@ -22,8 +31,11 @@ export function PersonaPicker() {
   const library: Persona[] = tab === 'default' ? [...DEFAULT_PERSONAS] : tab === 'common' ? [...COMMON_PERSONAS] : customList;
 
   const start = (personaId?: string) => {
-    const q = personaId ? `?persona=${encodeURIComponent(personaId)}` : '';
-    router.push(`/train${q}`);
+    const params = new URLSearchParams();
+    if (personaId) params.set('persona', personaId);
+    if (turns > 0) params.set('turns', String(turns));
+    const q = params.toString();
+    router.push(`/train${q ? '?' + q : ''}`);
   };
 
   const saveCustom = () => {
@@ -57,7 +69,7 @@ export function PersonaPicker() {
       </div>
 
       {/* 快速随机开始 */}
-      <div className="mb-6 flex justify-center">
+      <div className="mb-4 flex justify-center">
         <button
           onClick={() => start()}
           className="inline-flex items-center gap-2 rounded-control bg-primary px-5 py-2.5 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
@@ -65,6 +77,30 @@ export function PersonaPicker() {
           <Dices className="h-4 w-4" />
           随机盲抽 · 默认画像
         </button>
+      </div>
+
+      {/* 轮数选择 */}
+      <div className="mb-6 rounded-card border border-border bg-card p-4">
+        <div className="mb-2 text-xs font-medium text-muted-foreground">对话轮数（骗子给你施压的步数）</div>
+        <div className="flex flex-wrap gap-2">
+          {TURN_PRESETS.map(t => {
+            const active = turns === t.value;
+            return (
+              <button
+                key={t.value}
+                onClick={() => setTurns(t.value)}
+                className={`inline-flex flex-col items-center gap-0.5 rounded-control border px-3 py-2 text-sm transition ${
+                  active
+                    ? 'border-primary bg-primary/5 text-primary font-medium'
+                    : 'border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                }`}
+              >
+                <span>{t.label}</span>
+                <span className="text-[11px] opacity-70">{t.hint}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Tab 切换 */}

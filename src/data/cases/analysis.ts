@@ -410,10 +410,9 @@ function buildChain(template: FamilyTemplate): CaseStageAnalysis[] {
   }));
 }
 
-export function analyzeCase(raw: RawCase): CaseAnalysis {
-  const family = TYPE_TO_FAMILY[raw.fraudType];
-  if (!family) throw new Error(`未映射的诈骗类型：${raw.fraudType}`);
+export function analyzeFamily(family: CaseFamily): CaseAnalysis {
   const template = FAMILY_TEMPLATES[family];
+  if (!template) throw new Error('未知行为族：'+family);
 
   const stageSignals = (id: CaseStageId): SignalId[] => {
     const map: Record<CaseStageId, SignalId[]> = {
@@ -444,8 +443,14 @@ export function analyzeCase(raw: RawCase): CaseAnalysis {
     whyItWorks: template.why,
     chain,
     exitPoints: chain.map(stage => stage.exit),
-    reportStatus: statusFromTitle(raw),
+    reportStatus: 'loss_reported',
   };
+}
+
+export function analyzeCase(raw: RawCase): CaseAnalysis {
+  const family = TYPE_TO_FAMILY[raw.fraudType];
+  if (!family) throw new Error(`未映射的诈骗类型：${raw.fraudType}`);
+  return { ...analyzeFamily(family), reportStatus: statusFromTitle(raw) };
 }
 
 export const CASE_FAMILY_LABELS = Object.fromEntries(

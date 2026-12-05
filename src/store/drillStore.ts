@@ -5,7 +5,7 @@ import { resetEngine } from '@/lib/engine/turn';
 
 interface DrillStore extends DrillState {
   // 动作
-  startDrill: (scenarioId: string) => void;
+  startDrill: (scenarioId: string, maxTurns?: number) => void;
   appendTurn: (turn: Omit<TurnRecord, 'turnIndex' | 'timestamp'>) => void;
   appendScammerChunk: (chunk: string) => void;
   finishDrill: (isTerminal?: boolean) => void;
@@ -18,6 +18,7 @@ const initialState: DrillState = {
   scenarioId: '',
   currentNodeIndex: 0,
   stayCount: 0,
+  maxTurns: 0,
   turns: [],
   scammerStream: '',
   metrics: null,
@@ -28,6 +29,7 @@ function makeSnapshot(state: DrillState): DrillSnapshot {
   return JSON.parse(JSON.stringify({
     scenarioId: state.scenarioId,
     finalNodeIndex: state.currentNodeIndex,
+    maxTurns: state.maxTurns,
     turns: state.turns,
     settledAt: Date.now(),
   })) as DrillSnapshot;
@@ -36,13 +38,14 @@ function makeSnapshot(state: DrillState): DrillSnapshot {
 export const useDrillStore = create<DrillStore>((set, get) => ({
   ...initialState,
 
-  startDrill: (scenarioId) => {
+  startDrill: (scenarioId, maxTurns = 0) => {
     resetEngine();
     set({
       phase: 'playing',
       scenarioId,
       currentNodeIndex: 0,
       stayCount: 0,
+      maxTurns,
       turns: [],
       scammerStream: '',
       metrics: null,

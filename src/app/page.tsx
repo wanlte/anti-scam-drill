@@ -18,7 +18,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { SCENARIOS } from '@/data/scenarios';
-import { SCAM_CASES } from '@/data/scamCases';
+import { EVIDENCE_CASES, CASE_FAMILIES } from '@/data/cases';
 import { QuizEntry } from '@/components/QuizEntry';
 import { RankBadge } from '@/components/RankBadge';
 import type { LucideIcon } from 'lucide-react';
@@ -80,7 +80,7 @@ const MODULES: {
     icon: BookOpen,
     eyebrow: '真实还原',
     title: '真实案例',
-    desc: `${SCAM_CASES.length} 个改编自公安通报与权威报道的真实案件，还原「诈骗者话术 → 受害者行为 → 命中信号 → 结局 → 防范建议」五段结构，建立从别人的故事到自己能识别的认知迁移。`,
+    desc: `${EVIDENCE_CASES.length} 条来自公安部、最高检、地方公安及高校通报的不同案件，覆盖 ${CASE_FAMILIES.length} 个行为族。每条保留原文摘录与来源链接，并拆解心理机制、五阶段话术链和每个阶段的退出点。`,
     hooks: ['非虚构改编', '五段结构', '话术对照'],
   },
 ];

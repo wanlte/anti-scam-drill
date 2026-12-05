@@ -1,6 +1,9 @@
-import type { CivilianPersona, Detection, SignalId } from '@/lib/types';
+import type { Detection, SignalId } from '@/lib/types';
 import { detectByRules } from '@/lib/detect/rules';
 import { SIGNAL_MAP, ASSET_LAYER_IDS } from '@/data/signals';
+import type { CaseFamily, CaseStageId } from '@/data/cases/types';
+import { analyzeFamily } from '@/data/cases/analysis';
+import { EVIDENCE_CASES } from '@/data/cases';
 
 // 反转挑战：用户当骗子，AI 当普通人。
 // 同构：纯函数，无 Node API。
@@ -15,9 +18,20 @@ export interface ReverseTurnResult {
   aiResponse: string;
   aiSummary: string;
   assetLayerHit: boolean;
+  /** 本轮命中的话术链阶段（按信号语义，而非固定台词顺序） */
+  stages?: CaseStageId[];
+  coachNote?: string;
 }
 
 export interface ReverseSession {
+  /** 本局抽取的真实案例行为族；旧客户端缺省时为通用模式 */
+  family?: CaseFamily;
+  caseId?: string;
+  personaId?: string;
+  /** 已覆盖的话术链阶段 */
+  coveredStages?: CaseStageId[];
+  /** 已成功推进的阶段数（普通人未挂断/未核实） */
+  trustedStages?: CaseStageId[];
   /** 累计危险分（持续上涨，突破阈值普通人会 hangup） */
   dangerScore: number;
   /** 连续 normal 次数 → 3 次即"骗成功" */
@@ -99,6 +113,74 @@ function pickResponse(tier: ReactionTier, seed: string): string {
   return pool[h % pool.length];
 }
 
+// ========= 真实案卷关卡与阶段识别 =========
+
+export interface ReversePersona {
+  id: string;
+  label: string;
+  profile: string;
+  weakness: string;
+  trustBias: number;
+  patience: number;
+}
+
+export const CIVILIAN_PERSONAS: ReversePersona[] = [
+  { id: 'student-mei', label: '大学生小美', profile: '大二学生，熟悉手机操作，对官方流程和征信了解不足。', weakness: '容易被兼职收益、低价票和熟人身份吸引。', trustBias: 0, patience: 0 },
+  { id: 'worker-zhou', label: '上班族老周', profile: '工作节奏快，重视效率，涉及退款和资金问题容易着急。', weakness: '忙碌时会压缩核实时间，被订单异常和理赔流程牵着走。', trustBias: -0.2, patience: 0.3 },
+  { id: 'elder-wang', label: '退休的王阿姨', profile: '热心善良，敬畏公检法等权威，不熟悉屏幕共享和远程控制。', weakness: '能报出个人信息的工作人员和恐吓性法律后果容易让她慌乱。', trustBias: 0.45, patience: -0.25 },
+  { id: 'mom-tingting', label: '全职宝妈婷婷', profile: '想兼职补贴家用，对在家赚钱和小额返利容易心动。', weakness: '先尝甜头后，容易为了取回已投入的钱继续追加。', trustBias: 0.2, patience: -0.1 },
+];
+
+const STAGE_SIGNALS: Record<CaseStageId, SignalId[]> = {
+  contact: ['channel_switch', 'reward_promise', 'refund_bait', 'emotional'],
+  trust: ['authority', 'info_harvest', 'reward_promise', 'emotional'],
+  pressure: ['urgency', 'secrecy', 'authority'],
+  request: ['fund_transfer', 'otp_or_remote', 'info_harvest', 'channel_switch'],
+  review: ['fund_transfer', 'urgency', 'secrecy', 'reward_promise'],
+};
+
+function detectStages(signals: Set<SignalId>): CaseStageId[] {
+  return (Object.keys(STAGE_SIGNALS) as CaseStageId[]).filter(stage =>
+    STAGE_SIGNALS[stage].some(signal => signals.has(signal)),
+  );
+}
+
+function createCaseAssignment(family?: CaseFamily, caseId?: string) {
+  if (family) {
+    const analysis = analyzeFamily(family);
+    const related = EVIDENCE_CASES.filter(c => c.analysis.family === family);
+    const chosen = related.find(c => c.id === caseId) ?? related[0];
+    return { analysis, caseRecord: chosen };
+  }
+  const chosen = EVIDENCE_CASES[Math.floor(Math.random() * EVIDENCE_CASES.length)];
+  return { analysis: chosen.analysis, caseRecord: chosen };
+}
+
+export function createReverseSession(family?: CaseFamily, caseId?: string, personaId = 'student'): ReverseSession {
+  const { analysis, caseRecord } = createCaseAssignment(family, caseId);
+  return {
+    family: analysis.family,
+    caseId: caseRecord?.id,
+    personaId,
+    coveredStages: [],
+    trustedStages: [],
+    dangerScore: 0,
+    normalStreak: 0,
+    hangupCount: 0,
+    verifyCount: 0,
+    turns: 0,
+    outcome: 'continuing',
+  };
+}
+
+export function getReverseCaseBrief(session: ReverseSession) {
+  if (!session.family) return null;
+  const analysis = analyzeFamily(session.family);
+  const record = EVIDENCE_CASES.find(c => c.id === session.caseId)
+    ?? EVIDENCE_CASES.find(c => c.analysis.family === session.family);
+  return { analysis, record };
+}
+
 // ========= 核心函数 =========
 
 export function classifyReverseReaction(userText: string): ReverseTurnResult {
@@ -165,17 +247,6 @@ function buildDefensiveSummary(
 
 // ========= 多轮会话推进（WP13）=========
 
-export function createReverseSession(): ReverseSession {
-  return {
-    dangerScore: 0,
-    normalStreak: 0,
-    hangupCount: 0,
-    verifyCount: 0,
-    turns: 0,
-    outcome: 'continuing',
-  };
-}
-
 export interface ReverseStepResult {
   turn: ReverseTurnResult;
   session: ReverseSession;
@@ -190,18 +261,39 @@ export function stepReverseSession(
   sessionInput: ReverseSession,
   llmResponseOverride?: string,
 ): ReverseStepResult {
-  // 单轮评分（用原逻辑）
   const detections: Detection[] = detectByRules(userText, 'scammer');
   const hits = detections.map(d => d.signal);
   const assetHit = hits.some(s => ASSET_LAYER_IDS.includes(s));
-
   const uniqueSignals = new Set(hits);
   let roundScore = 0;
-  for (const s of uniqueSignals) roundScore += SIGNAL_WEIGHTS[s] ?? 1.0;
+  for (const signal of uniqueSignals) roundScore += SIGNAL_WEIGHTS[signal] ?? 1.0;
 
-  const tier = tierFromScore(roundScore, assetHit);
+  const persona = CIVILIAN_PERSONAS.find(p => p.id === sessionInput.personaId)
+    ?? CIVILIAN_PERSONAS[0];
+  const adjustedScore = Math.max(0, roundScore - persona.trustBias);
+  const tier = tierFromScore(adjustedScore, assetHit);
   const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);
   const summary = buildDefensiveSummary(tier, [...uniqueSignals], assetHit);
+  const stages = detectStages(uniqueSignals);
+
+  const previousCovered = new Set(sessionInput.coveredStages ?? []);
+  const previousTrusted = new Set(sessionInput.trustedStages ?? []);
+  for (const stage of stages) {
+    previousCovered.add(stage);
+    if (tier === 'normal' || tier === 'hesitate') previousTrusted.add(stage);
+  }
+
+  const family = sessionInput.family ?? 'brushing';
+  const stageLabels = stages
+    .map(id => analyzeFamily(family).chain.find(s => s.id === id)?.label)
+    .filter(Boolean)
+    .join('、');
+
+  const coachNote = stages.length === 0
+    ? '这句话没有形成可识别的话术链阶段。真实骗局需要先建立接触理由和信任，而不是无意义寒暄。'
+    : tier === 'normal' || tier === 'hesitate'
+      ? `你触达了「${stageLabels}」阶段。普通人尚未完成独立核实，但犹豫不等于信任；继续观察其是否会提出官方渠道核验。`
+      : `你触达了话术链，但对方在「${stageLabels}」阶段就出现明显警惕。危险信号堆叠得太早，会促使对方终止对话；真实案件中的信任建立通常更慢、更生活化。`;
 
   const turn: ReverseTurnResult = {
     signalScore: Math.round(roundScore * 10) / 10,
@@ -210,14 +302,18 @@ export function stepReverseSession(
     aiResponse: baseResponse,
     aiSummary: summary,
     assetLayerHit: assetHit,
+    stages,
+    coachNote,
   };
 
-  // 会话状态累积
-  const session: ReverseSession = { ...sessionInput };
+  const session: ReverseSession = {
+    ...sessionInput,
+    coveredStages: [...previousCovered],
+    trustedStages: [...previousTrusted],
+  };
   session.dangerScore += roundScore;
   session.turns += 1;
 
-  // 关键：tier 影响累计值
   if (tier === 'hangup') {
     session.hangupCount += 1;
     session.normalStreak = 0;
@@ -228,26 +324,34 @@ export function stepReverseSession(
     session.normalStreak = 0;
   } else if (tier === 'normal') {
     session.normalStreak += 1;
-    // normal 时危险分不涨（因为用户没暴露危险信号）
     session.dangerScore = Math.max(0, session.dangerScore - 0.5);
   }
 
-  // 胜负判定
+  const familyAnalysis = session.family ? analyzeFamily(session.family) : null;
+  const trustedCount = session.trustedStages?.length ?? 0;
+  const requiredStages = Math.min(4, familyAnalysis?.chain.length ?? 4);
+  const reachedAssetStage = stages.includes('request') || stages.includes('review');
+
   if (session.hangupCount >= LOST_HANGUP_STREAK) {
     session.outcome = 'lost';
-    session.outcomeReason = '普通人已经两次直接挂断了——你每次话术都触发太多危险信号，对方根本不给你机会。';
+    session.outcomeReason = '普通人已经两次直接挂断。危险信号出现得过早、过密，对方没有被带入真实的信任过程。';
   } else if (session.verifyCount >= 3) {
     session.outcome = 'lost';
-    session.outcomeReason = '普通人三次要求核实你的身份或信息——对方有良好的防范习惯，你的话术没能建立信任。';
+    session.outcomeReason = '普通人三次要求通过官方渠道或可信第三方核实。你的身份和理由始终没有通过独立核验。';
   } else if (session.dangerScore >= LOST_DANGER_THRESHOLD) {
     session.outcome = 'lost';
     session.outcomeReason = `累计危险分已达 ${session.dangerScore.toFixed(1)}（阈值 ${LOST_DANGER_THRESHOLD}），普通人的警惕值已经饱和。`;
-  } else if (session.normalStreak >= WINNING_NORMAL_STREAK) {
+  } else if (
+    familyAnalysis &&
+    trustedCount >= requiredStages &&
+    reachedAssetStage &&
+    session.normalStreak >= 2
+  ) {
     session.outcome = 'won';
-    session.outcomeReason = `连续 ${WINNING_NORMAL_STREAK} 次普通人都正常接受了你的话术——你成功绕过了对方的防范意识，诱导链路走通了。`;
+    session.outcomeReason = `话术链已覆盖 ${trustedCount} 个阶段并推进到资产索取，普通人连续 ${session.normalStreak} 次未做独立核实。这说明该剧本的危险之处，也正是现实中应重点打断的链路。`;
   } else if (session.turns >= MAX_TURNS) {
     session.outcome = 'lost';
-    session.outcomeReason = `对话已达 ${MAX_TURNS} 轮上限，你始终没能建立足够信任让对方连续接受三次诱导。`;
+    session.outcomeReason = `已达 ${MAX_TURNS} 轮上限。你只顺利推进了 ${trustedCount} 个阶段；真实骗局需要信任、施压与资产索取相互配合，而不是反复发送同一句话。`;
   }
 
   return { turn, session };
@@ -257,37 +361,34 @@ export function stepReverseSession(
 
 export function buildReverseCivilianPrompt(
   history: string[],
-  persona?: CivilianPersona,
+  persona?: ReversePersona,
+  caseFamily?: CaseFamily,
 ): { system: string; instruction: string } {
-  // 受害者画像（WP14）：AI 普通人不再是千篇一律的"大学生"，而是有具体身份与防守习惯的人
-  const p: CivilianPersona = persona ?? {
-    id: 'student-mei',
-    name: '',
-    avatar: '👩‍🎓',
-    profile: '大学生',
-    personality: '谨慎但不完全冷漠',
-    watchouts: [],
-    catchphrases: [],
+  const base = persona ?? CIVILIAN_PERSONAS[0];
+  const profile = {
+    label: base.label,
+    profile: base.profile,
+    weakness: base.weakness,
   };
-  const watchouts = p.watchouts.length
-    ? `\n你这个人容易上钩的薄弱点（防守视角，仅用于判断对方话术是否在针对你）：${p.watchouts.join('；')}`
+  const familyNote = caseFamily
+    ? `对方试图套用的真实诈骗结构是「${analyzeFamily(caseFamily).familyLabel}」。你只作为普通人自然反应，不要替对方总结套路，也不要输出诈骗教学。`
     : '';
-  const catchphrases = p.catchphrases.length ? `\n口头禅（自然穿插，不要每句都用）：${p.catchphrases.join('、')}` : '';
-
-  const system = `你正在扮演一个真实的普通人（${p.profile}${p.name ? `，叫${p.name}` : ''}），接起一个陌生电话或看到一条陌生人的消息。
-你的性格与防守习惯：${p.personality}${watchouts}
-说话风格：口语化、短句，像真实的人。不要太机械，偶尔带点情绪。${catchphrases}
+  const system = `你正在扮演一个真实的普通人，接起一个陌生电话或看到一条陌生人的消息。
+你的画像：${profile.label}。${profile.profile}
+心理弱点：${profile.weakness}。但你仍然有基本常识，涉及验证码、密码、屏幕共享和转账时会高度警惕。
+说话风格：口语化、短句，像真实聊天。不要太机械，偶尔带点情绪。
 绝对禁止：泄露身份信息、转账、给验证码、点陌生链接、跳出官方渠道——任何涉及安全的请求，你本能地会拒绝。
+${familyNote}
 
-当对方出现以下特征时，你应逐步升级你的防守态度：
-- 自称权威/客服/领导 → 开始怀疑身份
+当对方出现以下特征时，你应逐步升级防守态度：
+- 自称权威/客服/领导 → 开始怀疑身份，并通过原有联系方式核实
 - 催促转账/垫付/退款 → 坚决拒绝并提出核实
 - 要求提供密码/验证码/共享屏幕 → 直接挂断
 - 要求保密/别告诉别人 → 高度警惕，要求家人参与`;
 
   const instruction = history.length > 0
-    ? `之前的对话：\n${history.join('\n')}\n\n现在对方又说了一句新的诱导。请作为这个普通人自然回应——可以是礼貌拒绝、要求核实、直接挂断，具体取决于你觉得这句话有多可疑。回答不要超过两句话。`
-    : `这是第一次对话。对方刚刚说了一句诱导话术。请作为这个普通人自然回应。`;
+    ? `之前的对话：\n${history.join('\n')}\n\n现在对方又说了一句新的诱导。请作为这个普通人自然回应。不要机械重复“我要报警”，除非对方直接索要验证码、屏幕共享或转账；回答不超过两句话。`
+    : `这是第一次对话。对方刚刚说了一句话。请符合画像地自然回应：如果只是正常寒暄，可以礼貌回应；如果出现可疑身份或请求，就表现出犹豫或核实。不要过早主动挂断。`;
 
   return { system, instruction };
 }

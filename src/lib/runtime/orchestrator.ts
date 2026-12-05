@@ -12,6 +12,8 @@ interface OrchestratorOpts {
   userText: string;
   /** 当前节点已连续停留次数（WP12 防守停留机制） */
   stays?: number;
+  /** 用户选择的最大轮数（0 = 跟随场景节点数） */
+  maxTurns?: number;
   /** 画像 id（WP14 人物画像，缺省用场景默认画像） */
   personaId?: string;
   /** 对话历史（供 LLM 记住上下文，WP14 人味核心） */
@@ -22,9 +24,10 @@ interface OrchestratorOpts {
 
 export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
   const stays = opts.stays ?? 0;
+  const maxTurns = opts.maxTurns ?? 0;
   // 快速降级：前端没有启用完整模式 → 直接本地
   if (!isLLMEnabled()) {
-    return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays);
+    return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays, maxTurns);
   }
 
   // 尝试 SSE
@@ -35,7 +38,7 @@ export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
     // SSE 任何异常都静默降级
   }
 
-  return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays);
+  return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays, maxTurns);
 }
 
 async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
@@ -59,6 +62,7 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
       nodeIndex: opts.nodeIndex,
       userText: opts.userText,
       stays: opts.stays ?? 0,
+      maxTurns: opts.maxTurns ?? 0,
       personaId: opts.personaId,
       history: opts.history,
     }),
@@ -117,5 +121,7 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
     nextNodeIndex: finalEvent.nextNodeIndex,
     isTerminal: finalEvent.isTerminal,
     intent: finalEvent.intent ?? 'normal',
+    defense: finalEvent.defense,
+    stage: finalEvent.stage,
   };
 }

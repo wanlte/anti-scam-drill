@@ -34,4 +34,8 @@ export function getRelatedCases(family: string, limit = 3): EvidenceCase[] {
   return getCasesByFamily(family).slice(0, limit);
 }
 
+export function getFamilyAnalysis(family: string) {
+  return EVIDENCE_CASES.find(c => c.analysis.family === family)?.analysis;
+}
+
 export type { EvidenceCase, RawCase, CaseAnalysis } from './types';

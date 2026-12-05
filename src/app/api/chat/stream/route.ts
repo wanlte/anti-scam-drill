@@ -7,6 +7,7 @@ import { buildScammerPrompt } from '@/lib/llm/prompt';
 import { classifyIntent, advanceNode, pickHangupReply } from '@/lib/engine/turn';
 import { detectSignalsSync } from '@/lib/detect/index';
 import { getScenario } from '@/data/scenarios';
+import { assessDefense, stageFromNodeIndex } from '@/lib/engine/defense';
 import { getPersona, getDefaultPersona } from '@/data/personas';
 
 interface Body {
@@ -14,6 +15,7 @@ interface Body {
   nodeIndex: number;
   userText: string;
   stays?: number;
+  maxTurns?: number;
   personaId?: string;
   history?: string[];
 }
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
     return new Response('invalid JSON', { status: 400 });
   }
 
-  const { scenarioId, nodeIndex, userText, stays = 0, personaId, history } = body;
+  const { scenarioId, nodeIndex, userText, stays = 0, maxTurns = 0, personaId, history } = body;
   const scenario = getScenario(scenarioId);
   if (!scenario) {
     return new Response('unknown scenario', { status: 404 });
@@ -59,7 +61,18 @@ export async function POST(req: NextRequest) {
   }
 
   const intent = classifyIntent(userText);
-  const { nextIndex, isTerminal } = advanceNode(scenario, nodeIndex, intent, stays);
+  const defense = assessDefense(userText);
+  const stage = stageFromNodeIndex(nodeIndex, scenario.nodes.length);
+  const turnMeta = {
+    defense: {
+      kind: defense.kind,
+      label: defense.label,
+      quality: defense.quality,
+      feedback: defense.feedback,
+    },
+    stage,
+  };
+  const { nextIndex, isTerminal, effectiveNodes } = advanceNode(scenario, nodeIndex, intent, stays, maxTurns);
 
   // hangup 短路：不调用 LLM，直接用引擎安全收尾句（避免模型输出不可控内容）
   if (intent === 'hangup') {
@@ -71,7 +84,7 @@ export async function POST(req: NextRequest) {
         controller.enqueue(new TextEncoder().encode(serializeSSE('scammer_done', reply)));
         controller.enqueue(new TextEncoder().encode(serializeSSE('detections', detections)));
         controller.enqueue(
-          new TextEncoder().encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent })),
+          new TextEncoder().encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent, ...turnMeta })),
         );
         controller.close();
       },
@@ -88,7 +101,13 @@ export async function POST(req: NextRequest) {
   // 准备 prompt（传入四档意图 + 画像 + 对话历史）
   const persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
   const historyText = (history ?? []).join('\n');
-  const prompt = buildScammerPrompt(scenario, nodeIndex, userText, intent, persona, historyText);
+  const stageLabels: Record<string, string> = {
+    contact: '接触引流', trust: '建立信任', pressure: '施压隔离', request: '资产索取', review: '继续收割/收尾',
+  };
+  const prompt = buildScammerPrompt(
+    scenario, nodeIndex, userText, intent, persona, historyText, effectiveNodes,
+    defense.quality, stageLabels[stage] ?? stage,
+  );
   const messages = [
     { role: 'system' as const, content: prompt.system },
     { role: 'user' as const, content: `${prompt.instruction}\n\n用户回复："${userText}"` },

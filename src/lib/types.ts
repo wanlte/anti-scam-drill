@@ -141,6 +141,8 @@ export interface TurnRecord {
 export interface DrillSnapshot {
   scenarioId: string;
   finalNodeIndex: number;
+  /** 本次演练的最大轮数（用户选择或场景默认） */
+  maxTurns: number;
   turns: TurnRecord[];
   settledAt: number;
 }
@@ -247,6 +249,8 @@ export interface DrillState {
   currentNodeIndex: number;
   /** 当前节点连续停留（defensive 未推进）的次数 */
   stayCount: number;
+  /** 用户选择的最大对话轮数（0 = 跟随场景 node 数） */
+  maxTurns: number;
   turns: TurnRecord[];
   scammerStream: string;
   metrics: DrillMetrics | null;
@@ -259,6 +263,13 @@ export interface TurnResult {
   nextNodeIndex: number;
   isTerminal: boolean;
   intent: UserIntent;
+  defense?: {
+    kind: string;
+    label: string;
+    quality: number;
+    feedback: string;
+  };
+  stage?: string;
 }
 
 export type TurnEvent =
