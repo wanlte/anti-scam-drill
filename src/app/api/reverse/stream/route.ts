@@ -44,8 +44,17 @@ export async function POST(req: NextRequest) {
     return new Response('invalid JSON', { status: 400 });
   }
 
+  const clientKey = req.headers.get('x-client-api-key');
+  const clientBaseUrl = req.headers.get('x-client-base-url');
+  const clientModel = req.headers.get('x-client-model');
   const env = makeEnvOpts();
-  if (!env.apiKey) {
+  const merged = {
+    ...env,
+    apiKey: clientKey || env.apiKey,
+    baseUrl: clientBaseUrl || env.baseUrl,
+    model: clientModel || env.model,
+  };
+  if (!merged.apiKey) {
     return new Response(serializeSSE('error', { message: 'no_api_key' }), {
       headers: {
         'Content-Type': 'text/event-stream',
@@ -77,7 +86,7 @@ export async function POST(req: NextRequest) {
     async start(controller) {
       try {
         let fullText = '';
-        const gen = streamChat({ ...env, messages, timeoutMs: 8000 });
+        const gen = streamChat({ ...merged, messages, timeoutMs: 8000 });
         for await (const chunk of gen) {
           if (typeof chunk === 'string') {
             fullText += chunk;

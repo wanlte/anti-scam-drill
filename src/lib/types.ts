@@ -80,6 +80,18 @@ export interface Scenario {
   maxTurns: number;
   customAdvice?: ScenarioAdvice;
   evidence: ScenarioEvidence;
+  /** 对应真实案例库的行为结构族，用于关联案卷与复盘 */
+  caseFamily?: string;
+  /** 不同受害画像下的施压偏好与沟通风格 */
+  personaProfiles?: ScenarioPersonaProfile[];
+}
+
+export interface ScenarioPersonaProfile {
+  id: string;
+  label: string;
+  description: string;
+  vulnerability: string;
+  direction: string;
 }
 
 export type RiskLevel = 'safe' | 'warning' | 'danger' | 'critical';
@@ -115,6 +127,15 @@ export interface TurnRecord {
   timestamp: number;
   nextNodeIndex?: number;
   isTerminal?: boolean;
+  /** 本回合的防守动作质量，由 defense.ts 评估 */
+  defense?: {
+    kind: string;
+    label: string;
+    quality: number;
+    feedback: string;
+  };
+  /** 本回合对应的话术链阶段 */
+  stage?: string;
 }
 
 export interface DrillSnapshot {

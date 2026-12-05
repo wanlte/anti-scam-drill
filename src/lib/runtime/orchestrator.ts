@@ -40,9 +40,20 @@ export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
 
 async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
   // 客户端通过 fetch 调自己的 Next.js SSE 路由
+  // 如果用户在 settings 面板填了 API 凭据，通过 header 传进去覆盖服务端 env
+  const extraHeaders: Record<string, string> = {};
+  try {
+    const cfg = typeof window !== 'undefined' ? JSON.parse(window.localStorage.getItem('anti-scam-drill/llm-config') || 'null') : null;
+    if (cfg && cfg.apiKey) {
+      extraHeaders['x-client-api-key'] = cfg.apiKey;
+      if (cfg.baseUrl) extraHeaders['x-client-base-url'] = cfg.baseUrl;
+      if (cfg.model) extraHeaders['x-client-model'] = cfg.model;
+    }
+  } catch { /* ignore */ }
+
   const res = await fetch('/api/chat/stream', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
     body: JSON.stringify({
       scenarioId: opts.scenarioId,
       nodeIndex: opts.nodeIndex,

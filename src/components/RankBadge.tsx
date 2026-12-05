@@ -6,16 +6,28 @@ import { computeRank } from '@/lib/score/rank';
 
 // 反诈段位徽章（可玩性评分展示）。
 // 累计演练与反转挑战的经验，青铜 → 王者。
+// 两种形态：默认（完整卡片，首页/报告页用） + compact（导航栏用，一行显示）。
 
-export function RankBadge() {
+export function RankBadge({ compact = false }: { compact?: boolean }) {
   const [rank, setRank] = useState(() => computeRank());
 
   useEffect(() => {
-    // 挂载后读取一次真实数据（客户端）
     setRank(computeRank(loadRank()));
   }, []);
 
   const pct = Math.round(rank.progress * 100);
+
+  if (compact) {
+    return (
+      <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="text-base leading-none">{rank.badge}</span>
+        <span className="font-medium text-foreground">{rank.name}</span>
+        <div className="h-1 w-12 bg-muted rounded-full overflow-hidden">
+          <div className="h-full bg-primary rounded-full" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="inline-flex flex-col items-start gap-1 rounded-card border border-border bg-card px-4 py-2.5">

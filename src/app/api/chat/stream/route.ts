@@ -36,9 +36,18 @@ export async function POST(req: NextRequest) {
     return new Response('unknown scenario', { status: 404 });
   }
 
-  // 环境检查
+  // 环境检查：优先用客户端 header 传入的 key（settings 面板填的），没传再走服务端 env
+  const clientKey = req.headers.get('x-client-api-key');
+  const clientBaseUrl = req.headers.get('x-client-base-url');
+  const clientModel = req.headers.get('x-client-model');
   const env = makeEnvOpts();
-  if (!env.apiKey) {
+  const merged = {
+    ...env,
+    apiKey: clientKey || env.apiKey,
+    baseUrl: clientBaseUrl || env.baseUrl,
+    model: clientModel || env.model,
+  };
+  if (!merged.apiKey) {
     // 无 Key：客户端自己会降级；这里直接返回错误事件让 orchestrator 捕获
     return new Response(serializeSSE('error', { message: 'no_api_key' }), {
       headers: {
@@ -85,7 +94,7 @@ export async function POST(req: NextRequest) {
     { role: 'user' as const, content: `${prompt.instruction}\n\n用户回复："${userText}"` },
   ];
 
-  const opts = { ...env, messages, timeoutMs: 10000, temperature: 0.9 };
+  const opts = { ...merged, messages, timeoutMs: 10000, temperature: 0.9 };
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
