@@ -13,6 +13,9 @@ import {
 import { SIGNAL_MAP } from '@/data/signals';
 import { getCivilianPersona } from '@/data/personas';
 import type { CaseStageId } from '@/data/cases/types';
+import { REVERSE_SCENARIOS, type ReverseScenario } from '@/data/reverseScenarios';
+import { saveReverseHistory, loadReverseHistory, type ReverseHistoryRecord } from '@/lib/reverseStorage';
+import { Film, History, RotateCcw } from 'lucide-react';
 
 const TIER_STYLE: Record<ReactionTier, { bg: string; label: string; icon: string }> = {
   normal:   { bg: 'bg-neutral-100', label: '没有明显警惕', icon: '🙂' },
@@ -56,7 +59,17 @@ export function ReverseClient() {
   const [mode, setMode] = useState<Mode>('static');
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
   const [civilianId, setCivilianId] = useState('student-mei');
+  const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
+  const [history, setHistory] = useState<ReverseHistoryRecord[]>([]);
   const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setHistory(loadReverseHistory());
+  }, []);
+
+  const selectedScenario: ReverseScenario | null = scenarioId
+    ? REVERSE_SCENARIOS.find(s => s.id === scenarioId) ?? null
+    : null;
 
   const civilian = getCivilianPersona(civilianId);
   const brief = getReverseCaseBrief(session);
@@ -173,18 +186,39 @@ export function ReverseClient() {
     setLoading(false);
   }, [input, loading, isOver, session, turns, llmAvailable, civilianId, submitStatic]);
 
-  const reset = () => {
+  const reset = (newScenarioId?: string | null) => {
     abortRef.current?.abort();
+    const sid = newScenarioId ?? scenarioId;
+    const selected = sid ? REVERSE_SCENARIOS.find(s => s.id === sid) : null;
+    const initCivilianId = selected?.civilianRecommend ?? civilianId;
     setTurns([]);
-    setSession(createReverseSession());
+    setSession(createReverseSession(selected?.family, undefined, initCivilianId));
+    setScenarioId(sid ?? null);
+    setCivilianId(initCivilianId);
     setInput('');
     setMode('static');
     setLlmAvailable(null);
   };
 
   useEffect(() => {
-    if (session.outcome === 'won') {
-      import('@/lib/personaStorage').then(m => m.addReverseWin());
+    if (session.outcome !== 'continuing' && turns.length > 0) {
+      // 保存到历史
+      try {
+        saveReverseHistory({
+          id: `rev_${Date.now()}`,
+          scenarioId: scenarioId ?? undefined,
+          session,
+          turns: turns.map(t => ({
+            userText: t.userText,
+            aiResponse: t.aiResponse,
+            tier: t.tier,
+            score: t.score,
+            signals: t.signals,
+          })),
+          settledAt: Date.now(),
+        });
+        setHistory(loadReverseHistory());
+      } catch { /* ignore */ }
     }
   }, [session.outcome]);
 
@@ -208,6 +242,58 @@ export function ReverseClient() {
           <strong className="text-danger">所有教练反馈只用于识别和打断骗局。</strong>
         </p>
       </div>
+
+      {/* 剧本场景选择（开始前显示） */}
+      {turns.length === 0 && (
+        <div className="mb-4 rounded-card border border-border bg-card p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Film className="h-4 w-4 text-primary" />
+            <div className="text-sm font-medium">选择诱导剧本</div>
+            <div className="text-xs text-muted-foreground">（或自由模式）</div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {REVERSE_SCENARIOS.map(s => {
+              const active = scenarioId === s.id;
+              return (
+                <button
+                  key={s.id}
+                  onClick={() => reset(active ? null : s.id)}
+                  className={`text-left rounded-control border p-3 transition ${
+                    active
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-card hover:border-primary/40 hover:bg-primary/5'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-lg">{s.emoji}</span>
+                    <span className="font-medium text-sm">{s.title}</span>
+                    <span className="ml-auto text-[10px] text-muted-foreground">
+                      {'●'.repeat(s.difficulty)}{'○'.repeat(3 - s.difficulty)}
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{s.description}</div>
+                </button>
+              );
+            })}
+          </div>
+          {selectedScenario ? (
+            <div className="mt-3 rounded-control bg-muted/40 p-3 text-xs leading-relaxed">
+              <div className="mb-1.5 font-medium text-sm">{selectedScenario.emoji} {selectedScenario.title}</div>
+              <div className="text-muted-foreground mb-1"><strong>诱导目标：</strong>{selectedScenario.goal}</div>
+              <div className="text-muted-foreground mb-1"><strong>让对方做：</strong>{selectedScenario.target}</div>
+              <div className="text-muted-foreground mb-1.5"><strong>推荐手法：</strong>{selectedScenario.tactics.join(' · ')}</div>
+              <div className="rounded-control bg-card p-2 text-[11px] text-muted-foreground">
+                <strong className="text-foreground">剧本开场白（AI 普通人会说）：</strong><br />
+                {selectedScenario.opening}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-3 rounded-control bg-muted/40 p-3 text-xs text-muted-foreground">
+              自由模式：你自己决定要诱导谁、说什么。
+            </div>
+          )}
+        </div>
+      )}
 
       {brief && (
         <div className="mb-4 rounded-card border border-primary/20 bg-primary-soft/40 p-4">
@@ -308,7 +394,7 @@ export function ReverseClient() {
               )}
             </div>
           )}
-          <button onClick={reset} className="rounded-control bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary-dark transition">
+          <button onClick={() => reset()} className="rounded-control bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary-dark transition">
             换一个真实案卷再来一局
           </button>
         </div>
@@ -411,9 +497,49 @@ export function ReverseClient() {
         </div>
         <div className="flex items-center justify-between text-xs text-muted-foreground">
           <span>{turns.length === 0 ? '随机案卷已就绪' : `已对话 ${turns.length} 轮`}</span>
-          {turns.length > 0 && !isOver && <button onClick={reset} className="hover:text-primary">换个案卷</button>}
+          {turns.length > 0 && !isOver && <button onClick={() => reset()} className="hover:text-primary">换个案卷</button>}
         </div>
       </div>
+
+      {/* 历史记录卡片（底部，随时可以回看） */}
+      {history.length > 0 && (
+        <div className="mt-6 pt-4 border-t border-border">
+          <div className="flex items-center gap-2 mb-3">
+            <History className="h-4 w-4 text-muted-foreground" />
+            <div className="text-sm font-medium">历史诱导记录</div>
+            <div className="text-xs text-muted-foreground">（{history.length} 条，本地保存）</div>
+          </div>
+          <div className="space-y-2">
+            {history.slice(0, 5).map(h => {
+              const scenario = h.scenarioId ? REVERSE_SCENARIOS.find(s => s.id === h.scenarioId) : null;
+              const won = h.session.outcome === 'won';
+              return (
+                <details key={h.id} className="rounded-card border border-border bg-card text-sm">
+                  <summary className="cursor-pointer px-3 py-2 hover:bg-muted/40 flex items-center gap-2 text-sm">
+                    <span className={won ? 'text-primary' : 'text-danger'}>
+                      {won ? '🎯 骗成了' : '🛡️ 被识破'}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                      {scenario ? `${scenario.emoji} ${scenario.title}` : '自由模式'} · {h.turns.length} 轮
+                    </span>
+                    <span className="ml-auto text-[11px] text-muted-foreground">
+                      {new Date(h.settledAt).toLocaleString()}
+                    </span>
+                  </summary>
+                  <div className="border-t border-border px-3 py-2 space-y-1.5 max-h-60 overflow-y-auto text-xs">
+                    {h.turns.map((t, i) => (
+                      <div key={i} className="flex gap-2">
+                        <span className="shrink-0 w-16 text-muted-foreground">你说：</span>
+                        <span className="flex-1">{t.userText}</span>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

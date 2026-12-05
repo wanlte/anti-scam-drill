@@ -34,9 +34,36 @@ export function isConfigured(cfg?: LLMConfig): boolean {
   return !!(c.apiKey && c.baseUrl && c.model);
 }
 
-// 常用预设端点
-export const PRESETS: { label: string; baseUrl: string; model: string }[] = [
-  { label: '豆包 Ark', baseUrl: 'https://ark.cn-beijing.volces.com/api/v3', model: '' },
-  { label: 'OpenAI 兼容', baseUrl: 'https://api.openai.com/v1', model: '' },
-  { label: '智谱 AI', baseUrl: 'https://open.bigmodel.cn/api/paas/v4', model: '' },
+// 常用预设端点（按国内使用频率排序）
+export const PRESETS: { label: string; baseUrl: string; model: string; hint?: string }[] = [
+  {
+    label: '豆包 Ark',
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
+    model: 'doubao-pro-32k',
+    hint: '火山引擎 / 字节跳动',
+  },
+  {
+    label: 'DeepSeek',
+    baseUrl: 'https://api.deepseek.com/v1',
+    model: 'deepseek-chat',
+    hint: '性价比高，中文表现好',
+  },
+  {
+    label: '阿里云百炼',
+    baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+    model: 'qwen-plus',
+    hint: '通义千问系列',
+  },
+  {
+    label: '智谱 AI',
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+    model: 'glm-4-plus',
+    hint: '国产开源模型强',
+  },
+  {
+    label: 'OpenAI 兼容',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    hint: '任何 OpenAI 兼容端点都能用',
+  },
 ];

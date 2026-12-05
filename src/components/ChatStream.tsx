@@ -10,6 +10,7 @@ import { getPersona, getDefaultPersona } from '@/data/personas';
 import type { Persona } from '@/lib/types';
 import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
+import { HelpPanel } from './HelpPanel';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -30,6 +31,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const [showTypewriter, setShowTypewriter] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -211,10 +213,15 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
           </button>
         </div>
         <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
-          <HelpButton
-            onClick={() => setInput(v => v + ' 这听起来像是诈骗吗？我该怎么应对？')}
+          <button
+            onClick={() => setShowHelp(v => !v)}
             disabled={typing || store.phase !== 'playing'}
-          />
+            className="inline-flex items-center gap-1 rounded-tag border border-border bg-card px-2 py-1 text-xs text-muted-foreground hover:text-warning hover:border-warning/40 transition disabled:opacity-40"
+            title="求助引导面板"
+          >
+            <LifeBuoy className="h-3 w-3" />
+            求助
+          </button>
           <button
             onClick={() => store.finishDrill()}
             disabled={store.phase !== 'playing'}
@@ -224,6 +231,16 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
           </button>
         </div>
       </div>
+
+      {/* 求助面板 */}
+      <HelpPanel
+        opens={showHelp}
+        onClose={() => setShowHelp(false)}
+        turns={store.turns}
+        currentNodeIndex={store.currentNodeIndex}
+        totalNodes={store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length}
+        onPick={(text) => setInput(v => v ? v + ' ' + text : text)}
+      />
     </div>
   );
 }

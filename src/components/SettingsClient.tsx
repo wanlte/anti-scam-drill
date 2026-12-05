@@ -36,7 +36,7 @@ export function SettingsClient() {
   };
 
   const applyPreset = (p: (typeof PRESETS)[number]) => {
-    setCfg(c => ({ ...c, baseUrl: p.baseUrl }));
+    setCfg(c => ({ ...c, baseUrl: p.baseUrl, model: p.model }));
   };
 
   const test = async () => {
