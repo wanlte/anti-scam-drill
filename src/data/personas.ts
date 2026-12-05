@@ -160,6 +160,52 @@ export const CIVILIAN_PERSONAS: readonly CivilianPersona[] = [
   },
 ];
 
+// ========= 学习者身份（演练前选择，只影响代入措辞与复盘）=========
+
+export interface LearnerPersona {
+  id: string;
+  label: string;
+  avatar: string;
+  description: string;
+  /** 传给 AI 导演的沟通注意事项，不改变诈骗目标和胜负规则 */
+  direction: string;
+}
+
+export const LEARNER_PERSONAS: readonly LearnerPersona[] = [
+  {
+    id: 'student',
+    label: '大学生',
+    avatar: '🎓',
+    description: '熟悉手机和社交平台，但对征信、客服理赔和社会流程了解较少。',
+    direction: '对方是大学生。避免使用过于专业的金融术语；可针对兼职、低价票、导师熟人和征信顾虑调整措辞。',
+  },
+  {
+    id: 'worker',
+    label: '上班族',
+    avatar: '💼',
+    description: '生活节奏快，常接到工作、订单和借贷相关通知，容易因忙碌压缩核实时间。',
+    direction: '对方是忙碌的上班族。可利用工作间隙、订单异常和账户安全等情境，但不要改变场景目标与安全红线。',
+  },
+  {
+    id: 'elder',
+    label: '退休人员',
+    avatar: '👵',
+    description: '热心谨慎，可能不熟悉屏幕共享、远程会议和新型线上流程。',
+    direction: '对方是退休人员。表达应通俗、耐心，不假设其熟悉复杂 App 操作；不得增加针对老年人的恐吓或有害操作细节。',
+  },
+  {
+    id: 'parent',
+    label: '宝妈 / 宝爸',
+    avatar: '👨‍👩‍👧',
+    description: '需要兼顾家庭与收入，对兼职返利、孩子教育和家庭支出相关信息较敏感。',
+    direction: '对方是需要兼顾家庭的学习者。可围绕兼职、退费和家庭事务建立代入感，但不得利用未成年人或添加新的伤害情节。',
+  },
+];
+
+export function getLearnerPersona(id?: string): LearnerPersona {
+  return LEARNER_PERSONAS.find(p => p.id === id) ?? LEARNER_PERSONAS[0];
+}
+
 // ========= 查询函数 =========
 
 export function getPersona(id: string): Persona | undefined {

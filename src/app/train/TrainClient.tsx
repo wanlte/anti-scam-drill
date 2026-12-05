@@ -1,17 +1,25 @@
 'use client';
 
-import { ChatStream } from '@/components/ChatStream';
+import dynamic from 'next/dynamic';
 
-export function TrainClient({
-  scenarioId,
-  blind,
-  personaId,
-  maxTurns,
+const ChatStream = dynamic(() => import('@/components/ChatStream').then(m => m.ChatStream), { ssr: false });
+
+export default function TrainClient({
+  params,
 }: {
-  scenarioId: string;
-  blind?: boolean;
-  personaId?: string;
-  maxTurns?: number;
+  params: Record<string, string>;
 }) {
-  return <ChatStream scenarioId={scenarioId} blind={blind} personaId={personaId} maxTurns={maxTurns} />;
+  const scenarioId = params.scenario;
+  if (!scenarioId) return null;
+  const blind = params.blind === '1';
+  const maxTurns = params.turns ? parseInt(params.turns, 10) || 0 : 0;
+  return (
+    <ChatStream
+      scenarioId={scenarioId}
+      blind={blind}
+      personaId={params.persona}
+      learnerId={params.learner}
+      maxTurns={maxTurns}
+    />
+  );
 }

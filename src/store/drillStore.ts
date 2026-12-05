@@ -4,8 +4,11 @@ import { computeMetrics } from '@/lib/score/metrics';
 import { resetEngine } from '@/lib/engine/turn';
 
 interface DrillStore extends DrillState {
-  // 动作
-  startDrill: (scenarioId: string, maxTurns?: number) => void;
+  startDrill: (
+    scenarioId: string,
+    maxTurns?: number,
+    opts?: { blind?: boolean; personaId?: string; learnerId?: string },
+  ) => void;
   appendTurn: (turn: Omit<TurnRecord, 'turnIndex' | 'timestamp'>) => void;
   appendScammerChunk: (chunk: string) => void;
   finishDrill: (isTerminal?: boolean) => void;
@@ -32,13 +35,16 @@ function makeSnapshot(state: DrillState): DrillSnapshot {
     maxTurns: state.maxTurns,
     turns: state.turns,
     settledAt: Date.now(),
+    learnerId: state.learnerId,
+    scammerPersonaId: state.personaId,
+    blind: state.blind,
   })) as DrillSnapshot;
 }
 
 export const useDrillStore = create<DrillStore>((set, get) => ({
   ...initialState,
 
-  startDrill: (scenarioId, maxTurns = 0) => {
+  startDrill: (scenarioId, maxTurns = 0, opts) => {
     resetEngine();
     set({
       phase: 'playing',
@@ -50,6 +56,9 @@ export const useDrillStore = create<DrillStore>((set, get) => ({
       scammerStream: '',
       metrics: null,
       snapshot: null,
+      blind: opts?.blind,
+      personaId: opts?.personaId,
+      learnerId: opts?.learnerId,
     });
   },
 
@@ -62,7 +71,6 @@ export const useDrillStore = create<DrillStore>((set, get) => ({
       timestamp: Date.now(),
     };
     const nextIndex = partialTurn.nextNodeIndex ?? state.currentNodeIndex;
-    // 节点未推进 = 防守停留，计数 +1；推进了则归零
     const stayed = nextIndex === state.currentNodeIndex;
     set({
       turns: [...state.turns, turn],

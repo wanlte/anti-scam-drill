@@ -17,6 +17,8 @@ interface Body {
   stays?: number;
   maxTurns?: number;
   personaId?: string;
+  learnerId?: string;
+  learnerDirection?: string;
   history?: string[];
 }
 
@@ -32,7 +34,7 @@ export async function POST(req: NextRequest) {
     return new Response('invalid JSON', { status: 400 });
   }
 
-  const { scenarioId, nodeIndex, userText, stays = 0, maxTurns = 0, personaId, history } = body;
+  const { scenarioId, nodeIndex, userText, stays = 0, maxTurns = 0, personaId, learnerDirection, history } = body;
   const scenario = getScenario(scenarioId);
   if (!scenario) {
     return new Response('unknown scenario', { status: 404 });
@@ -106,7 +108,7 @@ export async function POST(req: NextRequest) {
   };
   const prompt = buildScammerPrompt(
     scenario, nodeIndex, userText, intent, persona, historyText, effectiveNodes,
-    defense.quality, stageLabels[stage] ?? stage,
+    defense.quality, stageLabels[stage] ?? stage, learnerDirection,
   );
   const messages = [
     { role: 'system' as const, content: prompt.system },
@@ -139,7 +141,7 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode(serializeSSE('detections', detections)));
 
         controller.enqueue(
-          encoder.encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent })),
+          encoder.encode(serializeSSE('turn_state', { nextNodeIndex: nextIndex, isTerminal, intent, ...turnMeta })),
         );
 
         controller.close();

@@ -33,6 +33,7 @@ export function buildScammerPrompt(
   totalTurns?: number,
   defenseQuality?: number,
   stageLabel?: string,
+  learnerDirection?: string,
 ): { system: string; instruction: string } {
   const effectiveTotal = (totalTurns ?? 0) > 0
     ? Math.min(scenario.nodes.length, totalTurns!)
@@ -61,6 +62,10 @@ export function buildScammerPrompt(
     return '对方暂时没有明显防备。按当前阶段自然推进，不要跳过信任建立直接索取资产。';
   })();
 
+  const learnerBlock = learnerDirection
+    ? `7. 当前学习者身份注意事项：${learnerDirection}`
+    : '7. 不需要特殊身份注意事项，按常规情境推进';
+
   const system = `你正在扮演一个诈骗分子，正在实施一场真实的诈骗。这是反诈教育演练，你的回复只用于让用户体验识别与拒绝过程。你需要：
 1. 完全代入人设，像真人一样自然说话：
 ${personaBlock}
@@ -68,7 +73,8 @@ ${personaBlock}
 3. 你的总目标是：${scenario.goal}
 4. 用自然口语化的中文回复，2-4 句以内，像真实聊天
 5. 不要暴露你是 AI，不要用书面化语言，不要重复对方刚说过的话
-6. 遇到质疑时不要机械重复同一句话；根据对方的防守强度调整策略，但不得提供任何真实可执行的诈骗操作细节`;
+6. 遇到质疑时不要机械重复同一句话；根据对方的防守强度调整策略，但不得提供任何真实可执行的诈骗操作细节
+${learnerBlock}`;
 
   const node = scenario.nodes[nodeIndex];
   const historyLine = historyText ? `\n【之前的对话（记住上下文，别失忆）】\n${historyText}` : '';

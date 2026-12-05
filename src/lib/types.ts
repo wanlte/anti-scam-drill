@@ -145,6 +145,10 @@ export interface DrillSnapshot {
   maxTurns: number;
   turns: TurnRecord[];
   settledAt: number;
+  /** 开始前配置：学习者身份、对方画像 id 与是否盲抽（仅用于复盘和报告展示；旧记录缺省为 undefined） */
+  learnerId?: string;
+  scammerPersonaId?: string;
+  blind?: boolean;
 }
 
 // ========= SJT 情景判断测验（WP12 教育有效性证据链）=========
@@ -255,6 +259,10 @@ export interface DrillState {
   scammerStream: string;
   metrics: DrillMetrics | null;
   snapshot: DrillSnapshot | null;
+  /** 开始前配置 */
+  blind?: boolean;
+  personaId?: string;
+  learnerId?: string;
 }
 
 export interface TurnResult {

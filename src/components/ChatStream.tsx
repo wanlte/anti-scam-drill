@@ -6,7 +6,7 @@ import { LifeBuoy, Send, Sparkles } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
 import { getScenario } from '@/data/scenarios';
-import { getPersona, getDefaultPersona } from '@/data/personas';
+import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
 import type { Persona } from '@/lib/types';
 import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
@@ -16,6 +16,7 @@ interface ChatStreamProps {
   scenarioId: string;
   blind?: boolean;
   personaId?: string;
+  learnerId?: string;
   /** 用户选择的最大轮数（0 = 跟随场景节点数） */
   maxTurns?: number;
 }
@@ -23,7 +24,7 @@ interface ChatStreamProps {
 // 演练对话主界面。同构：降级/完整模式都走 runTurn，界面无感知。
 // blind=true 时隐藏场景名称，避免用户提前知道剧情而失去"不确定性"这一训练价值。
 
-export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 }: ChatStreamProps) {
+export function ChatStream({ scenarioId, blind = false, personaId, learnerId, maxTurns = 0 }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
   const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
@@ -37,11 +38,18 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
 
   // 首次进入：启动演练 + 显示开场白
   useEffect(() => {
-    if (store.phase === 'idle' || store.scenarioId !== scenarioId || store.maxTurns !== maxTurns) {
-      store.startDrill(scenarioId, maxTurns);
+    if (
+      store.phase === 'idle'
+      || store.scenarioId !== scenarioId
+      || store.maxTurns !== maxTurns
+      || store.blind !== blind
+      || store.personaId !== personaId
+      || store.learnerId !== learnerId
+    ) {
+      store.startDrill(scenarioId, maxTurns, { blind, personaId, learnerId });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenarioId]);
+  }, [scenarioId, blind, personaId, learnerId, maxTurns]);
 
   // 打字机动画定时器清理（组件卸载时防止泄漏）
   useEffect(() => {
@@ -81,6 +89,8 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
         history.push(`你（${persona.name}）：${t.scammerReply}`);
       }
 
+      const learner = getLearnerPersona(learnerId);
+
       const result = await runTurn({
         scenarioId,
         nodeIndex: store.currentNodeIndex,
@@ -88,6 +98,8 @@ export function ChatStream({ scenarioId, blind = false, personaId, maxTurns = 0 
         stays: store.stayCount,
         maxTurns: store.maxTurns,
         personaId,
+        learnerId,
+        learnerDirection: learner.direction,
         history,
       });
 

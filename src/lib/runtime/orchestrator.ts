@@ -16,6 +16,8 @@ interface OrchestratorOpts {
   maxTurns?: number;
   /** 画像 id（WP14 人物画像，缺省用场景默认画像） */
   personaId?: string;
+  learnerId?: string;
+  learnerDirection?: string;
   /** 对话历史（供 LLM 记住上下文，WP14 人味核心） */
   history?: string[];
   onChunk?: (chunk: string) => void; // SSE 期间实时打字机回调
@@ -41,6 +43,7 @@ export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
   return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays, maxTurns);
 }
 
+
 async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
   // 客户端通过 fetch 调自己的 Next.js SSE 路由
   // 如果用户在 settings 面板填了 API 凭据，通过 header 传进去覆盖服务端 env
@@ -64,6 +67,8 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
       stays: opts.stays ?? 0,
       maxTurns: opts.maxTurns ?? 0,
       personaId: opts.personaId,
+      learnerId: opts.learnerId,
+      learnerDirection: opts.learnerDirection,
       history: opts.history,
     }),
     signal: opts.signal,
