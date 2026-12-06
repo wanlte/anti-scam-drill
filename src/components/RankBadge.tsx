@@ -1,21 +1,29 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { loadRank } from '@/lib/personaStorage';
+import { loadRank, type RankState } from '@/lib/personaStorage';
 import { computeRank } from '@/lib/score/rank';
 
 // 反诈段位徽章（可玩性评分展示）。
 // 累计演练与反转挑战的经验，青铜 → 王者。
 // 两种形态：默认（完整卡片，首页/报告页用） + compact（导航栏用，一行显示）。
+//
+// Hydration 约束：RankState 默认 xp=0 作为 SSR 初始值，
+// 首次客户端渲染也用相同初始值，useEffect 挂载后才从 localStorage 读真实值。
+// 渲染路径不再出现 loadRank() 调用。
+
+const SSR_FALLBACK: RankState = { xp: 0, drills: 0, reverseWins: 0 };
 
 export function RankBadge({ compact = false }: { compact?: boolean }) {
-  const [rank, setRank] = useState(() => computeRank());
+  const [rankState, setRankState] = useState<RankState>(SSR_FALLBACK);
 
   useEffect(() => {
-    setRank(computeRank(loadRank()));
+    setRankState(loadRank());
   }, []);
 
+  const rank = computeRank(rankState);
   const pct = Math.round(rank.progress * 100);
+  const remaining = rank.next === Infinity ? 0 : rank.next - Math.floor(rankState.xp);
 
   if (compact) {
     return (
@@ -36,7 +44,7 @@ export function RankBadge({ compact = false }: { compact?: boolean }) {
         <div>
           <div className="text-sm font-semibold text-foreground">反诈段位 · {rank.name}</div>
           <div className="text-xs text-muted-foreground">
-            {rank.next === Infinity ? '已达最高段位' : `距离下一段位还差 ${rank.next - Math.floor(loadRank().xp)} 经验`}
+            {rank.next === Infinity ? '已达最高段位' : `距离下一段位还差 ${remaining} 经验`}
           </div>
         </div>
       </div>
