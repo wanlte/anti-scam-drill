@@ -15,6 +15,7 @@ import type { Persona } from '@/lib/types';
 import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
+import { PsychologyDashboard } from './PsychologyDashboard';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -55,6 +56,23 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scenarioId, blind, personaId, learnerId, maxTurns]);
+
+  // 进入演练时从 localStorage 恢复心理引擎开关
+  const hydratePsychology = usePsychologyStore(s => s.hydrate);
+  useEffect(() => {
+    hydratePsychology();
+  }, [hydratePsychology]);
+
+  // 切换场景即视为新一局：重置心理状态，保证从 contact 阶段重新开始
+  const resetPsychology = usePsychologyStore(s => s.resetPsychology);
+  const initPsychology = usePsychologyStore(s => s.initPsychology);
+  const psychEnabled = usePsychologyStore(s => s.enabled);
+  useEffect(() => {
+    resetPsychology();
+    if (psychEnabled) initPsychology();
+    // 仅在切换场景时重置，避免每轮对话清空状态
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scenarioId]);
 
   // 打字机动画定时器清理（组件卸载时防止泄漏）
   useEffect(() => {
@@ -183,6 +201,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           totalNodes={store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length}
         />
       </div>
+
+      {/* 心理状态仪表盘（仅在心理引擎开启且已初始化时显示） */}
+      {psychEnabled && psychStore.psychologyState && (
+        <div className="mb-4">
+          <PsychologyDashboard state={psychStore.psychologyState} />
+        </div>
+      )}
 
       {/* 对话区 */}
       <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">

@@ -65,4 +65,39 @@ describe('psychologyStore', () => {
     expect(state.psychologyState).toBeNull();
     expect(state.contextMemory).toBeNull();
   });
+
+  it('setEnabled(true) 在无状态时顺手初始化，保证 ChatStream 不会拿到 null', () => {
+    expect(usePsychologyStore.getState().psychologyState).toBeNull();
+    usePsychologyStore.getState().setEnabled(true);
+    const state = usePsychologyStore.getState();
+    expect(state.enabled).toBe(true);
+    expect(state.psychologyState).not.toBeNull();
+    expect(state.psychologyState!.currentStage).toBe('contact');
+    expect(state.contextMemory).not.toBeNull();
+  });
+
+  it('setEnabled(true) 不覆盖已存在的状态（保护当前对话进度）', () => {
+    usePsychologyStore.getState().initPsychology();
+    usePsychologyStore.getState().setPsychologyState({
+      ...usePsychologyStore.getState().psychologyState!,
+      turnCount: 7,
+    });
+    usePsychologyStore.getState().setEnabled(true);
+    expect(usePsychologyStore.getState().psychologyState!.turnCount).toBe(7);
+  });
+
+  it('关闭时 setEnabled(false) 不清空状态，便于重新打开后继续', () => {
+    usePsychologyStore.getState().setEnabled(true);
+    usePsychologyStore.getState().setEnabled(false);
+    const state = usePsychologyStore.getState();
+    expect(state.enabled).toBe(false);
+    expect(state.psychologyState).not.toBeNull();
+  });
+
+  it('hydrate 在未持久化开启时不改变状态', () => {
+    usePsychologyStore.getState().hydrate();
+    const state = usePsychologyStore.getState();
+    expect(state.enabled).toBe(false);
+    expect(state.psychologyState).toBeNull();
+  });
 });

@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Key, Link2, Cpu, Save, Check, AlertCircle, RotateCcw, Sparkles, Wifi, WifiOff } from 'lucide-react';
+import { Key, Link2, Cpu, Save, Check, AlertCircle, RotateCcw, Sparkles, Wifi, WifiOff, Brain } from 'lucide-react';
 import { loadConfig, saveConfig, PRESETS, type LLMConfig } from '@/lib/settingsStorage';
 import { isLLMEnabled } from '@/lib/llm/client';
+import { usePsychologyStore, setPsychologyEnabledPersisted } from '@/store/psychologyStore';
 
 // API Key 设置面板（独立设置页）。
 // 用户可以在这里填入自己的 LLM API Key / Base URL / Model，保存后会写入 localStorage。
@@ -15,10 +16,13 @@ export function SettingsClient() {
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [serverHasKey, setServerHasKey] = useState(false);
+  const psychEnabled = usePsychologyStore(s => s.enabled);
+  const hydratePsychology = usePsychologyStore(s => s.hydrate);
 
   useEffect(() => {
     setServerHasKey(isLLMEnabled());
-  }, []);
+    hydratePsychology();
+  }, [hydratePsychology]);
 
   const dirty =
     cfg.apiKey !== '' || cfg.baseUrl !== '' || cfg.model !== '';
@@ -199,6 +203,37 @@ export function SettingsClient() {
           <div>{testResult.msg}</div>
         </div>
       )}
+
+      {/* 心理引擎开关 */}
+      <div className="mt-8">
+        <div className="mb-2 text-xs font-medium text-muted-foreground">对话引擎</div>
+        <div className={`flex items-start gap-3 rounded-control border p-4 transition ${
+          psychEnabled ? 'border-primary/40 bg-primary/5' : 'border-border bg-card'
+        }`}>
+          <Brain className={`h-5 w-5 mt-0.5 shrink-0 ${psychEnabled ? 'text-primary' : 'text-neutral-400'}`} />
+          <div className="flex-1 text-sm">
+            <div className="font-medium">多维心理状态引擎</div>
+            <div className="mt-1 text-xs text-muted-foreground leading-relaxed">
+              开启后，对方会根据你的信任、恐惧、犹豫、警觉和已投入程度实时调整说法，
+              并模拟真人打字节奏。关闭时使用原有的线性剧本模式。
+            </div>
+          </div>
+          <button
+            onClick={() => setPsychologyEnabledPersisted(!psychEnabled)}
+            role="switch"
+            aria-checked={psychEnabled}
+            className={`relative mt-1 h-6 w-11 shrink-0 rounded-full transition ${
+              psychEnabled ? 'bg-primary' : 'bg-neutral-300'
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${
+                psychEnabled ? 'left-[22px]' : 'left-0.5'
+              }`}
+            />
+          </button>
+        </div>
+      </div>
 
       {/* 安全提示 */}
       <div className="mt-8 rounded-control border border-border bg-muted/50 p-4 text-xs text-muted-foreground leading-relaxed">
