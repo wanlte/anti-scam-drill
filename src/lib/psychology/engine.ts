@@ -7,12 +7,13 @@ import type {
   ContextMemory,
   PsychologyHistoryEntry,
 } from './types';
-import { createDefaultEmotionVector } from './types';
+import type { CaseStageId } from '@/data/cases/types';
+import { createDefaultEmotionVector, clamp } from './types';
 import { extractEmotionDelta } from './extractor';
 import { updateEmotionVector } from './updater';
 import { computeNextStage } from './stage';
 import { selectStrategy } from './strategy';
-import { pickDialogue } from './dialogue';
+import { pickScenarioDialogue } from './scenarioDialogue';
 import { createEmptyMemory, updateContextMemory } from './contextMemory';
 import { computeSusceptibility, computeDefenseStrength, computeRiskLevel } from './utils';
 import { computeRhythm } from './rhythm';
@@ -31,15 +32,41 @@ export function createInitialPsychologyState(): PsychologyState {
   };
 }
 
+/** 统计历史末尾连续处于某阶段的轮数 */
+function trailingStageTurns(
+  history: PsychologyHistoryEntry[],
+  stage: CaseStageId,
+): number {
+  let n = 0;
+  for (let i = history.length - 1; i >= 0; i--) {
+    if (history[i].stage === stage) n++;
+    else break;
+  }
+  return n;
+}
+
+/** 从用户话语里解析金额（元/块/万） */
+function parseCommittedAmount(text: string): number {
+  let total = 0;
+  const re = /(\d+(?:\.\d+)?)\s*(元|块|万)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    const n = parseFloat(m[1]);
+    total += m[2] === '万' ? n * 10000 : n;
+  }
+  return total;
+}
+
 /**
  * 执行一轮对话，返回完整的心理引擎结果
  * 流程：提取情感 → 更新向量 → 阶段转换 → 选择策略 → 更新记忆 → 选择台词
- *       → 信号检测 → 计算派生指标 → 计算节奏 → 返回结果
+ *       → 信号检测 → 计算派生指标 → 计算节奏 → 终止判定 → 返回结果
  */
 export async function runTurnWithPsychology(
   state: PsychologyState,
   userText: string,
-  memory?: ContextMemory
+  memory?: ContextMemory,
+  options?: { scenarioId?: string; maxTurns?: number },
 ): Promise<PsychologyTurnResult> {
   // 1. 提取情感变化量
   const delta = extractEmotionDelta(userText);
@@ -47,8 +74,14 @@ export async function runTurnWithPsychology(
   // 2. 更新情感向量
   const newEmotionVector = updateEmotionVector(state.emotionVector, delta);
 
-  // 3. 阶段转换
-  const newStage = computeNextStage(state.currentStage, newEmotionVector);
+  // 对方处于施压/索取阶段时，持续施压本身就会推高恐惧
+  if (state.currentStage === 'pressure' || state.currentStage === 'request') {
+    newEmotionVector.fear = clamp(newEmotionVector.fear + 0.05, 0, 1);
+  }
+
+  // 3. 阶段转换（带轮次兜底）
+  const stageTurns = trailingStageTurns(state.history, state.currentStage);
+  const newStage = computeNextStage(state.currentStage, newEmotionVector, stageTurns);
   const stageTransitioned = newStage !== state.currentStage;
 
   // 4. 选择策略
@@ -58,22 +91,30 @@ export async function runTurnWithPsychology(
   const currentMemory = memory ?? createEmptyMemory();
   const newMemory = updateContextMemory(currentMemory, userText);
 
-  // 6. 选择台词
-  const scammerReply = pickDialogue(strategy, newMemory);
+  // 6. 更新 turnCount
+  const newTurnCount = state.turnCount + 1;
 
-  // 7. 信号检测（对骗子回复做同步检测）
+  // 7. 选择台词（场景基础台词 + 用户处境呼应）
+  const scammerReply = pickScenarioDialogue({
+    scenarioId: options?.scenarioId,
+    stage: newStage,
+    memory: newMemory,
+    turnCount: newTurnCount,
+    fallbackTemplates: strategy.templates,
+  });
+
+  // 8. 信号检测（对骗子回复做同步检测）
   const detections = detectSignalsSync(scammerReply, 'scammer');
 
-  // 8. 计算派生指标
+  // 9. 计算派生指标
   const susceptibility = computeSusceptibility(newEmotionVector);
   const defenseStrength = computeDefenseStrength(newEmotionVector);
   const riskLevel = computeRiskLevel(newEmotionVector);
 
-  // 9. 计算对话节奏
+  // 10. 计算对话节奏
   const rhythm = computeRhythm(scammerReply);
 
-  // 10. 更新 turnCount 和历史
-  const newTurnCount = state.turnCount + 1;
+  // 11. 更新历史和状态
   const historyEntry: PsychologyHistoryEntry = {
     turn: newTurnCount,
     stage: newStage,
@@ -87,9 +128,18 @@ export async function runTurnWithPsychology(
     emotionVector: newEmotionVector,
     currentStage: newStage,
     turnCount: newTurnCount,
-    committedAmount: state.committedAmount,
+    committedAmount: state.committedAmount + parseCommittedAmount(userText),
     history: [...state.history, historyEntry],
   };
+
+  // 12. 终止判定
+  const isTerminal =
+    (newStage === 'review' &&
+      trailingStageTurns([...state.history, historyEntry], newStage) >= 2) ||
+    (newStage === 'review' && newEmotionVector.sunk_cost >= 0.8) ||
+    (options?.maxTurns !== undefined &&
+      options.maxTurns > 0 &&
+      newTurnCount >= options.maxTurns);
 
   return {
     scammerReply,
@@ -101,5 +151,6 @@ export async function runTurnWithPsychology(
     susceptibility,
     defenseStrength,
     rhythm,
+    isTerminal,
   };
 }

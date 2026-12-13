@@ -68,4 +68,53 @@ describe('runTurnWithPsychology', () => {
     expect(state.turnCount).toBe(4);
     expect(state.history).toHaveLength(4);
   });
+
+  it('committedAmount 累积用户话语中的金额', async () => {
+    const r1 = await runTurnWithPsychology(createInitialPsychologyState(), '已经转了5000元');
+    expect(r1.psychologyState.committedAmount).toBe(5000);
+
+    const r2 = await runTurnWithPsychology(r1.psychologyState, '再转1.5万');
+    expect(r2.psychologyState.committedAmount).toBe(20000);
+  });
+
+  it('一直配合也能推进并终止（不再死锁在 pressure）', async () => {
+    const replies = ['好的', '行', '没问题', '嗯'];
+    let state: PsychologyState = createInitialPsychologyState();
+    let terminal = false;
+
+    for (let i = 0; i < 12; i++) {
+      const result = await runTurnWithPsychology(
+        state,
+        replies[i % replies.length],
+        undefined,
+        { scenarioId: 'advisor-emergency' },
+      );
+      state = result.psychologyState;
+      if (result.isTerminal) {
+        terminal = true;
+        break;
+      }
+    }
+
+    expect(terminal).toBe(true);
+    expect(state.currentStage).toBe('review');
+    expect(state.turnCount).toBeLessThanOrEqual(12);
+  });
+
+  it('maxTurns 触发终止', async () => {
+    let state: PsychologyState = createInitialPsychologyState();
+    let terminal = false;
+
+    for (let i = 0; i < 3; i++) {
+      const result = await runTurnWithPsychology(state, '好的', undefined, { maxTurns: 3 });
+      state = result.psychologyState;
+      if (result.isTerminal) {
+        terminal = true;
+        expect(state.turnCount).toBe(3);
+        break;
+      }
+    }
+
+    expect(terminal).toBe(true);
+  });
 });

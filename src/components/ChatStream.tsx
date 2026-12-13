@@ -127,7 +127,8 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         const psychResult = await runTurnWithPsychology(
           psychStore.psychologyState,
           text,
-          psychStore.contextMemory ?? undefined
+          psychStore.contextMemory ?? undefined,
+          { scenarioId, maxTurns: store.maxTurns },
         );
         // 转换为旧格式
         result = toLegacyTurnResult(psychResult, text);

@@ -33,6 +33,7 @@ function makePsychResult(overrides: Partial<PsychologyTurnResult> = {}): Psychol
       delays: [0],
       simulateRetract: false,
     },
+    isTerminal: false,
     ...overrides,
   };
 }
@@ -79,30 +80,17 @@ describe('toLegacyTurnResult', () => {
     expect(legacy.stage).toBe('pressure');
   });
 
-  it('isTerminal 在 review + 高沉没成本时为 true', () => {
-    const psychResult = makePsychResult({
-      psychologyState: {
-        emotionVector: {
-          trust: 0.1,
-          fear: 0.3,
-          hesitation: 0.2,
-          vigilance: 0.2,
-          sunk_cost: 0.9, // 高沉没成本
-        },
-        currentStage: 'review', // review 阶段
-        turnCount: 5,
-        committedAmount: 5000,
-        history: [],
-      },
-    });
+  it('isTerminal 透传引擎的终止判定（true）', () => {
+    const psychResult = makePsychResult({ isTerminal: true });
 
     const legacy = toLegacyTurnResult(psychResult, '好的');
 
     expect(legacy.isTerminal).toBe(true);
   });
 
-  it('isTerminal 在非 review 阶段时为 false', () => {
+  it('isTerminal 透传引擎的终止判定（false，即使处于 review + 高沉没成本）', () => {
     const psychResult = makePsychResult({
+      isTerminal: false,
       psychologyState: {
         emotionVector: {
           trust: 0.1,
@@ -111,8 +99,8 @@ describe('toLegacyTurnResult', () => {
           vigilance: 0.2,
           sunk_cost: 0.9,
         },
-        currentStage: 'pressure', // 非 review
-        turnCount: 3,
+        currentStage: 'review',
+        turnCount: 5,
         committedAmount: 5000,
         history: [],
       },

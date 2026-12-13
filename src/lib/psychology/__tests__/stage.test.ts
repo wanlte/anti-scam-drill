@@ -57,4 +57,28 @@ describe('computeNextStage', () => {
     expect(computeNextStage('request', ev)).toBe('request');
     expect(computeNextStage('review', ev)).toBe('review');
   });
+
+  // ===== 轮次兜底推进 =====
+
+  it('轮次兜底：contact 停留 2 轮且信任不足 → trust', () => {
+    const ev = makeEV({ trust: 0.2, vigilance: 0.3 });
+    expect(computeNextStage('contact', ev, 2)).toBe('trust');
+  });
+
+  it('轮次兜底：pressure 停留 3 轮且无恐惧 → request', () => {
+    // vigilance < 0.7 避免触发回退规则
+    const ev = makeEV({ fear: 0.2, vigilance: 0.4 });
+    expect(computeNextStage('pressure', ev, 3)).toBe('request');
+  });
+
+  it('轮次兜底：request 停留 2 轮且无沉没成本 → review', () => {
+    const ev = makeEV({ sunk_cost: 0.1 });
+    expect(computeNextStage('request', ev, 2)).toBe('review');
+  });
+
+  it('回退优先于兜底：trust 高警觉 + 低信任，即使停留 5 轮也回退到 contact', () => {
+    const ev = makeEV({ vigilance: 0.9, trust: 0.2 });
+    expect(computeNextStage('trust', ev, 0)).toBe('contact');
+    expect(computeNextStage('trust', ev, 5)).toBe('contact');
+  });
 });

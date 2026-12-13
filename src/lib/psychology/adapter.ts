@@ -24,8 +24,8 @@ export function toLegacyTurnResult(
   // nextNodeIndex: 用 turnCount 近似
   const nextNodeIndex = turnCount;
 
-  // isTerminal: review 阶段 + 高沉没成本
-  const isTerminal = currentStage === 'review' && emotionVector.sunk_cost >= 0.8;
+  // isTerminal: 直接采用引擎的终止判定（含轮次兜底与 maxTurns）
+  const isTerminal = psychResult.isTerminal;
 
   // defense: 调用 assessDefense 评估
   const defenseAssessment = assessDefense(lastUserText);

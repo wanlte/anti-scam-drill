@@ -74,6 +74,7 @@ export interface PsychologyTurnResult {
   susceptibility: number;
   defenseStrength: number;
   rhythm: DialogueRhythm;
+  isTerminal: boolean;
 }
 
 // ========= 工具函数 =========
