@@ -1,0 +1,104 @@
+// 多维心理状态引擎：核心类型与工具函数
+// 同构：纯函数，无 Node/浏览器 API 依赖
+
+import type { CaseStageId } from '@/data/cases/types';
+import type { SignalId } from '@/lib/types';
+
+// ========= 5 维情感向量 =========
+
+export interface EmotionVector {
+  trust: number;       // 0-1，对骗子的信任程度
+  fear: number;        // 0-1，害怕、焦虑程度
+  hesitation: number;  // 0-1，犹豫、不确定程度
+  vigilance: number;   // 0-1，怀疑、警觉程度
+  sunk_cost: number;   // 0-1，已投入感知（金额/时间/情感）
+}
+
+// ========= 情感变化量 =========
+
+export interface EmotionDelta {
+  trust?: number;
+  fear?: number;
+  hesitation?: number;
+  vigilance?: number;
+  sunk_cost?: number;
+}
+
+// ========= 心理状态全量 =========
+
+export interface PsychologyState {
+  emotionVector: EmotionVector;
+  currentStage: CaseStageId;
+  turnCount: number;
+  committedAmount: number;
+  history: PsychologyHistoryEntry[];
+}
+
+export interface PsychologyHistoryEntry {
+  turn: number;
+  stage: CaseStageId;
+  emotionVector: EmotionVector;
+  userText: string;
+  scammerReply: string;
+  strategyId: string;
+}
+
+// ========= 上下文记忆 =========
+
+export interface ContextMemory {
+  lastUserText: string;
+  keyEntities: string[];
+  emotionalKeywords: string[];
+  turnCount: number;
+}
+
+// ========= 对话节奏 =========
+
+export interface DialogueRhythm {
+  splitIntoMultiple: boolean;
+  parts: string[];
+  delays: number[];
+  simulateRetract: boolean;
+  retractedContent?: string;
+}
+
+// ========= 引擎输出 =========
+
+export interface PsychologyTurnResult {
+  scammerReply: string;
+  detections: import('@/lib/types').Detection[];
+  psychologyState: PsychologyState;
+  strategyId: string;
+  stageTransitioned: boolean;
+  riskLevel: 'safe' | 'warning' | 'danger' | 'critical';
+  susceptibility: number;
+  defenseStrength: number;
+  rhythm: DialogueRhythm;
+}
+
+// ========= 工具函数 =========
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function createDefaultEmotionVector(): EmotionVector {
+  return {
+    trust: 0.2,
+    fear: 0.1,
+    hesitation: 0.2,
+    vigilance: 0.5,
+    sunk_cost: 0.0,
+  };
+}
+
+export function isEmotionVector(value: unknown): value is EmotionVector {
+  if (!value || typeof value !== 'object') return false;
+  const obj = value as Record<string, unknown>;
+  const dims: (keyof EmotionVector)[] = ['trust', 'fear', 'hesitation', 'vigilance', 'sunk_cost'];
+  for (const dim of dims) {
+    if (typeof obj[dim] !== 'number') return false;
+    if ((obj[dim] as number) < 0 || (obj[dim] as number) > 1) return false;
+  }
+  return true;
+}
