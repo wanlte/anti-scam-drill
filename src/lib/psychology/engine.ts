@@ -6,12 +6,13 @@ import type {
   PsychologyTurnResult,
   ContextMemory,
   PsychologyHistoryEntry,
+  StageTransition,
 } from './types';
 import type { CaseStageId } from '@/data/cases/types';
 import { createDefaultEmotionVector, clamp } from './types';
 import { extractEmotionDelta } from './extractor';
 import { updateEmotionVector } from './updater';
-import { computeNextStage } from './stage';
+import { computeStageTransition } from './stage';
 import { selectStrategy } from './strategy';
 import { pickScenarioDialogue } from './scenarioDialogue';
 import { createEmptyMemory, updateContextMemory } from './contextMemory';
@@ -81,7 +82,12 @@ export async function runTurnWithPsychology(
 
   // 3. 阶段转换（带轮次兜底）
   const stageTurns = trailingStageTurns(state.history, state.currentStage);
-  const newStage = computeNextStage(state.currentStage, newEmotionVector, stageTurns);
+  const transitionResult = computeStageTransition(
+    state.currentStage,
+    newEmotionVector,
+    stageTurns,
+  );
+  const newStage = transitionResult.stage;
   const stageTransitioned = newStage !== state.currentStage;
 
   // 4. 选择策略
@@ -122,6 +128,9 @@ export async function runTurnWithPsychology(
     userText,
     scammerReply,
     strategyId: strategy.id,
+    transitionReason: stageTransitioned
+      ? (transitionResult.reason ?? 'emotion')
+      : undefined,
   };
 
   const newState: PsychologyState = {
@@ -141,6 +150,17 @@ export async function runTurnWithPsychology(
       options.maxTurns > 0 &&
       newTurnCount >= options.maxTurns);
 
+  // 13. 阶段转换详情（供前端提示与报告时间线使用）
+  const transition: StageTransition | null = stageTransitioned
+    ? {
+        turn: newTurnCount,
+        from: state.currentStage,
+        to: newStage,
+        reason: transitionResult.reason ?? 'emotion',
+        emotionVector: newEmotionVector,
+      }
+    : null;
+
   return {
     scammerReply,
     detections,
@@ -152,5 +172,6 @@ export async function runTurnWithPsychology(
     defenseStrength,
     rhythm,
     isTerminal,
+    transition,
   };
 }

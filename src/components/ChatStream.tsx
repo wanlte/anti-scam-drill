@@ -11,13 +11,14 @@ import { toLegacyTurnResult } from '@/lib/psychology/adapter';
 import { updateContextMemory } from '@/lib/psychology/contextMemory';
 import { getScenario } from '@/data/scenarios';
 import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
-import type { Persona } from '@/lib/types';
+import type { Persona, PsychologySnapshot } from '@/lib/types';
 import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
 import { PsychologyDashboard } from './PsychologyDashboard';
+import { StageTransitionNotice } from './StageTransitionNotice';
 import { MultiBubble, computeRhythmDuration } from './MultiBubble';
-import type { DialogueRhythm } from '@/lib/psychology/types';
+import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -41,8 +42,17 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const [typing, setTyping] = useState(false);
   const [showTypewriter, setShowTypewriter] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  // 最近一轮的对话节奏（仅心理引擎开启时有值），用于驱动"多气泡 + 打字停顿"渲染
-  const [lastRhythm, setLastRhythm] = useState<{ turnIndex: number; rhythm: DialogueRhythm } | null>(null);
+  // 最近一轮的对话节奏（仅心理引擎开启时有值），用于驱动"多气泡 + 打字停顿"渲染。
+  // 带上 scenarioId：切换场景即自动失效，不需要在 effect 里 setState 清空。
+  const [lastRhythm, setLastRhythm] = useState<
+    { scenarioId: string; turnIndex: number; rhythm: DialogueRhythm } | null
+  >(null);
+  // 当前待提示的阶段变化（有值时顶部浮出提示条），同样按场景归属
+  const [stageNotice, setStageNotice] = useState<
+    { scenarioId: string; transition: StageTransition } | null
+  >(null);
+  // 心理轨迹快照：结束演练时冻结进 drillSnapshot，供报告页还原心理时间线
+  const psychSnapshotRef = useRef<PsychologySnapshot | null>(null);
   const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -67,13 +77,14 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
     hydratePsychology();
   }, [hydratePsychology]);
 
-  // 切换场景即视为新一局：重置心理状态，保证从 contact 阶段重新开始
+  // 切换场景即视为新一局：重置心理状态，保证从 contact 阶段重新开始。
+  // lastRhythm / stageNotice 绑定 scenarioId，切换后自然失效，无需在此清空。
   const resetPsychology = usePsychologyStore(s => s.resetPsychology);
   const initPsychology = usePsychologyStore(s => s.initPsychology);
   const psychEnabled = usePsychologyStore(s => s.enabled);
   useEffect(() => {
     resetPsychology();
-    setLastRhythm(null);
+    psychSnapshotRef.current = null;
     if (psychEnabled) initPsychology();
     // 仅在切换场景时重置，避免每轮对话清空状态
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -122,6 +133,8 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       // 心理引擎条件分支：enabled=true 时使用新引擎，否则走旧路径
       let result;
       let rhythm: DialogueRhythm | null = null;
+      let psychResultTransition: StageTransition | null = null;
+      let psychSnapshot: PsychologySnapshot | null = null;
       if (psychStore.enabled && psychStore.psychologyState) {
         // 新引擎路径
         const psychResult = await runTurnWithPsychology(
@@ -133,8 +146,16 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         // 转换为旧格式
         result = toLegacyTurnResult(psychResult, text);
         rhythm = psychResult.rhythm;
+        psychResultTransition = psychResult.transition ?? null;
+        // 从"本轮之后"的新状态取轨迹，而不是闭包里那个渲染期的旧 state
+        const after = psychResult.psychologyState;
+        psychSnapshot = {
+          history: after.history,
+          finalEmotionVector: after.emotionVector,
+          committedAmount: after.committedAmount,
+        };
         // 更新心理引擎状态
-        psychStore.setPsychologyState(psychResult.psychologyState);
+        psychStore.setPsychologyState(after);
         if (psychStore.contextMemory) {
           psychStore.setContextMemory(updateContextMemory(psychStore.contextMemory, text));
         }
@@ -157,7 +178,17 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       setShowTypewriter(true);
 
       // 记录本轮节奏，供渲染层决定是否拆成多个气泡
-      setLastRhythm(rhythm ? { turnIndex: store.turns.length, rhythm } : null);
+      setLastRhythm(
+        rhythm ? { scenarioId, turnIndex: store.turns.length, rhythm } : null,
+      );
+
+      // 阶段变化提示（仅心理引擎路径会带 transition）
+      setStageNotice(
+        psychResultTransition ? { scenarioId, transition: psychResultTransition } : null,
+      );
+
+      // 冻结一份心理轨迹，结束演练时写进快照
+      psychSnapshotRef.current = psychSnapshot;
 
       // 注入 turn
       store.appendTurn({
@@ -182,7 +213,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         setTyping(false);
         setShowTypewriter(false);
         if (result.isTerminal) {
-          store.finishDrill();
+          store.finishDrill(psychSnapshotRef.current ?? undefined);
         }
       }, animationMs);
     } catch {
@@ -224,6 +255,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         </div>
       )}
 
+      {/* 阶段变化提示：对方话术链推进/回退时浮出，4 秒后自动消失 */}
+      {stageNotice && stageNotice.scenarioId === scenarioId && (
+        <div className="mb-3">
+          <StageTransitionNotice transition={stageNotice.transition} />
+        </div>
+      )}
+
       {/* 对话区 */}
       <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">
         {/* 开场白 */}
@@ -235,7 +273,9 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
 
         {store.turns.map(turn => {
           const isLatest = turn.turnIndex === store.turns.length - 1;
-          const rhythm = isLatest && lastRhythm?.turnIndex === turn.turnIndex
+          const rhythm = isLatest
+            && lastRhythm?.scenarioId === scenarioId
+            && lastRhythm.turnIndex === turn.turnIndex
             ? lastRhythm.rhythm
             : null;
           const useRhythm = !!rhythm && isLatest && showTypewriter && typing;
@@ -320,7 +360,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
             求助
           </button>
           <button
-            onClick={() => store.finishDrill()}
+            onClick={() => store.finishDrill(psychSnapshotRef.current ?? undefined)}
             disabled={store.phase !== 'playing'}
             className="hover:text-danger transition disabled:opacity-40"
           >

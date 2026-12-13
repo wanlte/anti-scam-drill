@@ -149,6 +149,24 @@ export interface DrillSnapshot {
   learnerId?: string;
   scammerPersonaId?: string;
   blind?: boolean;
+  /**
+   * 心理引擎轨迹（仅心理引擎开启时存在；旧记录缺省为 undefined）。
+   * 报告页据此还原"每一轮的情绪变化与阶段推进"，无需重跑引擎。
+   */
+  psychology?: PsychologySnapshot;
+}
+
+/**
+ * 演练结束时冻结的心理轨迹，用于报告中还原心理时间线。
+ * 只存原始事实（每轮向量 + 每轮阶段变化原因），所有展示指标由读取方现算，
+ * 避免把公式结果写进本地存储后与代码版本脱钩。
+ */
+export interface PsychologySnapshot {
+  history: import('@/lib/psychology/types').PsychologyHistoryEntry[];
+  /** 最后一轮的 5 维向量 */
+  finalEmotionVector: import('@/lib/psychology/types').EmotionVector;
+  /** 用户自述已转出/已投入的累计金额（元） */
+  committedAmount: number;
 }
 
 // ========= SJT 情景判断测验（WP12 教育有效性证据链）=========

@@ -41,6 +41,8 @@ export interface PsychologyHistoryEntry {
   userText: string;
   scammerReply: string;
   strategyId: string;
+  /** 本轮相对上一轮发生了阶段变化时的原因；未变化为 undefined */
+  transitionReason?: StageTransitionReason;
 }
 
 // ========= 上下文记忆 =========
@@ -62,6 +64,23 @@ export interface DialogueRhythm {
   retractedContent?: string;
 }
 
+// ========= 阶段转换记录 =========
+
+/** 一次阶段变化：从哪来、到哪去、第几轮发生、当时的情绪是什么 */
+export interface StageTransition {
+  turn: number;
+  from: CaseStageId;
+  to: CaseStageId;
+  /** 触发原因，用于报告中"为什么推进/回退"的说明 */
+  reason: StageTransitionReason;
+  emotionVector: EmotionVector;
+}
+
+export type StageTransitionReason =
+  | 'emotion'   // 情绪阈值满足
+  | 'turn'      // 停留轮数兜底
+  | 'rollback'; // 警觉上升导致的回退
+
 // ========= 引擎输出 =========
 
 export interface PsychologyTurnResult {
@@ -75,6 +94,8 @@ export interface PsychologyTurnResult {
   defenseStrength: number;
   rhythm: DialogueRhythm;
   isTerminal: boolean;
+  /** 本轮若发生了阶段变化，记录详情；未变化为 null（旧调用方可不填） */
+  transition?: StageTransition | null;
 }
 
 // ========= 工具函数 =========

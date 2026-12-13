@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { DrillSnapshot, DrillState, TurnRecord } from '@/lib/types';
+import type { DrillSnapshot, DrillState, TurnRecord, PsychologySnapshot } from '@/lib/types';
 import { computeMetrics } from '@/lib/score/metrics';
 import { resetEngine } from '@/lib/engine/turn';
 
@@ -11,7 +11,12 @@ interface DrillStore extends DrillState {
   ) => void;
   appendTurn: (turn: Omit<TurnRecord, 'turnIndex' | 'timestamp'>) => void;
   appendScammerChunk: (chunk: string) => void;
-  finishDrill: (isTerminal?: boolean) => void;
+  /**
+   * 结束演练并冻结快照。
+   * 心理引擎开启时把心理轨迹一并冻结进快照，报告页才能还原心理时间线；
+   * 未开启则不写该字段，旧读取方（含历史记录）行为不变。
+   */
+  finishDrill: (psychology?: PsychologySnapshot) => void;
   freezeSnapshot: () => void;
   reset: () => void;
 }
@@ -28,8 +33,8 @@ const initialState: DrillState = {
   snapshot: null,
 };
 
-function makeSnapshot(state: DrillState): DrillSnapshot {
-  return JSON.parse(JSON.stringify({
+function makeSnapshot(state: DrillState, psychology?: PsychologySnapshot): DrillSnapshot {
+  const snapshot: DrillSnapshot = {
     scenarioId: state.scenarioId,
     finalNodeIndex: state.currentNodeIndex,
     maxTurns: state.maxTurns,
@@ -38,7 +43,13 @@ function makeSnapshot(state: DrillState): DrillSnapshot {
     learnerId: state.learnerId,
     scammerPersonaId: state.personaId,
     blind: state.blind,
-  })) as DrillSnapshot;
+  };
+  // 深拷贝后再挂心理轨迹：turns 里的对象来自 store，直接序列化会与 store 共享引用
+  const cloned = JSON.parse(JSON.stringify(snapshot)) as DrillSnapshot;
+  if (psychology) {
+    cloned.psychology = JSON.parse(JSON.stringify(psychology)) as PsychologySnapshot;
+  }
+  return cloned;
 }
 
 export const useDrillStore = create<DrillStore>((set, get) => ({
@@ -85,10 +96,10 @@ export const useDrillStore = create<DrillStore>((set, get) => ({
     set({ scammerStream: state.scammerStream + chunk });
   },
 
-  finishDrill: () => {
+  finishDrill: (psychology) => {
     const state = get();
     if (state.phase === 'settled') return;
-    const snapshot = makeSnapshot(state);
+    const snapshot = makeSnapshot(state, psychology);
     const metrics = computeMetrics(snapshot);
     set({ phase: 'settled', snapshot, metrics });
   },

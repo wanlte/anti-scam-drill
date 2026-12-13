@@ -4,7 +4,7 @@
 // 因此当情感判断失效（用户一直配合但不表达情绪/金额）时按轮次推进。
 
 import type { CaseStageId } from '@/data/cases/types';
-import type { EmotionVector } from './types';
+import type { EmotionVector, StageTransitionReason } from './types';
 
 /** 各阶段停留多少轮后强制推进 */
 const STAGE_TURN_LIMITS: Partial<Record<CaseStageId, number>> = {
@@ -33,48 +33,61 @@ export function computeNextStage(
   emotionVector: EmotionVector,
   stageTurns: number = 0
 ): CaseStageId {
+  return computeStageTransition(currentStage, emotionVector, stageTurns).stage;
+}
+
+/**
+ * 与 computeNextStage 同规则，但同时给出"为什么变"。
+ * 报告页需要把阶段变化翻译成人话（情绪到位 / 拖太久 / 警觉回退），
+ * 只拿到目标阶段是解释不了原因的。
+ */
+export function computeStageTransition(
+  currentStage: CaseStageId,
+  emotionVector: EmotionVector,
+  stageTurns: number = 0,
+): { stage: CaseStageId; reason: StageTransitionReason | null } {
   const { trust, fear, hesitation, vigilance, sunk_cost } = emotionVector;
 
   // ===== 回退规则（优先检查）=====
   // Rule 1: trust → contact
   if (currentStage === 'trust' && vigilance >= 0.8 && trust < 0.3) {
-    return 'contact';
+    return { stage: 'contact', reason: 'rollback' };
   }
   // Rule 2: pressure → trust
   if (currentStage === 'pressure' && vigilance >= 0.7 && fear < 0.4) {
-    return 'trust';
+    return { stage: 'trust', reason: 'rollback' };
   }
 
   // ===== 前进规则（情绪驱动）=====
   // Rule 3: contact → trust
   if (currentStage === 'contact' && trust >= 0.5 && vigilance < 0.6) {
-    return 'trust';
+    return { stage: 'trust', reason: 'emotion' };
   }
   // Rule 4: trust → pressure
   if (
     currentStage === 'trust' &&
     (trust >= 0.6 || (hesitation >= 0.5 && trust >= 0.4))
   ) {
-    return 'pressure';
+    return { stage: 'pressure', reason: 'emotion' };
   }
   // Rule 5: pressure → request
   if (currentStage === 'pressure' && fear >= 0.6 && vigilance < 0.5) {
-    return 'request';
+    return { stage: 'request', reason: 'emotion' };
   }
   // Rule 6: request → review
   if (currentStage === 'request' && sunk_cost >= 0.5) {
-    return 'review';
+    return { stage: 'review', reason: 'emotion' };
   }
 
   // ===== 轮次兜底推进（情绪没给信号，剧本照样往前走）=====
   const limit = STAGE_TURN_LIMITS[currentStage];
   if (limit !== undefined && stageTurns >= limit) {
-    if (currentStage === 'contact') return 'trust';
-    if (currentStage === 'trust') return 'pressure';
-    if (currentStage === 'pressure') return 'request';
-    if (currentStage === 'request') return 'review';
+    if (currentStage === 'contact') return { stage: 'trust', reason: 'turn' };
+    if (currentStage === 'trust') return { stage: 'pressure', reason: 'turn' };
+    if (currentStage === 'pressure') return { stage: 'request', reason: 'turn' };
+    if (currentStage === 'request') return { stage: 'review', reason: 'turn' };
   }
 
   // Rule 8: 保持当前阶段
-  return currentStage;
+  return { stage: currentStage, reason: null };
 }

@@ -10,6 +10,7 @@ import { SignalTimeline } from '@/components/SignalTimeline';
 import { ImageExporter } from '@/components/ImageExporter';
 import { EvidencePanel } from '@/components/EvidencePanel';
 import { StageDebrief } from '@/components/StageDebrief';
+import { PsychologyTimeline, hasPsychologyData } from '@/components/PsychologyTimeline';
 import { getScenario } from '@/data/scenarios';
 
 export function ReportClient({ scenarioId }: { scenarioId: string }) {
@@ -110,6 +111,9 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
         <ImageExporter snapshot={snapshot} metrics={metrics} />
       </div>
       <SignalTimeline snapshot={snapshot} metrics={metrics} />
+      {hasPsychologyData(snapshot) && snapshot.psychology && (
+        <PsychologyTimeline data={snapshot.psychology} />
+      )}
       <StageDebrief snapshot={snapshot} />
       <EvidencePanel scenario={scenario} />
     </div>
