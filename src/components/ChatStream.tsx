@@ -4,7 +4,11 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { LifeBuoy, Send, Sparkles } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
+import { usePsychologyStore } from '@/store/psychologyStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
+import { runTurnWithPsychology } from '@/lib/psychology/engine';
+import { toLegacyTurnResult } from '@/lib/psychology/adapter';
+import { updateContextMemory } from '@/lib/psychology/contextMemory';
 import { getScenario } from '@/data/scenarios';
 import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
 import type { Persona } from '@/lib/types';
@@ -29,6 +33,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const scenario = getScenario(scenarioId);
   const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
   const store = useDrillStore();
+  const psychStore = usePsychologyStore();
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const [showTypewriter, setShowTypewriter] = useState(false);
@@ -91,17 +96,36 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
 
       const learner = getLearnerPersona(learnerId);
 
-      const result = await runTurn({
-        scenarioId,
-        nodeIndex: store.currentNodeIndex,
-        userText: text,
-        stays: store.stayCount,
-        maxTurns: store.maxTurns,
-        personaId,
-        learnerId,
-        learnerDirection: learner.direction,
-        history,
-      });
+      // 心理引擎条件分支：enabled=true 时使用新引擎，否则走旧路径
+      let result;
+      if (psychStore.enabled && psychStore.psychologyState) {
+        // 新引擎路径
+        const psychResult = await runTurnWithPsychology(
+          psychStore.psychologyState,
+          text,
+          psychStore.contextMemory ?? undefined
+        );
+        // 转换为旧格式
+        result = toLegacyTurnResult(psychResult, text);
+        // 更新心理引擎状态
+        psychStore.setPsychologyState(psychResult.psychologyState);
+        if (psychStore.contextMemory) {
+          psychStore.setContextMemory(updateContextMemory(psychStore.contextMemory, text));
+        }
+      } else {
+        // 旧引擎路径
+        result = await runTurn({
+          scenarioId,
+          nodeIndex: store.currentNodeIndex,
+          userText: text,
+          stays: store.stayCount,
+          maxTurns: store.maxTurns,
+          personaId,
+          learnerId,
+          learnerDirection: learner.direction,
+          history,
+        });
+      }
 
       // 触发打字机动画
       setShowTypewriter(true);
@@ -131,7 +155,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
     } catch {
       setTyping(false);
     }
-  }, [input, typing, store, scenarioId]);
+  }, [input, typing, store, scenarioId, psychStore]);
 
   if (!scenario) {
     return <div className="p-8 text-center text-muted-foreground">场景不存在。</div>;
