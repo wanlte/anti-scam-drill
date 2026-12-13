@@ -16,6 +16,8 @@ import { Typewriter } from './Typewriter';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
 import { PsychologyDashboard } from './PsychologyDashboard';
+import { MultiBubble, computeRhythmDuration } from './MultiBubble';
+import type { DialogueRhythm } from '@/lib/psychology/types';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -39,6 +41,8 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const [typing, setTyping] = useState(false);
   const [showTypewriter, setShowTypewriter] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  // 最近一轮的对话节奏（仅心理引擎开启时有值），用于驱动"多气泡 + 打字停顿"渲染
+  const [lastRhythm, setLastRhythm] = useState<{ turnIndex: number; rhythm: DialogueRhythm } | null>(null);
   const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -69,6 +73,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const psychEnabled = usePsychologyStore(s => s.enabled);
   useEffect(() => {
     resetPsychology();
+    setLastRhythm(null);
     if (psychEnabled) initPsychology();
     // 仅在切换场景时重置，避免每轮对话清空状态
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,6 +121,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
 
       // 心理引擎条件分支：enabled=true 时使用新引擎，否则走旧路径
       let result;
+      let rhythm: DialogueRhythm | null = null;
       if (psychStore.enabled && psychStore.psychologyState) {
         // 新引擎路径
         const psychResult = await runTurnWithPsychology(
@@ -125,6 +131,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         );
         // 转换为旧格式
         result = toLegacyTurnResult(psychResult, text);
+        rhythm = psychResult.rhythm;
         // 更新心理引擎状态
         psychStore.setPsychologyState(psychResult.psychologyState);
         if (psychStore.contextMemory) {
@@ -148,6 +155,9 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       // 触发打字机动画
       setShowTypewriter(true);
 
+      // 记录本轮节奏，供渲染层决定是否拆成多个气泡
+      setLastRhythm(rhythm ? { turnIndex: store.turns.length, rhythm } : null);
+
       // 注入 turn
       store.appendTurn({
         nodeIndex: store.currentNodeIndex,
@@ -161,15 +171,19 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         isTerminal: result.isTerminal,
       });
 
-      // 打字机动画结束后切换状态
+      // 打字机/多气泡动画结束后切换状态
       const fullLen = result.scammerReply.length;
+      // 有节奏信息时，按节奏实际播放时长计时；否则沿用原估算
+      const animationMs = rhythm
+        ? Math.min(20000, computeRhythmDuration(rhythm))
+        : Math.min(3000, fullLen * 40 + 200);
       typewriterTimerRef.current = setTimeout(() => {
         setTyping(false);
         setShowTypewriter(false);
         if (result.isTerminal) {
           store.finishDrill();
         }
-      }, Math.min(3000, fullLen * 40 + 200));
+      }, animationMs);
     } catch {
       setTyping(false);
     }
@@ -218,18 +232,39 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           </Bubble>
         )}
 
-        {store.turns.map(turn => (
-          <div key={turn.turnIndex} className="space-y-3">
-            <Bubble side="user">{turn.userText}</Bubble>
-            <Bubble side="scammer" avatar={persona.avatar}>
-              {turn.turnIndex === store.turns.length - 1 && showTypewriter && typing ? (
-                <Typewriter text={turn.scammerReply} />
+        {store.turns.map(turn => {
+          const isLatest = turn.turnIndex === store.turns.length - 1;
+          const rhythm = isLatest && lastRhythm?.turnIndex === turn.turnIndex
+            ? lastRhythm.rhythm
+            : null;
+          const useRhythm = !!rhythm && isLatest && showTypewriter && typing;
+
+          return (
+            <div key={turn.turnIndex} className="space-y-3">
+              <Bubble side="user">{turn.userText}</Bubble>
+              {useRhythm && rhythm ? (
+                // 心理引擎路径：按节奏拆成多个气泡，每句前先"正在输入"
+                <MultiBubble
+                  text={turn.scammerReply}
+                  rhythm={rhythm}
+                  renderPart={(content, key, isTyping) => (
+                    <Bubble side="scammer" avatar={isTyping ? undefined : persona.avatar}>
+                      {content}
+                    </Bubble>
+                  )}
+                />
               ) : (
-                turn.scammerReply
+                <Bubble side="scammer" avatar={persona.avatar}>
+                  {isLatest && showTypewriter && typing ? (
+                    <Typewriter text={turn.scammerReply} />
+                  ) : (
+                    turn.scammerReply
+                  )}
+                </Bubble>
               )}
-            </Bubble>
-          </div>
-        ))}
+            </div>
+          );
+        })}
 
         {/* 正在输入 */}
         {typing && store.turns.length > 0 && (
