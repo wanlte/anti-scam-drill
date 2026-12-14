@@ -13,8 +13,9 @@ import { createDefaultEmotionVector, clamp } from './types';
 import { extractEmotionDelta } from './extractor';
 import { updateEmotionVector } from './updater';
 import { computeStageTransition } from './stage';
-import { selectStrategy } from './strategy';
-import { pickScenarioDialogue } from './scenarioDialogue';
+import { selectStrategy, SCAM_STRATEGIES } from './strategy';
+import type { SlotTemplate } from './dialogue';
+import { pickScenarioDialogue, classifyUserSituation } from './scenarioDialogue';
 import { createEmptyMemory, updateContextMemory } from './contextMemory';
 import { computeSusceptibility, computeDefenseStrength, computeRiskLevel } from './utils';
 import { computeRhythm } from './rhythm';
@@ -100,13 +101,24 @@ export async function runTurnWithPsychology(
   // 6. 更新 turnCount
   const newTurnCount = state.turnCount + 1;
 
-  // 7. 选择台词（场景基础台词 + 用户处境呼应）
+  // 7. 选择台词（槽位台词 → 用户处境呼应 → 场景基础台词）
+  //    槽位按"选中策略 → 同阶段其他策略"分组，保证接话能力不被随机策略抽签左右
+  const previousSituation = memory ? classifyUserSituation(memory) : undefined;
+  const siblingSlotTemplates = SCAM_STRATEGIES
+    .filter(s => s.id !== strategy.id && s.applicableStages.includes(newStage))
+    .map(s => s.slotTemplates)
+    .filter((g): g is SlotTemplate[] => !!g && g.length > 0);
   const scammerReply = pickScenarioDialogue({
     scenarioId: options?.scenarioId,
     stage: newStage,
     memory: newMemory,
     turnCount: newTurnCount,
     fallbackTemplates: strategy.templates,
+    slotTemplateGroups: [
+      strategy.slotTemplates ?? [],
+      ...siblingSlotTemplates,
+    ],
+    previousSituation,
   });
 
   // 8. 信号检测（对骗子回复做同步检测）

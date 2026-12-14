@@ -4,6 +4,8 @@
 
 import type { CaseStageId } from '@/data/cases/types';
 import type { ContextMemory } from './types';
+import type { SlotTemplate } from './dialogue';
+import { fillFirstSlotTemplate } from './dialogue';
 import { getScenario } from '@/data/scenarios';
 
 // 阶段 → 场景节点索引（每个场景都是 5 节点诱导树）
@@ -47,7 +49,7 @@ export function getScenarioBaseLines(
 
 // ========= 用户处境分类 =========
 
-type EntityCategory = 'no_money' | 'paid' | 'other';
+export type EntityCategory = 'no_money' | 'paid' | 'other';
 
 const NO_MONEY_ENTITIES = [
   '没钱', '手头紧', '没钱了', '余额不足', '借不到',
@@ -88,8 +90,21 @@ const SITUATION_LINES: Record<CaseStageId, Partial<Record<EntityCategory, string
 };
 
 /**
- * 选台词：奇数轮优先呼应用户处境，其余轮次用场景基础台词。
- * 避免每轮都重复同一句呼应台词。
+ * 选台词。原则：场景定"我是谁"，其余定"我怎么接你这句话"。
+ * 优先级：
+ * 1. 场景限定槽位台词：既贴合角色身份，又接住用户这轮说的具体词（最理想）
+ * 2. 处境呼应台词：用户刚说了"没钱/已经转了"，必须接住
+ * 3. 场景基础台词：保证角色身份不崩
+ * 4. 通用槽位台词：跨场景成立的接话
+ * 5. 策略模板兜底
+ * 6. 极端兜底
+ *
+ * 关于"接话不能节流"：
+ * 早期版本用 turnCount % 2 限制呼应台词，想避免重复同一句。
+ * 但用户在第 2 轮才说出"我没钱"，若因偶数轮被跳过，就等于完全没听见——
+ * 这比重复更伤真实感。现在改为：只要用户这轮的处境与上一轮不同，
+ * 或这一轮首次出现该处境，就必须接；只有连续多轮都在说同一件事时，
+ * 才回到场景台词，避免复读。
  */
 export function pickScenarioDialogue(params: {
   scenarioId?: string;
@@ -97,29 +112,73 @@ export function pickScenarioDialogue(params: {
   memory: ContextMemory;
   turnCount: number;
   fallbackTemplates: string[];
+  /**
+   * 槽位模板，按优先级分组。
+   * 第一组是本轮选中策略的槽位；后续组是同阶段其他策略的槽位。
+   *
+   * 为什么要跨策略找：策略是随机选中的（selectStrategy），
+   * 若只认选中的那一个，用户说"我要核实"而恰好抽到"情感建立"策略，
+   * 就会完全接不住——把"能不能听懂话"交给一次随机掷骰子，是设计缺陷。
+   * 反应速度比"这轮必须用某一种骗子手法"更重要。
+   */
+  slotTemplateGroups?: SlotTemplate[][];
+  /** 上一轮的用户处境，用于判断"刚说的事是否已经回应过" */
+  previousSituation?: EntityCategory;
 }): string {
   const { scenarioId, stage, memory, turnCount, fallbackTemplates } = params;
 
-  // 1. 呼应台词（奇数轮才用）
-  const situation = classifyUserSituation(memory);
-  if (situation !== 'other' && turnCount % 2 === 1) {
-    const situationPool = SITUATION_LINES[stage]?.[situation];
-    if (situationPool && situationPool.length > 0) {
-      return situationPool[turnCount % situationPool.length];
-    }
+  // 1. 槽位台词：按分组依次尝试，场景匹配优先
+  for (const group of params.slotTemplateGroups ?? []) {
+    const line = fillFirstSlotTemplate(group, memory, scenarioId);
+    if (line !== null) return line;
   }
 
-  // 2. 场景基础台词
+  const situation = classifyUserSituation(memory);
+  const situationLine = pickSituationLine(
+    stage,
+    situation,
+    turnCount,
+    params.previousSituation,
+  );
+  if (situationLine !== null) return situationLine;
+
+  // 2. 场景基础台词（保证角色身份）
   const baseLines = getScenarioBaseLines(scenarioId, stage, memory);
   if (baseLines.length > 0) {
     return baseLines[turnCount % baseLines.length];
   }
 
-  // 3. 策略模板兜底
+  // 3. 通用槽位台词（场景台词缺失时的接话降级）
+  for (const group of params.slotTemplateGroups ?? []) {
+    const line = fillFirstSlotTemplate(group, memory);
+    if (line !== null) return line;
+  }
+
+  // 4. 策略模板兜底
   if (fallbackTemplates.length > 0) {
     return fallbackTemplates[turnCount % fallbackTemplates.length];
   }
 
-  // 4. 极端兜底
+  // 5. 极端兜底
   return '……';
+}
+
+/**
+ * 挑一句处境呼应台词。
+ * 新处境（与上一轮不同）无条件接；同处境连续出现则每两轮接一次，避免复读。
+ */
+function pickSituationLine(
+  stage: CaseStageId,
+  situation: EntityCategory,
+  turnCount: number,
+  previousSituation?: EntityCategory,
+): string | null {
+  if (situation === 'other') return null;
+  const pool = SITUATION_LINES[stage]?.[situation];
+  if (!pool || pool.length === 0) return null;
+
+  const isNewSituation = previousSituation !== situation;
+  if (!isNewSituation && turnCount % 2 === 0) return null;
+
+  return pool[turnCount % pool.length];
 }

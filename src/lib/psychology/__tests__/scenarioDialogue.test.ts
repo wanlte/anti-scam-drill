@@ -92,7 +92,21 @@ describe('pickScenarioDialogue', () => {
     expect(reply).toContain('投');
   });
 
-  it('偶数轮用基础台词，不重复呼应句', () => {
+  it('用户首次说没钱时，无论第几轮都要接住', () => {
+    // 第 2 轮才说出"没钱"——旧逻辑按奇偶节流会跳过，等于没听见
+    const reply = pickScenarioDialogue({
+      scenarioId: 'advisor-emergency',
+      stage: 'pressure',
+      memory: makeMemory({ keyEntities: ['没钱'] }),
+      turnCount: 2,
+      fallbackTemplates: ['我是公安局的'],
+      previousSituation: 'other',
+    });
+
+    expect(reply).toMatch(/手头紧|没钱|紧/);
+  });
+
+  it('同一处境连续多轮时才回到基础台词，避免复读', () => {
     const scenario = getScenario('advisor-emergency')!;
     const reply = pickScenarioDialogue({
       scenarioId: 'advisor-emergency',
@@ -100,9 +114,23 @@ describe('pickScenarioDialogue', () => {
       memory: makeMemory({ keyEntities: ['没钱'] }),
       turnCount: 2,
       fallbackTemplates: ['我是公安局的'],
+      // 上一轮已经在说没钱了
+      previousSituation: 'no_money',
     });
 
     expect(scenario.nodes[2].fallbackVariants).toContain(reply);
+  });
+
+  it('处境变化时立即切换回应（已转账 → 没钱）', () => {
+    const reply = pickScenarioDialogue({
+      scenarioId: 'platform-refund',
+      stage: 'request',
+      memory: makeMemory({ keyEntities: ['没钱'] }),
+      turnCount: 4,
+      fallbackTemplates: ['兜底'],
+      previousSituation: 'paid',
+    });
+    expect(reply).toMatch(/不用|先凑|多少|一部分/);
   });
 
   it('未知 scenarioId → 降级到 fallbackTemplates', () => {
