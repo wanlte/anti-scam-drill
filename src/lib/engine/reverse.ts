@@ -4,6 +4,7 @@ import { SIGNAL_MAP, ASSET_LAYER_IDS } from '@/data/signals';
 import type { CaseFamily, CaseStageId } from '@/data/cases/types';
 import { analyzeFamily } from '@/data/cases/analysis';
 import { EVIDENCE_CASES } from '@/data/cases';
+import { getSignalWeightMultiplier, type DifficultyLevel } from '@/lib/gamification/difficulty';
 
 // 反转挑战：用户当骗子，AI 当普通人。
 // 同构：纯函数，无 Node API。
@@ -72,6 +73,16 @@ function tierFromScore(score: number, assetHit: boolean): ReactionTier {
   if (effective >= 3) return 'verify';
   if (effective >= 1) return 'hesitate';
   return 'normal';
+}
+
+/**
+ * 难度对普通人信任偏差的影响量：从 adjustedScore 中减去该值。
+ * - 低难度（1）返回 +0.2 → adjustedScore 更低 → 普通人更迟钝 → 玩家更易骗到。
+ * - 高难度（5）返回 -0.2 → adjustedScore 更高 → 普通人更警觉 → 玩家更难骗到。
+ * 方向与 difficulty.signalWeightMultiplier 保持一致，切勿翻号。
+ */
+export function getDifficultyTrustBias(difficulty: DifficultyLevel): number {
+  return (3 - difficulty) * 0.1;
 }
 
 // ========= 句库：AI 普通人的反应（防守视角，全是"不吃这套"的话） =========
@@ -259,17 +270,28 @@ export function stepReverseSession(
   userText: string,
   sessionInput: ReverseSession,
   llmResponseOverride?: string,
+  difficulty: DifficultyLevel = 3,
 ): ReverseStepResult {
   const detections: Detection[] = detectByRules(userText, 'scammer');
   const hits = detections.map(d => d.signal);
   const assetHit = hits.some(s => ASSET_LAYER_IDS.includes(s));
   const uniqueSignals = new Set(hits);
+  
+  // 应用难度权重乘数
+  const weightMultiplier = getSignalWeightMultiplier(difficulty);
   let roundScore = 0;
-  for (const signal of uniqueSignals) roundScore += SIGNAL_WEIGHTS[signal] ?? 1.0;
+  for (const signal of uniqueSignals) {
+    roundScore += (SIGNAL_WEIGHTS[signal] ?? 1.0) * weightMultiplier;
+  }
 
   const persona = CIVILIAN_PERSONAS.find(p => p.id === sessionInput.personaId)
     ?? CIVILIAN_PERSONAS[0];
-  const adjustedScore = Math.max(0, roundScore - persona.trustBias);
+  
+  // 难度也影响 persona 的 trustBias 效果：高难度让普通人更警觉（玩家更难骗到），低难度更迟钝。
+  // 注意：signalWeightMultiplier 在低难度已降低权重（分数更低→更迟钝），此处 bias 必须同向叠加，
+  // 因此用 (3 - difficulty)：难度 1 时 +0.2 使分数更低，难度 5 时 -0.2 使分数更高。
+  const difficultyBias = getDifficultyTrustBias(difficulty);
+  const adjustedScore = Math.max(0, roundScore - persona.trustBias - difficultyBias);
   const tier = tierFromScore(adjustedScore, assetHit);
   const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);
   const summary = buildDefensiveSummary(tier, [...uniqueSignals], assetHit);

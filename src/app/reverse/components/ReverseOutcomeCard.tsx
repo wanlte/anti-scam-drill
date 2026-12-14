@@ -2,6 +2,8 @@
 
 import { ExternalLink, RotateCcw } from 'lucide-react';
 import type { ReverseSession } from '@/lib/engine/reverse';
+import type { Achievement } from '@/lib/gamification/achievement';
+import type { ReverseStatistics } from '@/lib/gamification/statistics';
 
 interface BriefLike {
   analysis: {
@@ -15,12 +17,14 @@ interface Props {
   session: ReverseSession;
   brief: BriefLike | null;
   onRestart: () => void;
+  newAchievements?: Achievement[];
+  statistics?: ReverseStatistics;
 }
 
 // 结论页：不再用彩色徽章宣告胜负。
 // 胜负在这里是"盖章"——一枚朱砂印章 + 一句宋体大字，其余说明退到下面当附注。
 // 原因是：这一屏真正要传递的不是"你赢了"，而是"现实中的退出点在哪"。
-export function ReverseOutcomeCard({ session, brief, onRestart }: Props) {
+export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements, statistics }: Props) {
   const won = session.outcome === 'won';
   const exitPoint = brief?.analysis.chain.find(s => s.id === 'request')?.exit;
 
@@ -70,7 +74,58 @@ export function ReverseOutcomeCard({ session, brief, onRestart }: Props) {
               <ExternalLink className="mt-1 h-3 w-3 shrink-0" />
             </a>
           )}
+        </div>
+      )}
 
+      {/* 新解锁成就 + 本局统计，沿用结论页的案卷排版基调 */}
+      {((newAchievements?.length ?? 0) > 0 || statistics) && (
+        <div className="space-y-4 border-t border-border p-6 md:p-7">
+          {(newAchievements?.length ?? 0) > 0 && (
+            <div>
+              <div className="type-eyebrow">新解锁成就</div>
+              <div className="mt-2.5 space-y-1.5">
+                {(newAchievements ?? []).map(a => (
+                  <div
+                    key={a.id}
+                    className="flex items-center gap-2 rounded-tag border border-border bg-background px-3 py-1.5 text-[12.5px]"
+                  >
+                    <span className="text-[15px] leading-none">{a.icon}</span>
+                    <span className="font-medium text-foreground">{a.name}</span>
+                    <span className="text-muted-foreground">{a.description}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {statistics && (
+            <div>
+              <div className="type-eyebrow">累计战绩</div>
+              <div className="mt-2.5 grid grid-cols-3 gap-2">
+                <div className="rounded-control border border-border p-3 text-center">
+                  <div className="font-serif text-lg text-foreground">{statistics.totalGames}</div>
+                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">总局数</div>
+                </div>
+                <div className="rounded-control border border-border p-3 text-center">
+                  <div className="font-serif text-lg text-accent">
+                    {statistics.totalGames > 0
+                      ? Math.round((statistics.wins / statistics.totalGames) * 100)
+                      : 0}
+                    %
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">胜率</div>
+                </div>
+                <div className="rounded-control border border-border p-3 text-center">
+                  <div className="font-serif text-lg text-foreground">
+                    {statistics.totalGames > 0
+                      ? (statistics.totalTurns / statistics.totalGames).toFixed(1)
+                      : '0'}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">平均轮次</div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
