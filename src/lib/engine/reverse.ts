@@ -4,6 +4,7 @@ import { SIGNAL_MAP, ASSET_LAYER_IDS } from '@/data/signals';
 import type { CaseFamily, CaseStageId } from '@/data/cases/types';
 import { analyzeFamily } from '@/data/cases/analysis';
 import { EVIDENCE_CASES } from '@/data/cases';
+import { getSignalWeightMultiplier, type DifficultyLevel } from '@/lib/gamification/difficulty';
 
 // 反转挑战：用户当骗子，AI 当普通人。
 // 同构：纯函数，无 Node API。
@@ -259,17 +260,26 @@ export function stepReverseSession(
   userText: string,
   sessionInput: ReverseSession,
   llmResponseOverride?: string,
+  difficulty: DifficultyLevel = 3,
 ): ReverseStepResult {
   const detections: Detection[] = detectByRules(userText, 'scammer');
   const hits = detections.map(d => d.signal);
   const assetHit = hits.some(s => ASSET_LAYER_IDS.includes(s));
   const uniqueSignals = new Set(hits);
+  
+  // 应用难度权重乘数
+  const weightMultiplier = getSignalWeightMultiplier(difficulty);
   let roundScore = 0;
-  for (const signal of uniqueSignals) roundScore += SIGNAL_WEIGHTS[signal] ?? 1.0;
+  for (const signal of uniqueSignals) {
+    roundScore += (SIGNAL_WEIGHTS[signal] ?? 1.0) * weightMultiplier;
+  }
 
   const persona = CIVILIAN_PERSONAS.find(p => p.id === sessionInput.personaId)
     ?? CIVILIAN_PERSONAS[0];
-  const adjustedScore = Math.max(0, roundScore - persona.trustBias);
+  
+  // 难度也影响 persona 的 trustBias 效果
+  const difficultyBias = (difficulty - 3) * 0.1; // 高难度让 persona 更敏感
+  const adjustedScore = Math.max(0, roundScore - persona.trustBias - difficultyBias);
   const tier = tierFromScore(adjustedScore, assetHit);
   const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);
   const summary = buildDefensiveSummary(tier, [...uniqueSignals], assetHit);
