@@ -19,6 +19,14 @@ import { ChatStatusStrip } from './components/ChatStatusStrip';
 import { TurnBubble, type Turn } from './components/TurnBubble';
 import { ReverseHistoryDrawer } from './components/ReverseHistoryDrawer';
 import { ReverseOutcomeCard } from './components/ReverseOutcomeCard';
+import { RankBadge } from './components/RankBadge';
+import { HintSystem } from './components/HintSystem';
+import type { DifficultyLevel } from '@/lib/gamification/difficulty';
+import { loadDifficultyHistory } from '@/lib/gamification/dynamicDifficulty';
+import { checkAchievements } from '@/lib/gamification/achievementChecker';
+import { saveAchievement, type Achievement } from '@/lib/gamification/achievement';
+import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamification/statisticsUpdater';
+import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -49,6 +57,19 @@ export function ReverseClient() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  // 游戏化系统状态
+  const [difficulty, setDifficulty] = useState<DifficultyLevel>(3);
+  const [allSignals, setAllSignals] = useState<string[]>([]);
+  const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
+  const [statistics, setStatistics] = useState<ReverseStatistics | undefined>(undefined);
+  const [winStreak, setWinStreak] = useState(0);
+
+  // 初始化难度
+  useEffect(() => {
+    const history = loadDifficultyHistory();
+    setDifficulty(history.currentLevel);
+  }, []);
 
   useEffect(() => {
     setHistory(loadReverseHistory());
@@ -83,12 +104,46 @@ export function ReverseClient() {
   });
 
   const submitStatic = useCallback((text: string, llmMode: boolean) => {
-    const step = stepReverseSession(text, session);
+    const step = stepReverseSession(text, session, undefined, difficulty);
     setTurns(t => [...t, toTurn(text, step.turn, step.turn.aiResponse, llmMode)]);
     setSession(step.session);
     setInput('');
+    
+    // 收集信号
+    if (step.turn.triggeredSignals.length > 0) {
+      setAllSignals(prev => [...prev, ...step.turn.triggeredSignals]);
+    }
+    
+    // 检查会话是否结束
+    if (step.session.outcome !== 'continuing') {
+      const won = step.session.outcome === 'won';
+      
+      // 更新连胜
+      const newWinStreak = won ? winStreak + 1 : 0;
+      setWinStreak(newWinStreak);
+      
+      // 检测成就
+      const achievements = checkAchievements(step.session, allSignals, newWinStreak);
+      if (achievements.length > 0) {
+        const achievementObjects = achievements.map(id => {
+          saveAchievement(id);
+          // 从 ACHIEVEMENTS 列表中查找完整信息
+          return { id, name: id, icon: '🏆' } as Achievement;
+        });
+        setNewAchievements(achievementObjects);
+      }
+      
+      // 更新统计
+      const stats = updateStatisticsFromSession(step.session, allSignals);
+      setStatistics(stats);
+      
+      // 记录结果并调整难度
+      const result = recordGameResult(won, allSignals.length, 10);
+      setDifficulty(result.newLevel);
+    }
+    
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, turns.length]);
+  }, [session, turns.length, difficulty, allSignals, winStreak]);
 
   const submit = useCallback(async () => {
     const text = input.trim();
@@ -203,6 +258,10 @@ export function ReverseClient() {
     setMode('static');
     setLlmAvailable(null);
     setStarted(true);
+    // 重置游戏化状态
+    setAllSignals([]);
+    setNewAchievements([]);
+    setStatistics(undefined);
   };
 
   const reset = (opts?: { keepSetup?: boolean } | null) => {
@@ -258,22 +317,45 @@ export function ReverseClient() {
   const subtitle = brief?.analysis.familyLabel
     ?? (scenarioId ? REVERSE_SCENARIOS.find(s => s.id === scenarioId)?.title ?? '自由模式' : '自由模式');
 
+  // 获取当前阶段的提示信号
+  const currentStageSignals = turns.length > 0 
+    ? turns[turns.length - 1].signals.map(s => {
+        // 反向查找 signal id
+        const entry = Object.entries(SIGNAL_MAP).find(([_, v]) => v.label === s);
+        return entry ? entry[0] : '';
+      }).filter(Boolean) as import('@/lib/types').SignalId[]
+    : [];
+
   return (
     <div className="flex h-[calc(100dvh-57px)] flex-col bg-background">
-      <ChatTopBar
-        civilian={civilian}
-        mode={mode}
-        subtitle={subtitle}
-        historyCount={history.length}
-        onOpenHistory={() => setHistoryOpen(true)}
-        onReset={() => reset()}
-      />
+      <div className="relative">
+        <ChatTopBar
+          civilian={civilian}
+          mode={mode}
+          subtitle={subtitle}
+          historyCount={history.length}
+          onOpenHistory={() => setHistoryOpen(true)}
+          onReset={() => reset()}
+        />
+        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+          <RankBadge />
+        </div>
+      </div>
       <ChatStatusStrip
         dangerScore={session.dangerScore}
         threshold={LOST_DANGER_THRESHOLD}
         turns={session.turns}
         maxTurns={MAX_TURNS}
       />
+
+      {/* 提示系统 */}
+      {started && !isOver && (
+        <HintSystem
+          signals={currentStageSignals}
+          difficulty={difficulty}
+          turnCount={turns.length}
+        />
+      )}
 
       {/* 消息流 */}
       <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
@@ -294,7 +376,13 @@ export function ReverseClient() {
           </div>
         )}
         {isOver && brief && (
-          <ReverseOutcomeCard session={session} brief={brief} onRestart={() => reset()} />
+          <ReverseOutcomeCard 
+            session={session} 
+            brief={brief} 
+            onRestart={() => reset()}
+            newAchievements={newAchievements}
+            statistics={statistics}
+          />
         )}
       </div>
 

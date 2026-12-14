@@ -3,6 +3,8 @@
 import { loadStatistics, updateStatistics, type ReverseStatistics } from './statistics';
 import type { ReverseSession } from '@/lib/engine/reverse';
 
+export type { ReverseStatistics };
+
 export function updateStatisticsFromSession(
   session: ReverseSession,
   allSignals: string[],
