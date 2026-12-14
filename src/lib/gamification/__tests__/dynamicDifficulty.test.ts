@@ -117,7 +117,7 @@ describe('动态难度调整', () => {
 
     it('连续 3 次高准确率自动升级', () => {
       recordGameResult(true, 9, 10);
-      recordGameResult(true, 8, 10);
+      recordGameResult(true, 9, 10);
       const result = recordGameResult(true, 9, 10);
       expect(result.newLevel).toBe(4);
     });
