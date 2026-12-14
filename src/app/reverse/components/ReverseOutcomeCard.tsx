@@ -2,6 +2,8 @@
 
 import { ExternalLink, RotateCcw } from 'lucide-react';
 import type { ReverseSession } from '@/lib/engine/reverse';
+import type { Achievement } from '@/lib/gamification/achievement';
+import type { ReverseStatistics } from '@/lib/gamification/statistics';
 
 interface BriefLike {
   analysis: {
@@ -15,9 +17,11 @@ interface Props {
   session: ReverseSession;
   brief: BriefLike | null;
   onRestart: () => void;
+  newAchievements?: Achievement[];
+  statistics?: ReverseStatistics;
 }
 
-export function ReverseOutcomeCard({ session, brief, onRestart }: Props) {
+export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements, statistics }: Props) {
   const won = session.outcome === 'won';
   const exitPoint = brief?.analysis.chain.find(s => s.id === 'request')?.exit;
 
@@ -46,6 +50,41 @@ export function ReverseOutcomeCard({ session, brief, onRestart }: Props) {
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
+        </div>
+      )}
+
+      {/* 新解锁成就 */}
+      {newAchievements && newAchievements.length > 0 && (
+        <div className="mb-3 space-y-1">
+          <div className="text-xs font-medium text-foreground">🎉 新解锁成就</div>
+          {newAchievements.map(a => (
+            <div key={a.id} className="flex items-center gap-2 rounded-control bg-primary/10 px-3 py-1.5 text-xs">
+              <span>{a.icon}</span>
+              <span className="font-medium">{a.name}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* 统计摘要 */}
+      {statistics && (
+        <div className="mb-3 grid grid-cols-3 gap-2 text-center text-xs">
+          <div className="rounded-control bg-card p-2">
+            <div className="text-lg font-bold text-foreground">{statistics.totalGames}</div>
+            <div className="text-muted-foreground">总局数</div>
+          </div>
+          <div className="rounded-control bg-card p-2">
+            <div className="text-lg font-bold text-primary">
+              {statistics.totalGames > 0 ? Math.round((statistics.wins / statistics.totalGames) * 100) : 0}%
+            </div>
+            <div className="text-muted-foreground">胜率</div>
+          </div>
+          <div className="rounded-control bg-card p-2">
+            <div className="text-lg font-bold text-foreground">
+              {statistics.totalGames > 0 ? (statistics.totalTurns / statistics.totalGames).toFixed(1) : '0'}
+            </div>
+            <div className="text-muted-foreground">平均轮次</div>
+          </div>
         </div>
       )}
 
