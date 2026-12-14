@@ -75,6 +75,16 @@ function tierFromScore(score: number, assetHit: boolean): ReactionTier {
   return 'normal';
 }
 
+/**
+ * 难度对普通人信任偏差的影响量：从 adjustedScore 中减去该值。
+ * - 低难度（1）返回 +0.2 → adjustedScore 更低 → 普通人更迟钝 → 玩家更易骗到。
+ * - 高难度（5）返回 -0.2 → adjustedScore 更高 → 普通人更警觉 → 玩家更难骗到。
+ * 方向与 difficulty.signalWeightMultiplier 保持一致，切勿翻号。
+ */
+export function getDifficultyTrustBias(difficulty: DifficultyLevel): number {
+  return (3 - difficulty) * 0.1;
+}
+
 // ========= 句库：AI 普通人的反应（防守视角，全是"不吃这套"的话） =========
 // 这些话用于演示"为什么普通人会识破"——它们是好的防守样本。
 
@@ -280,7 +290,7 @@ export function stepReverseSession(
   // 难度也影响 persona 的 trustBias 效果：高难度让普通人更警觉（玩家更难骗到），低难度更迟钝。
   // 注意：signalWeightMultiplier 在低难度已降低权重（分数更低→更迟钝），此处 bias 必须同向叠加，
   // 因此用 (3 - difficulty)：难度 1 时 +0.2 使分数更低，难度 5 时 -0.2 使分数更高。
-  const difficultyBias = (3 - difficulty) * 0.1;
+  const difficultyBias = getDifficultyTrustBias(difficulty);
   const adjustedScore = Math.max(0, roundScore - persona.trustBias - difficultyBias);
   const tier = tierFromScore(adjustedScore, assetHit);
   const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);
