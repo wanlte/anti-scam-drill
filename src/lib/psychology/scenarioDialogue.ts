@@ -5,7 +5,7 @@
 import type { CaseStageId } from '@/data/cases/types';
 import type { ContextMemory } from './types';
 import type { SlotTemplate } from './dialogue';
-import { fillFirstSlotTemplate } from './dialogue';
+import { fillFirstSlotTemplate, isRepeat } from './dialogue';
 import { getScenario } from '@/data/scenarios';
 
 // 阶段 → 场景节点索引（每个场景都是 5 节点诱导树）
@@ -22,11 +22,14 @@ const DOUBT_KEYWORDS = ['怀疑', '质疑', '不信', '警觉', '警惕'];
 
 /**
  * 从场景节点取基础台词；用户提出质疑时优先用 rejectionVariants
+ *
+ * @param turnCount 当前轮数，用于剔除"开场白"——见下方说明
  */
 export function getScenarioBaseLines(
   scenarioId: string | undefined,
   stage: CaseStageId,
   memory: ContextMemory,
+  turnCount = 0,
 ): string[] {
   if (!scenarioId) return [];
   const scenario = getScenario(scenarioId);
@@ -40,9 +43,17 @@ export function getScenarioBaseLines(
     DOUBT_KEYWORDS.includes(k),
   );
 
-  const lines = isDoubting
+  let lines = isDoubting
     ? node.rejectionVariants ?? node.fallbackVariants
     : node.fallbackVariants;
+
+  // contact 节点的第一条台词与 scenario.opening 是同义的开场白
+  // （差一个"客服"字样的变体也算）。opening 是渲染首条消息时单独用的，
+  // 不进 recentReplies，判重查不到它——聊到第 4 轮突然又把开场白说一遍。
+  // 这里直接剔除：开场白只允许在接通那一刻出现一次。
+  if (turnCount > 1 && scenario.opening && lines) {
+    lines = lines.filter(line => !isRepeat(line, [scenario.opening!]));
+  }
 
   return lines ?? [];
 }
@@ -61,8 +72,8 @@ const PAID_ENTITIES = ['已经转了', '已经付了', '已经投了'];
 /** 把用户话语归类，决定骗子怎么接 */
 export function classifyUserSituation(memory: ContextMemory): EntityCategory {
   const entities = memory.keyEntities ?? [];
+  if (entities.some((e) => PAID_ENTITIES.some(p => e.includes(p) || p.includes(e)))) return 'paid';
   if (entities.some((e) => NO_MONEY_ENTITIES.includes(e))) return 'no_money';
-  if (entities.some((e) => PAID_ENTITIES.includes(e))) return 'paid';
   return 'other';
 }
 
@@ -124,12 +135,19 @@ export function pickScenarioDialogue(params: {
   slotTemplateGroups?: SlotTemplate[][];
   /** 上一轮的用户处境，用于判断"刚说的事是否已经回应过" */
   previousSituation?: EntityCategory;
+  /**
+   * 最近几轮已说过的台词，用于避免复读。
+   * 显式传入而不是从 memory 里取：memory 是可选参数，调用方漏传就静默失效。
+   */
+  saidReplies?: string[];
 }): string {
   const { scenarioId, stage, memory, turnCount, fallbackTemplates } = params;
+  // 最近说过的台词，用于避免复读
+  const said = params.saidReplies ?? memory.recentReplies ?? [];
 
   // 1. 槽位台词：按分组依次尝试，场景匹配优先
   for (const group of params.slotTemplateGroups ?? []) {
-    const line = fillFirstSlotTemplate(group, memory, scenarioId);
+    const line = fillFirstSlotTemplate(group, memory, scenarioId, said);
     if (line !== null) return line;
   }
 
@@ -139,28 +157,39 @@ export function pickScenarioDialogue(params: {
     situation,
     turnCount,
     params.previousSituation,
+    said,
   );
   if (situationLine !== null) return situationLine;
 
   // 2. 场景基础台词（保证角色身份）
-  const baseLines = getScenarioBaseLines(scenarioId, stage, memory);
+  const baseLines = getScenarioBaseLines(scenarioId, stage, memory, turnCount);
   if (baseLines.length > 0) {
-    return baseLines[turnCount % baseLines.length];
+    return pickUnsaid(baseLines, turnCount, said);
   }
 
   // 3. 通用槽位台词（场景台词缺失时的接话降级）
   for (const group of params.slotTemplateGroups ?? []) {
-    const line = fillFirstSlotTemplate(group, memory);
+    const line = fillFirstSlotTemplate(group, memory, undefined, said);
     if (line !== null) return line;
   }
 
   // 4. 策略模板兜底
   if (fallbackTemplates.length > 0) {
-    return fallbackTemplates[turnCount % fallbackTemplates.length];
+    return pickUnsaid(fallbackTemplates, turnCount, said);
   }
 
   // 5. 极端兜底
   return '……';
+}
+
+/**
+ * 从候选池里挑一句没刚说过的。
+ * 全说过了就按 turnCount 轮转，至少保证不是每次都是同一句。
+ */
+function pickUnsaid(pool: string[], turnCount: number, said: string[]): string {
+  const fresh = pool.filter(line => !isRepeat(line, said));
+  const source = fresh.length > 0 ? fresh : pool;
+  return source[turnCount % source.length];
 }
 
 /**
@@ -172,6 +201,7 @@ function pickSituationLine(
   situation: EntityCategory,
   turnCount: number,
   previousSituation?: EntityCategory,
+  said: string[] = [],
 ): string | null {
   if (situation === 'other') return null;
   const pool = SITUATION_LINES[stage]?.[situation];
@@ -180,5 +210,5 @@ function pickSituationLine(
   const isNewSituation = previousSituation !== situation;
   if (!isNewSituation && turnCount % 2 === 0) return null;
 
-  return pool[turnCount % pool.length];
+  return pickUnsaid(pool, turnCount, said);
 }

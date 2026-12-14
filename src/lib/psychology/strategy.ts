@@ -53,6 +53,14 @@ export const SCAM_STRATEGIES: ScamStrategy[] = [
         scenarioIds: [SCENARIO_IDS.platform, SCENARIO_IDS.brushing],
       },
       {
+        // 用户顺着上一句直接追问"工号多少"。
+        // 不给就露馅，给了也得把话题拽回来——真客服会等你核实，
+        // 骗子只会嘴上给号、手上催办。这句就是那个矛盾本身。
+        template: '有的，我{action}是八八七三，您记一下。不过您真去核实也得等明天，这笔今天不处理就关了',
+        slots: { action: ['工号', '编号', '编码'] },
+        scenarioIds: [SCENARIO_IDS.platform, SCENARIO_IDS.brushing],
+      },
+      {
         // 导师场景：不能用"工号"那套，改成用熟稔感压过去
         template: '你还跟我{action}上了，行，你去问，问完记得回来',
         slots: { action: ['核实', '确认', '查一下'] },
@@ -206,9 +214,18 @@ export const SCAM_STRATEGIES: ScamStrategy[] = [
     signals: ['fund_transfer', 'info_harvest'],
     slotTemplates: [
       {
-        // 用户说没钱 → 把索取从"转账"换成"验证码/信息"，门槛更低更容易上钩
+        // 用户说没钱 → 把索取从"转账"换成"验证码/信息"，门槛更低更容易上钩。
+        // 必须限定场景：冒充导师的骗子绝不会问验证码，
+        // 那是冒充客服/银行的典型手法，混用会让角色当场崩掉。
         template: '那您不用转钱，把收到的验证码念给我，我这边替您操作',
         slots: { action: ['没钱', '手头紧', '借不到'] },
+        scenarioIds: [SCENARIO_IDS.platform, SCENARIO_IDS.brushing],
+      },
+      {
+        // 导师场景：用户说没钱 → 改用"先垫一点""有多少垫多少"，仍是熟人借钱逻辑
+        template: '没事，你不用一次给，你{action}的话先垫两百也行，我明天就还你',
+        slots: { action: ['没钱', '手头紧', '借不到'] },
+        scenarioIds: [SCENARIO_IDS.advisor],
       },
       {
         // 用户提身份核验 → 把索取包装成"该身份必需的核验步骤"

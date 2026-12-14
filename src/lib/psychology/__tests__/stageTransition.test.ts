@@ -27,10 +27,17 @@ describe('computeStageTransition 转换原因', () => {
     expect(r.reason).toBe('turn');
   });
 
-  it('警觉回退 → reason=rollback', () => {
-    const r = computeStageTransition('trust', ev({ vigilance: 0.9, trust: 0.1 }), 0);
-    expect(r.stage).toBe('contact');
+  it('施压受挫回退 → reason=rollback', () => {
+    const r = computeStageTransition('pressure', ev({ vigilance: 0.9, fear: 0.1 }), 0);
+    expect(r.stage).toBe('trust');
     expect(r.reason).toBe('rollback');
+  });
+
+  it('最近退过一次就不再退（抑制横跳）', () => {
+    // 同样的情绪条件，但刚退过 → 留在原阶段
+    const r = computeStageTransition('pressure', ev({ vigilance: 0.9, fear: 0.1 }), 0, 1);
+    expect(r.stage).toBe('pressure');
+    expect(r.reason).toBeNull();
   });
 
   it('阶段不变 → reason=null', () => {

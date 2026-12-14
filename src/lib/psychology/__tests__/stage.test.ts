@@ -39,9 +39,9 @@ describe('computeNextStage', () => {
     expect(computeNextStage('request', ev)).toBe('review');
   });
 
-  it('trust → contact（回退）：vigilance=0.9, trust=0.2', () => {
+  it('trust 阶段高警觉也不退回 contact（聊天到第 N 轮不可能重新自我介绍）', () => {
     const ev = makeEV({ vigilance: 0.9, trust: 0.2 });
-    expect(computeNextStage('trust', ev)).toBe('contact');
+    expect(computeNextStage('trust', ev)).toBe('trust');
   });
 
   it('pressure → trust（回退）：vigilance=0.8, fear=0.2', () => {
@@ -76,9 +76,15 @@ describe('computeNextStage', () => {
     expect(computeNextStage('request', ev, 2)).toBe('review');
   });
 
-  it('回退优先于兜底：trust 高警觉 + 低信任，即使停留 5 轮也回退到 contact', () => {
+  it('回退优先于兜底：pressure 高警觉 + 低恐惧，即使停留 5 轮也回退到 trust', () => {
+    const ev = makeEV({ vigilance: 0.9, fear: 0.2 });
+    expect(computeNextStage('pressure', ev, 0)).toBe('trust');
+    expect(computeNextStage('pressure', ev, 5)).toBe('trust');
+  });
+
+  it('警觉极高时轮次兜底不硬推（否则会与回退形成每两轮一次的开场重播）', () => {
+    // 高警觉 + 低信任 = 用户明显不信，剧本不该继续往下演
     const ev = makeEV({ vigilance: 0.9, trust: 0.2 });
-    expect(computeNextStage('trust', ev, 0)).toBe('contact');
-    expect(computeNextStage('trust', ev, 5)).toBe('contact');
+    expect(computeNextStage('contact', ev, 5)).toBe('contact');
   });
 });

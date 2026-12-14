@@ -32,6 +32,15 @@ export interface PsychologyState {
   turnCount: number;
   committedAmount: number;
   history: PsychologyHistoryEntry[];
+  /**
+   * 最近 3 轮骗子实际说出的台词。
+   *
+   * 放在 state 里而不是依赖 ContextMemory：记忆是调用方传进来的可选参数，
+   * 调用方一旦忘了回传（漏传、自己 reconstruct），判重就静默失效，
+   * 表现为同一句台词连说两遍——这种 bug 现场极难定位。
+   * state 是每轮必然回传的，放这里才是可靠位置。
+   */
+  recentReplies: string[];
 }
 
 export interface PsychologyHistoryEntry {
@@ -52,6 +61,12 @@ export interface ContextMemory {
   keyEntities: string[];
   emotionalKeywords: string[];
   turnCount: number;
+  /**
+   * 最近几轮骗子说过的话（含填充后的成品）。
+   * 用来避免连续复读同一句——真人不会把同一句话原样再说一遍，
+   * 但同一套话术换个说法反复施压是完全正常的。
+   */
+  recentReplies?: string[];
 }
 
 // ========= 对话节奏 =========
@@ -96,6 +111,12 @@ export interface PsychologyTurnResult {
   isTerminal: boolean;
   /** 本轮若发生了阶段变化，记录详情；未变化为 null（旧调用方可不填） */
   transition?: StageTransition | null;
+  /**
+   * 本轮之后的上下文记忆（含已说过的台词）。
+   * 调用方应当用它覆盖旧的 memory——否则 recentReplies 不会累积，
+   * 判重失效，会出现同一句台词连说两遍。
+   */
+  contextMemory?: ContextMemory;
 }
 
 // ========= 工具函数 =========

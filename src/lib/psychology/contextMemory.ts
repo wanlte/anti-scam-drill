@@ -9,6 +9,7 @@ export function createEmptyMemory(): ContextMemory {
     keyEntities: [],
     emotionalKeywords: [],
     turnCount: 0,
+    recentReplies: [],
   };
 }
 
@@ -89,5 +90,20 @@ export function updateContextMemory(
     keyEntities: extractEntities(userText),
     emotionalKeywords: extractEmotionalKeywords(userText),
     turnCount: memory.turnCount + 1,
+    recentReplies: memory.recentReplies ?? [],
+  };
+}
+
+/**
+ * 记录本轮骗子实际说出的台词。
+ *
+ * 窗口取 6 句：场景台词池通常只有 3~4 句，窗口若比池子短，
+ * 同一句刚滑出窗口就会立刻被重新选中（实测相隔 4 轮复读同句）。
+ */
+export function rememberReply(memory: ContextMemory, reply: string): ContextMemory {
+  const prev = memory.recentReplies ?? [];
+  return {
+    ...memory,
+    recentReplies: [...prev, reply].slice(-6),
   };
 }

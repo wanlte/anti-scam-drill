@@ -75,11 +75,21 @@ export function fillSlots(
   return result;
 }
 
-/** 逐个尝试槽位模板，返回第一个能填满且场景匹配的；都不行返回 null */
+/**
+ * 逐个尝试槽位模板，返回第一个能填满、场景匹配且"没说腻"的；都不行返回 null。
+ *
+ * 为什么不能"全重复时退回一句重复的"：
+ * 槽位模板换的只是词（"您现在挂电话" → "您现在报警"），句式完全一样。
+ * 一旦本轮接话被同一个模板卡住、又只有这一个候选，退回重复句就等于
+ * 绕过判重——用户会看到连续两轮同一个句式，机器感立刻暴露。
+ * 宁可这里返回 null，让调用方降级到场景台词/处境台词/策略模板，
+ * 也比硬说一句刚说过的话好。
+ */
 export function fillFirstSlotTemplate(
   slotTemplates: SlotTemplate[] | undefined,
   memory: ContextMemory,
   scenarioId?: string,
+  avoidReplies: string[] = [],
 ): string | null {
   if (!slotTemplates || slotTemplates.length === 0) return null;
   for (const st of slotTemplates) {
@@ -88,9 +98,51 @@ export function fillFirstSlotTemplate(
       if (!scenarioId || !st.scenarioIds.includes(scenarioId)) continue;
     }
     const filled = fillSlots(st.template, st.slots, memory);
-    if (filled !== null) return filled;
+    if (filled === null) continue;
+    if (!isRepeat(filled, avoidReplies)) return filled;
   }
   return null;
+}
+
+/**
+ * 判断一句台词是否"本质上刚说过"。
+ *
+ * 只比对全文不够：同一模板换个槽位词（"您现在挂电话" → "您现在报警"）
+ * 全文不同但句式一模一样，连续两轮出现照样像机器人。
+ *
+ * 用最长公共子序列占比来判断：换一个词只影响局部，
+ * 但整体重合度会很高（这两句达到 90%+）；而不同模板的台词即使主题相近，
+ * 重合度通常低于一半。阈值取 0.7，宁可偶尔放过，也不要误杀正常换句。
+ */
+export function isRepeat(line: string, said: string[]): boolean {
+  if (said.includes(line)) return true;
+  const body = (s: string) => s.replace(/[\s，。？！…、；：""''（）]/g, '');
+  const a = body(line);
+  if (a.length < 6) return said.some(p => body(p) === a);
+
+  return said.some(prev => {
+    const b = body(prev);
+    if (b.length < 6) return b === a;
+    return similarity(a, b) >= 0.7;
+  });
+}
+
+/** 最长公共子序列长度 / 较长串长度，衡量两句的"同源程度" */
+function similarity(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  // 只保留两行的滚动数组，避免为长句分配二维表
+  let prev = new Array<number>(n + 1).fill(0);
+  let cur = new Array<number>(n + 1).fill(0);
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      cur[j] = a[i - 1] === b[j - 1]
+        ? prev[j - 1] + 1
+        : Math.max(prev[j], cur[j - 1]);
+    }
+    [prev, cur] = [cur, prev];
+  }
+  return prev[n] / Math.max(m, n);
 }
 
 /**

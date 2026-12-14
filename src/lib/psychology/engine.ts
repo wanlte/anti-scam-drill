@@ -16,7 +16,7 @@ import { computeStageTransition } from './stage';
 import { selectStrategy, SCAM_STRATEGIES } from './strategy';
 import type { SlotTemplate } from './dialogue';
 import { pickScenarioDialogue, classifyUserSituation } from './scenarioDialogue';
-import { createEmptyMemory, updateContextMemory } from './contextMemory';
+import { createEmptyMemory, updateContextMemory, rememberReply } from './contextMemory';
 import { computeSusceptibility, computeDefenseStrength, computeRiskLevel } from './utils';
 import { computeRhythm } from './rhythm';
 import { detectSignalsSync } from '@/lib/detect';
@@ -31,6 +31,7 @@ export function createInitialPsychologyState(): PsychologyState {
     turnCount: 0,
     committedAmount: 0,
     history: [],
+    recentReplies: [],
   };
 }
 
@@ -45,6 +46,20 @@ function trailingStageTurns(
     else break;
   }
   return n;
+}
+
+/**
+ * 最近若干轮内是否刚回退过。
+ *
+ * 早期版本统计"历史末尾连续回退次数"，但中间只要有一轮是前进（reason='turn'），
+ * 计数就被打断归零，于是 T8 回退、T10 前进、T11 又回退——横跳照样出现。
+ * 真实骗子被质疑后不会每两轮退一次，因此改成滑动窗口：
+ * 最近 ROLLBACK_WINDOW 轮内退过，就不许再退，逼它稳住或加码。
+ */
+const ROLLBACK_WINDOW = 3;
+
+function recentRollbacks(history: PsychologyHistoryEntry[]): number {
+  return history.slice(-ROLLBACK_WINDOW).filter(h => h.transitionReason === 'rollback').length;
 }
 
 /** 从用户话语里解析金额（元/块/万） */
@@ -81,12 +96,13 @@ export async function runTurnWithPsychology(
     newEmotionVector.fear = clamp(newEmotionVector.fear + 0.05, 0, 1);
   }
 
-  // 3. 阶段转换（带轮次兜底）
+  // 3. 阶段转换（带轮次兜底 + 最近回退抑制）
   const stageTurns = trailingStageTurns(state.history, state.currentStage);
   const transitionResult = computeStageTransition(
     state.currentStage,
     newEmotionVector,
     stageTurns,
+    recentRollbacks(state.history),
   );
   const newStage = transitionResult.stage;
   const stageTransitioned = newStage !== state.currentStage;
@@ -119,10 +135,14 @@ export async function runTurnWithPsychology(
       ...siblingSlotTemplates,
     ],
     previousSituation,
+    saidReplies: state.recentReplies ?? [],
   });
 
   // 8. 信号检测（对骗子回复做同步检测）
   const detections = detectSignalsSync(scammerReply, 'scammer');
+
+  // 8.5 把本轮实际台词记入记忆，供后续轮次判重
+  const memoryWithReply = rememberReply(newMemory, scammerReply);
 
   // 9. 计算派生指标
   const susceptibility = computeSusceptibility(newEmotionVector);
@@ -151,6 +171,10 @@ export async function runTurnWithPsychology(
     turnCount: newTurnCount,
     committedAmount: state.committedAmount + parseCommittedAmount(userText),
     history: [...state.history, historyEntry],
+    // 保留最近 6 句而不是 3 句：场景台词池通常只有 3~4 句，
+    // 窗口若比池子还短，同一句会在"刚滑出窗口"时立刻被重新选中
+    // （实测 T6 说过的"因为这笔退款比较特殊"在 T10 又出现一遍）。
+    recentReplies: [...(state.recentReplies ?? []), scammerReply].slice(-6),
   };
 
   // 12. 终止判定
@@ -185,5 +209,6 @@ export async function runTurnWithPsychology(
     rhythm,
     isTerminal,
     transition,
+    contextMemory: memoryWithReply,
   };
 }

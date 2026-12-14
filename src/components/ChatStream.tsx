@@ -156,7 +156,10 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         };
         // 更新心理引擎状态
         psychStore.setPsychologyState(after);
-        if (psychStore.contextMemory) {
+        // 用引擎返回的记忆覆盖（里面已累积 recentReplies，判重依赖它）
+        if (psychResult.contextMemory) {
+          psychStore.setContextMemory(psychResult.contextMemory);
+        } else if (psychStore.contextMemory) {
           psychStore.setContextMemory(updateContextMemory(psychStore.contextMemory, text));
         }
       } else {

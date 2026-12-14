@@ -21,6 +21,7 @@ function makePsychResult(overrides: Partial<PsychologyTurnResult> = {}): Psychol
       turnCount: 2,
       committedAmount: 0,
       history: [],
+      recentReplies: [],
     },
     strategyId: 'trust_building',
     stageTransitioned: false,
@@ -72,6 +73,7 @@ describe('toLegacyTurnResult', () => {
         turnCount: 3,
         committedAmount: 0,
         history: [],
+      recentReplies: [],
       },
     });
 
@@ -103,6 +105,7 @@ describe('toLegacyTurnResult', () => {
         turnCount: 5,
         committedAmount: 5000,
         history: [],
+      recentReplies: [],
       },
     });
 
@@ -126,6 +129,7 @@ describe('toLegacyTurnResult', () => {
         turnCount: 1,
         committedAmount: 0,
         history: [],
+      recentReplies: [],
       },
     });
 
@@ -148,6 +152,7 @@ describe('toLegacyTurnResult', () => {
         turnCount: 3,
         committedAmount: 0,
         history: [],
+      recentReplies: [],
       },
     });
 
