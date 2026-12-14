@@ -224,7 +224,7 @@ export default function Home() {
           ))}
         </div>
         <p className="mt-5 text-sm text-muted-foreground leading-relaxed">
-          题库覆盖十大高发类型中的 {SCENARIOS.length} 类，每个场景的诱导结构与真实案例均可溯源到公安部、地方公安及高校保卫处的公开通报，
+          题库覆盖十大高发类型及校园、求职、AI 拟声等衍生场景共 {SCENARIOS.length} 类，每个场景的诱导结构与真实案例均可溯源到公安部、地方公安及高校保卫处的公开通报，
           在演练报告里逐条展开。
         </p>
       </section>

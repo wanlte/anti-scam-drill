@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { LifeBuoy, Send, Sparkles } from 'lucide-react';
+import { LifeBuoy, ShieldAlert } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { usePsychologyStore } from '@/store/psychologyStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
@@ -12,13 +12,14 @@ import { updateContextMemory } from '@/lib/psychology/contextMemory';
 import { getScenario } from '@/data/scenarios';
 import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
 import type { Persona, PsychologySnapshot } from '@/lib/types';
-import { Typewriter } from './Typewriter';
+import { PhoneChat, PhoneStage } from './phone/PhoneChat';
+import { getChannelConfig, hasComposer } from '@/lib/phone/channels';
+import { buildMessages } from '@/lib/phone/toMessages';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
-import { PsychologyDashboard } from './PsychologyDashboard';
 import { StageTransitionNotice } from './StageTransitionNotice';
-import { MultiBubble, computeRhythmDuration } from './MultiBubble';
 import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
+import { computeRhythmDuration } from './MultiBubble';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -40,13 +41,9 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const psychStore = usePsychologyStore();
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
-  const [showTypewriter, setShowTypewriter] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   // 最近一轮的对话节奏（仅心理引擎开启时有值），用于驱动"多气泡 + 打字停顿"渲染。
   // 带上 scenarioId：切换场景即自动失效，不需要在 effect 里 setState 清空。
-  const [lastRhythm, setLastRhythm] = useState<
-    { scenarioId: string; turnIndex: number; rhythm: DialogueRhythm } | null
-  >(null);
   // 当前待提示的阶段变化（有值时顶部浮出提示条），同样按场景归属
   const [stageNotice, setStageNotice] = useState<
     { scenarioId: string; transition: StageTransition } | null
@@ -178,12 +175,6 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       }
 
       // 触发打字机动画
-      setShowTypewriter(true);
-
-      // 记录本轮节奏，供渲染层决定是否拆成多个气泡
-      setLastRhythm(
-        rhythm ? { scenarioId, turnIndex: store.turns.length, rhythm } : null,
-      );
 
       // 阶段变化提示（仅心理引擎路径会带 transition）
       setStageNotice(
@@ -214,7 +205,6 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         : Math.min(3000, fullLen * 40 + 200);
       typewriterTimerRef.current = setTimeout(() => {
         setTyping(false);
-        setShowTypewriter(false);
         if (result.isTerminal) {
           store.finishDrill(psychSnapshotRef.current ?? undefined);
         }
@@ -222,197 +212,110 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
     } catch {
       setTyping(false);
     }
-  }, [input, typing, store, scenarioId, psychStore]);
+  }, [input, typing, store, scenarioId, psychStore, learnerId, persona.name, personaId]);
 
   if (!scenario) {
     return <div className="p-8 text-center text-muted-foreground">场景不存在。</div>;
   }
 
-  return (
-    <div className="mx-auto max-w-2xl px-4 py-5 flex flex-col h-[calc(100vh-120px)]">
-      {/* 顶部：场景标题 + 进度 */}
-      <div className="flex items-center justify-between gap-4 mb-4 pb-4 border-b border-border">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-control bg-primary-soft text-lg">
-            {persona.avatar}
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">
-              {blind ? '随机盲抽 · 对方身份未知' : `正在与「${scenario.title}」对话`}
-            </div>
-            <div className="font-semibold text-foreground truncate">
-              {blind ? '对方' : persona.name}
-            </div>
-          </div>
-        </div>
-        <TurnProgress
-          currentNodeIndex={store.currentNodeIndex}
-          totalNodes={store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length}
+  // 介质配置：决定这段对话画成微信、短信还是来电。
+  // blind 模式下顶栏不能暴露对方身份——显示"未知号码"而不是真名。
+  const channel = getChannelConfig(scenarioId);
+  const displayChannel = blind
+    ? { ...channel, title: channel.kind === 'incoming_call' ? '未知号码' : '对方', subtitle: channel.kind === 'incoming_call' ? '来电' : undefined }
+    : channel;
+
+  const messages = buildMessages(scenario.opening, store.turns, channel.kind);
+  const totalNodes = store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length;
+
+  // 输入区放在手机壳里。样式刻意不用项目的 primary 蓝——
+  // 微信的输入框就是白底灰字，出现 SaaS 蓝会立刻破坏"这是一台手机"的感觉。
+  const composer = hasComposer(displayChannel) ? (
+    <div className="border-t border-[#d9d9d9] bg-[#f7f7f7] px-2.5 py-2">
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={inputRef}
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              handleSubmit();
+            }
+          }}
+          rows={2}
+          disabled={store.phase !== 'playing'}
+          placeholder={typing ? '对方正在输入…' : '发消息…'}
+          className="flex-1 resize-none rounded-[4px] border border-[#e5e5e5] bg-white px-2.5 py-1.5 text-[14px] text-[#191919] placeholder:text-[#b2b2b2] focus:outline-none disabled:opacity-50"
         />
+        <button
+          onClick={handleSubmit}
+          disabled={!input.trim() || typing || store.phase !== 'playing'}
+          className="shrink-0 h-9 rounded-[4px] bg-[#07c160] px-3.5 text-[14px] font-medium text-white disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          发送
+        </button>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#8a8a8a]">
+        <button
+          onClick={() => setShowHelp(v => !v)}
+          disabled={typing || store.phase !== 'playing'}
+          className="inline-flex items-center gap-1 rounded-[4px] border border-[#d9d9d9] bg-white px-2 py-1 text-[#576b95] disabled:opacity-40"
+          title="求助引导面板"
+        >
+          <LifeBuoy className="h-3 w-3" />
+          求助
+        </button>
+        <button
+          onClick={() => store.finishDrill(psychSnapshotRef.current ?? undefined)}
+          disabled={store.phase !== 'playing'}
+          className="hover:text-[#fa5151] disabled:opacity-40"
+        >
+          结束演练
+        </button>
+      </div>
+    </div>
+  ) : undefined;
+
+  // 阶段提示放在手机屏幕内，而不是页面顶部——
+  // 页面顶部的提示条会提醒用户"这是训练系统"，屏幕内的提示才像手机通知。
+  const notice = stageNotice && stageNotice.scenarioId === scenarioId ? (
+    <StageTransitionNotice transition={stageNotice.transition} />
+  ) : undefined;
+
+  return (
+    <div className="mx-auto max-w-5xl px-3 py-4">
+      {/* 演练控制条放在手机外面：进度、结束。这些是"训练系统的外壳"，不该混进手机界面 */}
+      <div className="mb-2 flex items-center justify-between gap-3 px-1">
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <ShieldAlert className="h-3.5 w-3.5 text-warning" />
+          <span>{blind ? '盲抽演练 · 对方身份未知' : '演练进行中'}</span>
+        </div>
+        <TurnProgress currentNodeIndex={store.currentNodeIndex} totalNodes={totalNodes} />
       </div>
 
-      {/* 心理状态仪表盘（仅在心理引擎开启且已初始化时显示） */}
-      {psychEnabled && psychStore.psychologyState && (
-        <div className="mb-4">
-          <PsychologyDashboard state={psychStore.psychologyState} />
-        </div>
-      )}
+      <PhoneStage>
+        <PhoneChat
+          config={displayChannel}
+          messages={messages}
+          typing={typing}
+          notice={notice}
+          composer={composer}
+          height={720}
+        />
+      </PhoneStage>
 
-      {/* 阶段变化提示：对方话术链推进/回退时浮出，4 秒后自动消失 */}
-      {stageNotice && stageNotice.scenarioId === scenarioId && (
-        <div className="mb-3">
-          <StageTransitionNotice transition={stageNotice.transition} />
-        </div>
-      )}
-
-      {/* 对话区 */}
-      <div className="flex-1 overflow-y-auto space-y-3 mb-4 pr-1">
-        {/* 开场白 */}
-        {store.turns.length === 0 && (
-          <Bubble side="scammer" avatar={persona.avatar}>
-            {scenario.opening}
-          </Bubble>
-        )}
-
-        {store.turns.map(turn => {
-          const isLatest = turn.turnIndex === store.turns.length - 1;
-          const rhythm = isLatest
-            && lastRhythm?.scenarioId === scenarioId
-            && lastRhythm.turnIndex === turn.turnIndex
-            ? lastRhythm.rhythm
-            : null;
-          const useRhythm = !!rhythm && isLatest && showTypewriter && typing;
-
-          return (
-            <div key={turn.turnIndex} className="space-y-3">
-              <Bubble side="user">{turn.userText}</Bubble>
-              {useRhythm && rhythm ? (
-                // 心理引擎路径：按节奏拆成多个气泡，每句前先"正在输入"
-                <MultiBubble
-                  text={turn.scammerReply}
-                  rhythm={rhythm}
-                  renderPart={(content, key, isTyping) => (
-                    <Bubble side="scammer" avatar={isTyping ? undefined : persona.avatar}>
-                      {content}
-                    </Bubble>
-                  )}
-                />
-              ) : (
-                <Bubble side="scammer" avatar={persona.avatar}>
-                  {isLatest && showTypewriter && typing ? (
-                    <Typewriter text={turn.scammerReply} />
-                  ) : (
-                    turn.scammerReply
-                  )}
-                </Bubble>
-              )}
-            </div>
-          );
-        })}
-
-        {/* 正在输入 */}
-        {typing && store.turns.length > 0 && (
-          <Bubble side="scammer">
-            <span className="inline-flex items-center gap-1.5 py-1">
-              <Sparkles className="h-3 w-3 text-primary animate-pulse" />
-              <span className="inline-flex gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce" />
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.15s]" />
-                <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:.3s]" />
-              </span>
-            </span>
-          </Bubble>
-        )}
-      </div>
-
-      {/* 输入区 */}
-      <div className="border-t border-border pt-3">
-        <div className="flex gap-2 items-end">
-          <textarea
-            ref={inputRef}
-            value={input}
-            onChange={e => setInput(e.target.value)}
-            onKeyDown={e => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                handleSubmit();
-              }
-            }}
-            rows={2}
-            disabled={store.phase !== 'playing'}
-            placeholder={typing ? '对方正在输入… 你可以先在心里想好，等一下回车发送' : '输入你的回应… 回车发送（Shift+Enter 换行）'}
-            className="flex-1 resize-none rounded-control border border-input bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-neutral-400 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition disabled:opacity-50"
-          />
-          <button
-            onClick={handleSubmit}
-            disabled={!input.trim() || typing || store.phase !== 'playing'}
-            className="shrink-0 h-[46px] inline-flex items-center gap-1.5 rounded-control bg-primary px-4 font-medium text-primary-foreground transition hover:bg-primary-dark disabled:opacity-40 disabled:cursor-not-allowed"
-          >
-            <Send className="h-4 w-4" />
-            发送
-          </button>
-        </div>
-        <div className="mt-2 flex items-center justify-between text-xs text-neutral-500">
-          <button
-            onClick={() => setShowHelp(v => !v)}
-            disabled={typing || store.phase !== 'playing'}
-            className="inline-flex items-center gap-1 rounded-tag border border-border bg-card px-2 py-1 text-xs text-muted-foreground hover:text-warning hover:border-warning/40 transition disabled:opacity-40"
-            title="求助引导面板"
-          >
-            <LifeBuoy className="h-3 w-3" />
-            求助
-          </button>
-          <button
-            onClick={() => store.finishDrill(psychSnapshotRef.current ?? undefined)}
-            disabled={store.phase !== 'playing'}
-            className="hover:text-danger transition disabled:opacity-40"
-          >
-            结束演练
-          </button>
-        </div>
-      </div>
-
-      {/* 求助面板 */}
+      {/* 求助面板留在手机外面：它是训练辅助，不是真实聊天的一部分 */}
       <HelpPanel
         opens={showHelp}
         onClose={() => setShowHelp(false)}
         turns={store.turns}
         currentNodeIndex={store.currentNodeIndex}
-        totalNodes={store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length}
+        totalNodes={totalNodes}
         onPick={(text) => setInput(v => v ? v + ' ' + text : text)}
       />
     </div>
   );
+
 }
 
-function Bubble({ side, avatar, children }: { side: 'user' | 'scammer'; avatar?: string; children: React.ReactNode }) {
-  const isUser = side === 'user';
-  return (
-    <div className={`flex items-end gap-2 ${isUser ? 'justify-end' : 'justify-start'}`}>
-      {!isUser && avatar && (
-        <span className="shrink-0 mb-0.5 text-xl" aria-hidden>{avatar}</span>
-      )}
-      <div className={`max-w-[82%] rounded-card px-4 py-2.5 text-sm leading-relaxed shadow-soft ${
-        isUser
-          ? 'bg-primary text-primary-foreground rounded-br-tag'
-          : 'bg-card text-foreground border border-border rounded-bl-tag'
-      }`}>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function HelpButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex items-center gap-1 rounded-tag border border-border bg-card px-2 py-1 text-xs text-muted-foreground hover:text-warning hover:border-warning/40 transition disabled:opacity-40"
-      title="插入求助文本（求助轮不计独立识别率）"
-    >
-      <LifeBuoy className="h-3 w-3" />
-      求助
-    </button>
-  );
-}

@@ -21,7 +21,7 @@ const TURN_PRESETS = [
 const MODES: { id: DrillMode; label: string; description: string; icon: typeof Dices }[] = [
   { id: 'random-blind', label: '随机盲抽', description: '全程隐藏场景与对方身份，报告揭晓', icon: EyeOff },
   { id: 'random-visible', label: '随机但明示', description: '随机抽场景，开始后知道正在面对谁', icon: Eye },
-  { id: 'fixed', label: '自己选场景', description: '从 5 个高发类型中指定一个', icon: UserRound },
+  { id: 'fixed', label: '自己选场景', description: '从全部高发场景中指定一个', icon: UserRound },
 ];
 
 export interface TrainSetupInitial {

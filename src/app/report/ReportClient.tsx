@@ -6,6 +6,7 @@ import { useDrillStore } from '@/store/drillStore';
 import { loadHistory } from '@/lib/storage';
 import { buildReport } from '@/lib/score/metrics';
 import { ReportCard } from '@/components/ReportCard';
+import { ScoreBreakdown } from '@/components/ScoreBreakdown';
 import { SignalTimeline } from '@/components/SignalTimeline';
 import { ImageExporter } from '@/components/ImageExporter';
 import { EvidencePanel } from '@/components/EvidencePanel';
@@ -111,6 +112,7 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
         <ImageExporter snapshot={snapshot} metrics={metrics} />
       </div>
       <SignalTimeline snapshot={snapshot} metrics={metrics} />
+      <ScoreBreakdown metrics={metrics} />
       {hasPsychologyData(snapshot) && snapshot.psychology && (
         <PsychologyTimeline data={snapshot.psychology} />
       )}

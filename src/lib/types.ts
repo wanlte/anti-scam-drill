@@ -96,6 +96,18 @@ export interface ScenarioPersonaProfile {
 
 export type RiskLevel = 'safe' | 'warning' | 'danger' | 'critical';
 
+/** 评分维度读数。报告页按此逐项展开，value 恒为 0-1 */
+export interface ScoreDimension {
+  key: 'judgment' | 'asset' | 'timing' | 'info';
+  label: string;
+  /** 0-1，越高越好 */
+  value: number;
+  /** 权重，四项相加为 1 */
+  weight: number;
+  /** 一句话说明这个分数是怎么来的（面向用户） */
+  detail: string;
+}
+
 export interface DrillMetrics {
   score: number;
   level: RiskLevel;
@@ -114,7 +126,21 @@ export interface DrillMetrics {
     userText: string;
     scammerReply: string;
     signals: SignalId[];
+    /** 该轮的语义判定（新评分引入；旧快照在读取时现场补齐） */
+    appraisal?: import('@/lib/score/appraisal').TurnAppraisal;
   }>;
+  // ===== 新评分引入的字段，全部可选：历史 localStorage 记录没有这些键 =====
+
+  /** 逐轮语义判定。旧记录缺省时由 userText 现场补算 */
+  appraisals?: import('@/lib/score/appraisal').TurnAppraisal[];
+  /** 已发生且不可撤销的后果，按发生顺序累加 */
+  consequences?: import('@/lib/phone/types').Consequence[];
+  /** 实际损失金额（元）。仅计 money_lost */
+  totalLoss?: number;
+  /** 一句话的回合结论，如"6 轮里识破 2 轮、上钩 2 轮" */
+  verdictSummary?: string;
+  /** 四个评分维度的明细 */
+  dimensions?: ScoreDimension[];
 }
 
 export interface TurnRecord {

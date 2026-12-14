@@ -30,8 +30,10 @@ describe('signals data integrity', () => {
 });
 
 describe('scenarios data integrity', () => {
-  it('has exactly 5 scenarios', () => {
-    expect(SCENARIOS.length).toBe(5);
+  // 数量随题库扩充而变，这里守的是"不要无意中漏掉/重复场景"，
+  // 而不是把某个具体数字钉死成产品承诺。
+  it('has exactly 14 scenarios', () => {
+    expect(SCENARIOS.length).toBe(14);
   });
 
   it('each scenario has traceable authoritative evidence', () => {
