@@ -24,9 +24,10 @@ import { HintSystem } from './components/HintSystem';
 import type { DifficultyLevel } from '@/lib/gamification/difficulty';
 import { loadDifficultyHistory } from '@/lib/gamification/dynamicDifficulty';
 import { checkAchievements } from '@/lib/gamification/achievementChecker';
-import { saveAchievement, type Achievement } from '@/lib/gamification/achievement';
+import { saveAchievement, ACHIEVEMENTS, type Achievement } from '@/lib/gamification/achievement';
 import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamification/statisticsUpdater';
 import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
+import { loadWinStreak, saveWinStreak } from '@/lib/gamification/winStreak';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -63,7 +64,7 @@ export function ReverseClient() {
   const [allSignals, setAllSignals] = useState<string[]>([]);
   const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
   const [statistics, setStatistics] = useState<ReverseStatistics | undefined>(undefined);
-  const [winStreak, setWinStreak] = useState(0);
+  const [winStreak, setWinStreak] = useState(loadWinStreak());
 
   // 初始化难度
   useEffect(() => {
@@ -121,15 +122,15 @@ export function ReverseClient() {
       // 更新连胜
       const newWinStreak = won ? winStreak + 1 : 0;
       setWinStreak(newWinStreak);
+      saveWinStreak(newWinStreak);
       
       // 检测成就
-      const achievements = checkAchievements(step.session, allSignals, newWinStreak);
-      if (achievements.length > 0) {
-        const achievementObjects = achievements.map(id => {
-          saveAchievement(id);
-          // 从 ACHIEVEMENTS 列表中查找完整信息
-          return { id, name: id, icon: '🏆' } as Achievement;
-        });
+      const achievementIds = checkAchievements(step.session, allSignals, newWinStreak);
+      if (achievementIds.length > 0) {
+        achievementIds.forEach(id => saveAchievement(id));
+        const achievementObjects = achievementIds
+          .map(id => ACHIEVEMENTS.find(a => a.id === id))
+          .filter((a): a is Achievement => a !== undefined);
         setNewAchievements(achievementObjects);
       }
       
@@ -138,7 +139,9 @@ export function ReverseClient() {
       setStatistics(stats);
       
       // 记录结果并调整难度
-      const result = recordGameResult(won, allSignals.length, 10);
+      // 估算总信号数：基于回合数，假设每回合平均 3 个信号
+      const totalSignals = Math.max(allSignals.length, step.session.turns * 3);
+      const result = recordGameResult(won, allSignals.length, totalSignals);
       setDifficulty(result.newLevel);
     }
     

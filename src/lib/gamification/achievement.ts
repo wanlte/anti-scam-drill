@@ -80,13 +80,16 @@ export const ACHIEVEMENTS: Achievement[] = [
     icon: '⚡',
     condition: () => false,
   },
-  {
-    id: 'all_types',
-    name: '全能侦探',
-    description: '识别所有类型的诈骗',
-    icon: '🏆',
-    condition: () => false,
-  },
+  // TODO: all_types 成就暂时禁用——跨会话诈骗类型追踪需要大量额外工作，
+  // 当前检测逻辑无法正确判断，导致该成就永远无法解锁。
+  // 待后续实现跨会话类型追踪后再启用。
+  // {
+  //   id: 'all_types',
+  //   name: '全能侦探',
+  //   description: '识别所有类型的诈骗',
+  //   icon: '🏆',
+  //   condition: () => false,
+  // },
   {
     id: 'master_detective',
     name: '神探',
