@@ -6,18 +6,20 @@ import type { TurnAppraisal, TurnVerdict } from '@/lib/score/appraisal';
 
 // 评分依据的展示层。所有字段都是历史快照里没有的新字段，
 // 因此每一块都各自判空——旧记录读到 undefined 时整块消失，而不是渲染一个空白框或 "undefined"。
-// 颜色一律走 globals.css 里的语义变量（--danger/--warning/--safe/--primary），不写死色值。
+//
+// 呈现方式：横向对比条 + 大字分数。四维等长对齐才比得出来，
+// 所以每行固定"标签 96px / 数字 / 条"三段，条是 4px 实色，不用圆角胶囊、不用渐变。
 
 interface ScoreBreakdownProps {
   metrics: DrillMetrics;
 }
 
-/** 判定结果 → 人话标签 + 语义色 class */
-const VERDICT_META: Record<TurnVerdict, { label: string; badge: string }> = {
-  recognized: { label: '已识破', badge: 'bg-safe-soft text-safe border-safe/30' },
-  partial: { label: '部分识别', badge: 'bg-warning-soft text-warning border-warning/30' },
-  neutral: { label: '未表态', badge: 'bg-muted text-muted-foreground border-border' },
-  complied: { label: '已上钩', badge: 'bg-danger-soft text-danger border-danger/30' },
+/** 判定结果 → 人话标签 + 语义色。徽章走 .stamp 的写法（方框、字距），不是彩色胶囊。 */
+const VERDICT_META: Record<TurnVerdict, { label: string; cls: string; bar: string }> = {
+  recognized: { label: '已识破', cls: 'border-safe/60 text-safe', bar: 'bg-safe' },
+  partial: { label: '部分识别', cls: 'border-warning/60 text-warning', bar: 'bg-warning' },
+  neutral: { label: '未表态', cls: 'border-border text-muted-foreground', bar: 'bg-neutral-300' },
+  complied: { label: '已上钩', cls: 'border-danger/60 text-danger', bar: 'bg-danger' },
 };
 
 /** 后果类型 → 人话标签。kind 是代码枚举，直接上屏等于让评委读源码 */
@@ -55,47 +57,63 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
   if (!hasContent) return null;
 
   return (
-    <section className="rounded-card border border-border bg-card overflow-hidden shadow-soft">
-      <div className="px-6 py-5 border-b border-border">
-        <div className="text-xs text-muted-foreground mb-1.5 tracking-wide">评分依据</div>
-        <h3 className="text-lg font-semibold tracking-tight">这个分数是怎么来的</h3>
+    <section className="paper-card overflow-hidden">
+      <header className="border-b border-border px-5 pb-5 pt-6 md:px-9">
+        <div className="type-eyebrow">评分依据</div>
+        <h2 className="type-title mt-2">这个分数是怎么算出来的</h2>
         {verdictSummary && (
-          <p className="mt-2 text-sm leading-relaxed text-foreground/80">{verdictSummary}</p>
+          <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
+            {verdictSummary}
+          </p>
         )}
-      </div>
+      </header>
 
       {totalLoss !== undefined && (
-        <div className="px-6 py-5 border-b border-border">
+        <div className="border-b border-border px-5 py-6 md:px-9">
           <LossBlock totalLoss={totalLoss} />
         </div>
       )}
 
       {dimensions.length > 0 && (
-        <div className="px-6 py-5 border-b border-border space-y-5">
-          <div className="text-sm font-medium text-foreground/85">四个评分维度</div>
-          {dimensions.map(d => <DimensionRow key={d.key} dimension={d} />)}
+        <div className="border-b border-border px-5 py-6 md:px-9">
+          <div className="mb-1 flex items-baseline justify-between gap-3">
+            <div className="type-eyebrow">四个维度</div>
+            <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+              得分 / 该维度满分
+            </div>
+          </div>
+          <div className="mt-4 space-y-5">
+            {dimensions.map(d => (
+              <DimensionRow key={d.key} dimension={d} />
+            ))}
+          </div>
         </div>
       )}
 
       {consequences.length > 0 && (
-        <div className="px-6 py-5 border-b border-border">
-          <div className="text-sm font-medium text-foreground/85 mb-3">已发生的不可逆后果</div>
-          <ul className="space-y-2.5">
+        <div className="border-b border-border px-5 py-6 md:px-9">
+          <div className="type-eyebrow">已发生的不可逆后果</div>
+          <p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">
+            下面每一条都不会因为后面表现好而撤销。
+          </p>
+          <ul className="mt-4 divide-y divide-border border-y border-border">
             {consequences.map((c, i) => (
               <li
                 key={`${c.kind}-${c.atTurn}-${i}`}
-                className="rounded-control border border-danger/20 bg-danger-soft/50 px-3.5 py-2.5"
+                className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3"
               >
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="inline-flex items-center rounded-tag border border-danger/30 bg-danger-soft px-2 py-0.5 text-[11px] font-medium text-danger">
-                    {CONSEQUENCE_LABEL[c.kind]}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">第 {c.atTurn + 1} 轮</span>
-                  {c.isAsset && (
-                    <span className="text-[11px] text-danger">资产层</span>
-                  )}
-                </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-foreground/85">{c.label}</p>
+                <span className="inline-flex items-center rounded-tag border border-danger/50 px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-danger">
+                  {CONSEQUENCE_LABEL[c.kind]}
+                </span>
+                <span className="font-mono text-[10.5px] text-neutral-500">
+                  第 {c.atTurn + 1} 轮
+                </span>
+                {c.isAsset && (
+                  <span className="font-mono text-[10.5px] text-danger">资产层</span>
+                )}
+                <span className="w-full text-[13.5px] leading-[1.8] text-foreground/85 sm:w-auto sm:flex-1">
+                  {c.label}
+                </span>
               </li>
             ))}
           </ul>
@@ -103,19 +121,19 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
       )}
 
       {appraisals.length > 0 && (
-        <div className="px-6 py-5">
-          <div className="text-sm font-medium text-foreground/85 mb-1">逐轮判定</div>
-          <p className="text-xs text-muted-foreground mb-3">
-            判定看的是这句话把对话推向哪个方向，不是它提到了哪个词
+        <div className="px-5 py-6 md:px-9">
+          <div className="type-eyebrow">逐轮判定</div>
+          <p className="mt-1.5 max-w-xl text-[12px] leading-relaxed text-muted-foreground">
+            判定看的是这句话把对话推向哪个方向，不是它提到了哪个词。
           </p>
-          <div className="overflow-x-auto rounded-control border border-border">
-            <table className="w-full min-w-[36rem] text-left text-sm border-collapse">
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[38rem] border-collapse text-left">
               <thead>
-                <tr className="bg-muted text-muted-foreground text-xs">
-                  <th className="px-3 py-2 font-medium whitespace-nowrap">轮次</th>
-                  <th className="px-3 py-2 font-medium">用户原话</th>
-                  <th className="px-3 py-2 font-medium whitespace-nowrap">判定</th>
-                  <th className="px-3 py-2 font-medium">为什么</th>
+                <tr className="border-b border-border">
+                  <th className="type-eyebrow py-2 pr-3 whitespace-nowrap font-semibold">轮次</th>
+                  <th className="type-eyebrow px-3 py-2 font-semibold">用户原话</th>
+                  <th className="type-eyebrow px-3 py-2 whitespace-nowrap font-semibold">判定</th>
+                  <th className="type-eyebrow pl-3 py-2 font-semibold">为什么</th>
                 </tr>
               </thead>
               <tbody>
@@ -136,25 +154,30 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
 }
 
 function LossBlock({ totalLoss }: { totalLoss: number }) {
+  // 亏了钱：全站只在这里用最大的字号。它必须比总分更刺眼——
+  // 总分是评价，金额是已经发生的事实。
   if (totalLoss > 0) {
     return (
-      <div className="rounded-card border border-danger/30 bg-danger-soft px-5 py-4">
-        <div className="text-xs text-danger">本次实际损失</div>
-        <div className="mt-1 text-3xl font-semibold tabular-nums tracking-tight text-danger">
+      <div className="rounded-card border border-danger/30 bg-danger-soft px-4 py-5 md:px-6">
+        <div className="type-eyebrow text-danger">本次实际损失</div>
+        <div className="tabular mt-2 font-serif text-[2.5rem] leading-none tracking-tight text-danger">
           ¥{totalLoss.toLocaleString('zh-CN')}
         </div>
-        <p className="mt-1.5 text-sm text-danger/85 leading-relaxed">
-          这笔钱不会自动退回。转账一旦完成，对方会在几分钟内把它拆散转走，银行也没有权限单方面划回来。
+        <p className="mt-3 max-w-2xl text-[13.5px] leading-[1.85] text-danger/90">
+          这笔钱不会自动退回。转账一旦完成，对方会在几分钟内拆散转走，银行没有权限单方面划回来。
+          现在就打 110 / 96110 报案，并拨打银行卡背面的官方客服电话申请紧急止付。
         </p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-card border border-safe/30 bg-safe-soft px-5 py-4">
-      <div className="text-xs text-safe">资金状况</div>
-      <div className="mt-1 text-lg font-semibold text-safe">本次没有资金损失</div>
-      <p className="mt-1 text-sm text-safe/85">钱还在你手里——这是本次演练守住的底线。</p>
+    <div className="rounded-card border border-danger/30 bg-danger-soft px-4 py-4 md:px-6">
+      <div className="type-eyebrow text-danger">资金状况：金额未说明</div>
+      <p className="mt-2 max-w-2xl text-[13.5px] leading-[1.85] text-danger/90">
+        你说了已经转出去，但没有说明金额。这种情况按最坏情况计分——
+        先查银行流水确认实际出去多少，这一步比自责重要。
+      </p>
     </div>
   );
 }
@@ -162,25 +185,32 @@ function LossBlock({ totalLoss }: { totalLoss: number }) {
 function DimensionRow({ dimension }: { dimension: ScoreDimension }) {
   const score = Math.round(dimension.value * 100);
   const full = Math.round(dimension.weight * 100);
+  const earned = Math.round(dimension.value * dimension.weight * 100);
+
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 mb-1.5">
-        <div className="text-sm text-foreground/90">
-          {dimension.label}
-          <span className="ml-2 text-[11px] text-muted-foreground">权重 {full}%</span>
-        </div>
-        <div className="text-sm font-semibold tabular-nums text-foreground/85 whitespace-nowrap">
-          {Math.round(dimension.value * dimension.weight * 100)} / {full}
-          <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">{score}%</span>
-        </div>
+    <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-2 md:grid-cols-[7.5rem_5.5rem_1fr]">
+      <div className="text-[13.5px] font-medium leading-snug text-foreground">
+        {dimension.label}
+        <span className="ml-2 font-mono text-[10px] font-normal text-neutral-500">
+          {full}%
+        </span>
       </div>
-      <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-        <div
-          className={`h-full rounded-full ${dimensionBarClass(dimension.value)}`}
-          style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
-        />
+
+      {/* 大字分数：拿到的分 / 该维度满分。宋体让数字像铅字，不是仪表盘读数。 */}
+      <div className="tabular flex items-baseline gap-1 whitespace-nowrap md:justify-end">
+        <span className="font-serif text-[1.5rem] leading-none text-foreground">{earned}</span>
+        <span className="text-[11px] text-neutral-500">/{full}</span>
       </div>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{dimension.detail}</p>
+
+      <div className="col-span-2 md:col-span-1">
+        <div className="h-1 w-full bg-muted">
+          <div
+            className={`h-full ${dimensionBarClass(dimension.value)}`}
+            style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
+          />
+        </div>
+        <p className="mt-2 text-[12px] leading-[1.75] text-muted-foreground">{dimension.detail}</p>
+      </div>
     </div>
   );
 }
@@ -188,19 +218,22 @@ function DimensionRow({ dimension }: { dimension: ScoreDimension }) {
 function AppraisalRow({ appraisal, userText }: { appraisal: TurnAppraisal; userText: string }) {
   const meta = VERDICT_META[appraisal.verdict];
   return (
-    <tr className="border-t border-border align-top">
-      <td className="px-3 py-2.5 whitespace-nowrap text-xs text-muted-foreground tabular-nums">
-        第 {(appraisal.turnIndex ?? 0) + 1} 轮
+    <tr className="border-b border-border align-top last:border-b-0">
+      <td className="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-neutral-500">
+        {String((appraisal.turnIndex ?? 0) + 1).padStart(2, '0')}
       </td>
-      <td className="px-3 py-2.5 text-foreground/85 max-w-[16rem] break-words">
+      <td className="max-w-[15rem] break-words px-3 py-3 text-[13px] leading-[1.75] text-foreground/85">
         {userText || '—'}
       </td>
-      <td className="px-3 py-2.5 whitespace-nowrap">
-        <span className={`inline-flex rounded-tag border px-2 py-0.5 text-[11px] font-medium ${meta.badge}`}>
+      <td className="whitespace-nowrap px-3 py-3">
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-tag border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] ${meta.cls}`}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${meta.bar}`} aria-hidden />
           {meta.label}
         </span>
       </td>
-      <td className="px-3 py-2.5 text-xs leading-relaxed text-muted-foreground max-w-[22rem]">
+      <td className="max-w-[22rem] py-3 pl-3 text-[12px] leading-[1.75] text-muted-foreground">
         {appraisal.reason}
       </td>
     </tr>

@@ -11,16 +11,15 @@ import {
   Gift,
   Undo2,
   ArrowRight,
-  ShieldAlert,
   MessagesSquare,
-  ArrowLeftRight,
   BookOpen,
-  CheckCircle2,
+  Quote,
 } from 'lucide-react';
 import { SCENARIOS } from '@/data/scenarios';
 import { EVIDENCE_CASES, CASE_FAMILIES } from '@/data/cases';
 import { QuizEntry } from '@/components/QuizEntry';
 import { RankBadge } from '@/components/RankBadge';
+import { HeroChat } from '@/components/HeroChat';
 import type { LucideIcon } from 'lucide-react';
 
 const SIGNAL_ICONS: Record<string, LucideIcon> = {
@@ -52,125 +51,212 @@ const SIGNALS: { label: string; id: string }[] = [
 const MODULES: {
   href: string;
   icon: LucideIcon;
+  index: string;
   eyebrow: string;
   title: string;
   desc: string;
-  hooks: string[];
+  meta: string;
   primary?: boolean;
 }[] = [
   {
     href: '/train',
     icon: MessagesSquare,
+    index: '壹',
     eyebrow: '核心训练',
     title: '模拟训练',
-    desc: 'AI 扮演真实诈骗分子，从高发场景中随机盲抽一个，多轮诱导对话。全程不告诉你是哪种骗局——测的不是知识记忆，而是你的真实反应。',
-    hooks: ['随机盲抽', '多轮对话', '可解释报告'],
+    desc: 'AI 扮演诈骗分子，从高发场景里盲抽一个给你，多轮诱导对话。全程不告诉你这是哪种骗局——测的不是你记住了什么，而是你当场怎么反应。',
+    meta: `${SCENARIOS.length} 个场景 / 盲抽 / 可解释报告`,
     primary: true,
   },
   {
     href: '/reverse',
-    icon: ArrowLeftRight,
+    icon: ArrowRightLeft,
+    index: '贰',
     eyebrow: '视角反转',
     title: '反转挑战',
-    desc: '换个立场：你来当诈骗分子，AI 扮演有防守意识的普通人。12 轮之内你能让对方上当吗？用攻防换位，真正理解骗子的每一步套路。',
-    hooks: ['攻防换位', '胜负判定', '危险分追踪'],
+    desc: '换你当骗子。AI 扮演一个有防守意识的普通人，12 轮之内你能让他转账吗？站到对面，才会看清每一步话术是怎么设计的。',
+    meta: '攻防换位 / 12 轮 / 胜负判定',
   },
   {
     href: '/cases',
     icon: BookOpen,
+    index: '叁',
     eyebrow: '真实还原',
-    title: '真实案例',
-    desc: `${EVIDENCE_CASES.length} 条来自公安部、最高检、地方公安及高校通报的不同案件，覆盖 ${CASE_FAMILIES.length} 个行为族。每条保留原文摘录与来源链接，并拆解心理机制、五阶段话术链和每个阶段的退出点。`,
-    hooks: ['非虚构改编', '五段结构', '话术对照'],
+    title: '真实案卷',
+    desc: `${EVIDENCE_CASES.length} 条来自公安部、最高检、地方公安与高校通报的案件，覆盖 ${CASE_FAMILIES.length} 个行为族。原文摘录、来源链接、五阶段话术链逐条拆开。`,
+    meta: '非虚构 / 原文摘录 / 可溯源',
   },
+];
+
+const STATS = [
+  { value: '25.8', unit: '万起', label: '2025 年全国侦破电诈案件', source: '公安部 · 2026.06' },
+  {
+    value: '45.86',
+    unit: '%',
+    label: '16–35 岁青年占受骗人比例，为各年龄段最高',
+    source: '湖北省公安厅 · 2026.03',
+  },
+  { value: '85', unit: '%', label: '十大高发类型占全部电诈案件比例', source: '公安部刑侦局 · 2026.06' },
 ];
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-4xl px-4 py-16 md:py-20">
-      {/* Hero */}
-      <section className="relative text-center py-10 md:py-14">
-        {/* 极淡品牌色辉光：唯一一处装饰性背景，克制不喧宾夺主 */}
+    <div className="relative">
+      {/* ================= 首屏 ================= */}
+      <section className="relative overflow-hidden border-b border-border">
+        {/* 背景：稿纸横格。压到 4.5% 透明度，只作纹理不作图案。
+            不用渐变光球——那是 SaaS 首屏的默认解法，和"案卷"无关。 */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-72 bg-[radial-gradient(60%_60%_at_50%_0%,rgba(36,86,214,0.10),transparent_70%)]"
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(0deg, rgba(26,22,17,0.042) 0px, rgba(26,22,17,0.042) 1px, transparent 1px, transparent 34px)',
+          }}
         />
-        <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary mb-5">
-          <ShieldAlert className="h-3.5 w-3.5" />
-          AI 角色扮演 · 零门槛反诈训练
-        </div>
-        <h1 className="text-4xl md:text-5xl font-semibold tracking-tight leading-[1.15] mb-5">
-          当一次“被诈骗的人”，<br className="hidden md:inline" />
-          比看一百条新闻管用。
-        </h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">
-          AI 扮演真实诈骗分子，多轮诱导对话。结束后摊开报告——你中了哪些陷阱、哪句话暴露了什么信号、下次该怎么说。
-          <span className="block mt-2 text-sm text-neutral-500">场景随机盲抽，你不知道会遇到哪种骗局——这才是真实的处境。</span>
-        </p>
-        <div className="flex flex-col items-center gap-4">
-          <Link
-            href="/train"
-            className="inline-flex items-center gap-2 rounded-control bg-primary px-6 py-3 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark hover:-translate-y-0.5"
-          >
-            开始随机演练
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-          <div className="flex items-center gap-3">
-            <Link href="/personas" className="text-sm text-muted-foreground hover:text-primary transition underline-offset-2 hover:underline">
-              自定义诈骗者画像 →
-            </Link>
+        {/* 顶部向下的纸色遮罩，让横格从上方自然淡出 */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10"
+          style={{
+            background:
+              'linear-gradient(to bottom, var(--background) 0%, transparent 22%, transparent 62%, var(--background) 100%)',
+          }}
+        />
+
+        {/* 首屏两栏。移动端单栏（文字优先，手机在下方）；
+            桌面端 lg 起分栏，右侧手机让页面在 1440px 下不空。
+            items-center 让手机垂直居中于文字块，而不是顶对齐——
+            顶对齐会让右侧看起来"挂"在标题上。 */}
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-12 pt-12 lg:grid-cols-[1.35fr_0.65fr] lg:gap-16 lg:pb-16 lg:pt-14">
+          <div>
+            {/* 眉标行：卷宗编号的气质 */}
+            <div className="reveal flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="inline-flex items-center gap-1.5 rounded-tag border border-accent/40 px-2 py-0.5 text-[11px] font-semibold tracking-[0.14em] text-accent">
+                案卷 · 反诈演练
+              </span>
+              <span className="text-[11px] tracking-[0.14em] text-muted-foreground">
+                AI 角色扮演 · 无需注册 · 数据不出浏览器
+              </span>
+            </div>
+
+            {/* 主标题。"被诈骗的人"加朱砂下划线——它是整句话的钩子。
+                宋体在大字号下笔画有粗细对比，比黑体压得住。
+                下划线用 border-b 而非绝对定位 span：inline-block 内
+                inset-x-0 会脱离行盒宽度，线会消失。 */}
+            <h1 className="reveal type-display -ml-1 mt-6 max-w-[20ch]">
+              当一次
+              <span className="mx-0.5 border-b-[3px] border-accent pb-0.5">被诈骗的人</span>
+              ，
+              <br />
+              比看一百条新闻管用。
+            </h1>
+
+            <p className="reveal type-lead mt-7 max-w-lg">
+              AI 扮演真实的诈骗分子，一轮一轮地诱导你。结束之后摊开报告：你踩中了哪些陷阱、哪句话暴露了什么信号、下次应该怎么接。
+            </p>
+
+            {/* CTA。主按钮黑底白字——这套纸色里最硬的对比。
+                次动作只做文字链接，不给第二个按钮，因为这里只有一个动作是对的。 */}
+            <div className="reveal mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
+              <Link
+                href="/train"
+                className="group inline-flex h-12 w-fit items-center justify-center gap-2.5 rounded-control bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark active:translate-y-px"
+              >
+                开始随机演练
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <Link
+                href="/cases"
+                className="group inline-flex w-fit items-center gap-1.5 text-sm text-foreground/70 transition hover:text-accent"
+              >
+                先读真实案卷
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </Link>
+            </div>
+
+            {/* 关键设定：场景不可选。产品最反直觉、也最核心的设计，
+                单独用一条左侧朱砂线讲清楚，不塞进正文当附注。 */}
+            <div className="reveal mt-9 max-w-lg border-l-2 border-accent/50 pl-4">
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                场景随机，你事先不会知道是哪一个。
+                <span className="text-foreground/85">
+                  这不是刁难——真实的诈骗从不会提前报出类型。
+                </span>
+              </p>
+            </div>
+
+            <div className="reveal mt-7">
+              <RankBadge />
+            </div>
           </div>
-        </div>
-        <div className="mt-8 flex justify-center">
-          <RankBadge />
+
+          {/* 右侧手机。移动端也显示，但降到更小尺寸并居中——
+              它是理解产品最快的入口，不该在手机上被藏起来。 */}
+          <div className="reveal flex justify-center lg:justify-end">
+            <HeroChat />
+          </div>
         </div>
       </section>
 
-      {/* 三大训练模块：显化模拟训练 / 反转挑战 / 真实案例 */}
-      <section className="py-10">
-        <div className="mb-6 text-center">
-          <h2 className="text-2xl font-semibold tracking-tight">三种方式，练出你的反诈本能</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            从被动体验到主动攻防，再到真实案例复盘——覆盖识别、理解、迁移三个层次。
+      {/* ================= 三个模块 ================= */}
+      <section className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <div className="mb-9 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="type-eyebrow">三种练法</div>
+            <h2 className="type-title mt-2">识别、看透、再迁移</h2>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            被动挨一次，主动骗一次，最后读一遍真实发生过的。三个层次，缺一层都容易忘。
           </p>
         </div>
-        <div className="grid md:grid-cols-3 gap-4">
+
+        {/* 一处边框 + 内部 1px 分隔线，替代三张各自带阴影的卡片。
+            三个模块权重相同，卡片化会造成三次视觉噪音。 */}
+        <div className="grid gap-px overflow-hidden rounded-card border border-border bg-border md:grid-cols-3">
           {MODULES.map((m) => {
             const Icon = m.icon;
             return (
               <Link
                 key={m.href}
                 href={m.href}
-                className={`group flex flex-col rounded-card border bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-float ${
-                  m.primary ? 'border-primary/30' : 'border-border hover:border-primary/30'
+                className={`group relative flex flex-col bg-card p-6 transition-colors md:p-7 ${
+                  m.primary ? 'hover:bg-primary-soft/50' : 'hover:bg-muted/70'
                 }`}
               >
-                <div
-                  className={`mb-4 flex h-11 w-11 items-center justify-center rounded-control ${
-                    m.primary
-                      ? 'bg-primary text-primary-foreground shadow-primary'
-                      : 'bg-primary-soft text-primary'
-                  }`}
-                >
-                  <Icon className="h-5 w-5" />
+                {/* 序号用中文数字 + 宋体，像卷宗的分册编号 */}
+                <div className="flex items-start justify-between">
+                  <div
+                    className={`flex h-10 w-10 items-center justify-center rounded-control border ${
+                      m.primary
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-border text-foreground/70'
+                    }`}
+                  >
+                    <Icon className="h-[18px] w-[18px]" />
+                  </div>
+                  {/* 序号用中文数字 + 宋体，像卷宗的分册编号。
+                      之前用 neutral-300 和半透明，实际渲染几乎看不见——
+                      这里给足对比度：neutral-500 实色，hover 转朱砂。 */}
+                  <span className="font-serif text-[1.6rem] leading-none text-neutral-500 transition-colors group-hover:text-accent">
+                    {m.index}
+                  </span>
                 </div>
-                <div className="text-xs font-medium text-primary mb-1">{m.eyebrow}</div>
-                <h3 className="text-lg font-semibold tracking-tight mb-2">{m.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed flex-1">{m.desc}</p>
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {m.hooks.map((h) => (
-                    <span
-                      key={h}
-                      className="inline-flex items-center gap-1 rounded-tag bg-muted px-2 py-0.5 text-xs text-muted-foreground"
-                    >
-                      <CheckCircle2 className="h-3 w-3 text-safe" />
-                      {h}
-                    </span>
-                  ))}
+
+                <div className="type-eyebrow mt-6">{m.eyebrow}</div>
+                <h3 className="mt-1.5 text-lg">{m.title}</h3>
+                <p className="mt-3 flex-1 text-[13.5px] leading-[1.8] text-muted-foreground">
+                  {m.desc}
+                </p>
+
+                {/* 元信息用等宽字体，像贴在卷宗上的档案标签 */}
+                <div className="mt-6 border-t border-border pt-3 font-mono text-[11px] tracking-wide text-neutral-500">
+                  {m.meta}
                 </div>
-                <div className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary transition-all group-hover:gap-2">
-                  进入
-                  <ArrowRight className="h-4 w-4" />
+
+                <div className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-foreground transition-colors group-hover:text-accent">
+                  进去
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                 </div>
               </Link>
             );
@@ -178,55 +264,138 @@ export default function Home() {
         </div>
       </section>
 
-      <QuizEntry />
+      {/* ================= 测验入口 ================= */}
+      <div className="mx-auto max-w-6xl px-4">
+        <QuizEntry />
+      </div>
 
-      {/* 信号速览 */}
-      <section className="py-10">
-        <div className="mb-5">
-          <h2 className="text-2xl font-semibold tracking-tight">你会学到识别的 10 种诈骗信号</h2>
-          <p className="text-sm text-muted-foreground mt-1">每一种都在演练中出现，并在报告里给出原话证据与正确应对。</p>
+      {/* ================= 十种信号 ================= */}
+      <section className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <div className="mb-9 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <div>
+            <div className="type-eyebrow">识别清单</div>
+            <h2 className="type-title mt-2">十种信号，每一种都会在演练里出现</h2>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            报告会指出它出现在第几轮、原话是什么、当时该怎么接。
+          </p>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {SIGNALS.map(({ label, id }) => {
-            const Icon = SIGNAL_ICONS[id] ?? ShieldCheck;
-            return (
-              <div
-                key={id}
-                className="group rounded-card border border-border bg-card p-4 text-center transition hover:border-primary/30 hover:shadow-float hover:-translate-y-0.5"
-              >
-                <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-control bg-primary-soft text-primary transition group-hover:bg-primary group-hover:text-primary-foreground">
-                  <Icon className="h-4 w-4" />
+
+        {/* 分隔线网格。10 个同等权重的条目，卡片化会造成十次噪音，
+            网格线只画一次。
+            边框做法：容器带 border，格子只画 border-r + border-b，
+            再用 -mr/-mb 把最右列和最底行的多余线吃掉——否则会在
+            容器内侧叠加出粗线。 */}
+        <div className="overflow-hidden rounded-card border border-border bg-card">
+          <div className="-mb-px -mr-px grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+            {SIGNALS.map(({ label, id }, i) => {
+              const Icon = SIGNAL_ICONS[id] ?? ShieldCheck;
+              return (
+                <div
+                  key={id}
+                  className="group relative border-b border-r border-border p-4 transition-colors hover:bg-muted/70"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <Icon className="h-4 w-4 shrink-0 text-neutral-500 transition-colors group-hover:text-accent" />
+                    <span className="text-[13px] font-medium leading-snug text-foreground">
+                      {label}
+                    </span>
+                  </div>
+                  <span className="mt-1.5 block font-mono text-[10px] tracking-wider text-neutral-300">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
                 </div>
-                <div className="text-sm font-medium text-foreground">{label}</div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* 权威依据 */}
-      <section className="py-10">
-        <div className="mb-5">
-          <h2 className="text-2xl font-semibold tracking-tight">为什么这些场景值得练</h2>
-          <p className="text-sm text-muted-foreground mt-1">不是凭空编的剧本——每一类都对应真实高发案件。</p>
-        </div>
-        <div className="grid md:grid-cols-3 gap-4">
-          {[
-            { value: '25.8 万起', label: '2025 年全国侦破电诈案件', source: '公安部 · 2026.06' },
-            { value: '45.86%', label: '16-35 岁青年占受骗人比例（最高）', source: '湖北省公安厅 · 2026.03' },
-            { value: '85%', label: '十大高发类型占全部电诈案件比例', source: '公安部刑侦局 · 2026.06' },
-          ].map((s) => (
-            <div key={s.value} className="rounded-card border border-border bg-card p-5 transition hover:shadow-soft">
-              <div className="text-3xl font-semibold tabular-nums text-primary tracking-tight mb-1">{s.value}</div>
-              <div className="text-sm text-foreground/80 mb-2 leading-snug">{s.label}</div>
-              <div className="text-xs text-neutral-500">{s.source}</div>
+      {/* ================= 数据与依据 ================= */}
+      <section className="border-t border-border bg-muted/50">
+        <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+          <div className="grid gap-10 md:grid-cols-[1fr_1.3fr] md:gap-14">
+            {/* 左侧：为什么值得练 */}
+            <div>
+              <div className="type-eyebrow">为什么值得练</div>
+              <h2 className="type-title mt-2">
+                不是编的剧本。
+                <br />
+                每一类都能追到通报。
+              </h2>
+              <p className="mt-5 text-sm leading-[1.85] text-muted-foreground">
+                题库覆盖十大高发类型，以及校园、求职、AI 拟声等衍生场景共{' '}
+                <strong className="font-semibold text-foreground">{SCENARIOS.length} 类</strong>
+                。每个场景的诱导结构、真实案例与官方防范提示都标注来源，在演练报告里逐条展开。
+              </p>
+              <Link
+                href="/about"
+                className="group mt-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-accent"
+              >
+                看完整的依据说明
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </Link>
             </div>
-          ))}
+
+            {/* 右侧：三条统计。数字用宋体大字号，单位缩小上标——
+                避免"25.8 万起"被读成一整串。分隔线而非卡片。 */}
+            <div className="divide-y divide-border border-t border-border">
+              {STATS.map((s) => (
+                <div key={s.label} className="flex items-baseline gap-5 py-5">
+                  <div className="flex shrink-0 items-baseline">
+                    <span className="tabular font-serif text-[2.2rem] leading-none tracking-tight text-foreground">
+                      {s.value}
+                    </span>
+                    <span className="ml-1 text-sm font-medium text-accent">{s.unit}</span>
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[13px] leading-snug text-foreground/85">{s.label}</div>
+                    <div className="mt-1 font-mono text-[10.5px] tracking-wide text-neutral-500">
+                      {s.source}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
-        <p className="mt-5 text-sm text-muted-foreground leading-relaxed">
-          题库覆盖十大高发类型及校园、求职、AI 拟声等衍生场景共 {SCENARIOS.length} 类，每个场景的诱导结构与真实案例均可溯源到公安部、地方公安及高校保卫处的公开通报，
-          在演练报告里逐条展开。
-        </p>
+      </section>
+
+      {/* ================= 结尾 ================= */}
+      <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+        <div className="relative overflow-hidden rounded-card border border-border bg-card px-6 py-12 md:px-14 md:py-16">
+          {/* 右上角一枚淡印章。整页唯一一处"盖章"的视觉隐喻，
+              透明度压到 12%——是纸上的旧印，不是贴纸。 */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -right-6 -top-6 flex h-32 w-32 rotate-12 items-center justify-center rounded-full border-2 border-accent/25 font-serif text-[13px] tracking-[0.3em] text-accent/25"
+          >
+            可预防
+          </div>
+
+          <Quote className="h-7 w-7 text-accent/40" />
+          <p className="mt-5 max-w-2xl font-serif text-[1.4rem] leading-[1.6] tracking-tight md:text-[1.7rem]">
+            被骗的人不是因为笨。
+            <br />
+            是因为那一刻，没有人提醒他该停下来。
+          </p>
+          <p className="mt-5 max-w-lg text-sm leading-[1.85] text-muted-foreground">
+            演练能做的，就是把那个「停下来」的瞬间，提前练成肌肉记忆。
+          </p>
+
+          <div className="mt-9 flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Link
+              href="/train"
+              className="group inline-flex h-12 items-center justify-center gap-2.5 rounded-control bg-primary px-7 text-[15px] font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark active:translate-y-px"
+            >
+              开始随机演练
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+            <span className="text-xs text-muted-foreground">
+              免费 · 无需注册 · 全程约 5 分钟
+            </span>
+          </div>
+        </div>
       </section>
     </div>
   );

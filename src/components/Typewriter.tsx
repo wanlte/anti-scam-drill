@@ -72,7 +72,7 @@ export function Typewriter({
   return (
     <span className={className}>
       {displayed}
-      {!done && <span className="inline-block w-0.5 h-[1em] bg-neutral-400 animate-pulse ml-0.5 align-text-bottom" />}
+      {!done && <span className="ml-0.5 inline-block h-[1em] w-0.5 animate-pulse bg-neutral-500 align-text-bottom" />}
     </span>
   );
 }

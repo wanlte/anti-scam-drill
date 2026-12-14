@@ -14,6 +14,9 @@ interface StageTransitionNoticeProps {
 // 阶段转换提示条。
 // 训练价值在于"让你意识到自己刚被推进了一层"，所以这里只做提醒，不做评判：
 // 前进用警示色（说明对方得手了一步），回退用安全色（说明你顶住了）。
+//
+// 视觉：一条极简横条，左侧 2px 朱砂/青瓷竖线 + 淡底。
+// 不用渐变，也不用整块彩色背景——那会让提示看起来像"庆祝"。
 
 const REASON_TEXT: Record<StageTransitionReason, string> = {
   emotion: '你的回应让对方判断可以继续推进',
@@ -52,22 +55,24 @@ function NoticeBody({ transition, duration }: { transition: StageTransition; dur
     <div
       role="status"
       aria-live="polite"
-      className={`rounded-control border px-3 py-2 text-xs animate-in fade-in slide-in-from-top-1 ${
+      className={`border-l-2 py-2 pl-3 pr-2 ${
         isRollback
-          ? 'border-safe/30 bg-safe-soft text-safe'
-          : 'border-warning/30 bg-warning-soft text-warning'
+          ? 'border-l-safe bg-safe-soft'
+          : 'border-l-accent bg-primary-soft'
       }`}
     >
-      <div className="flex items-center gap-2 font-medium">
-        <Icon className="h-3.5 w-3.5 shrink-0" />
-        <span className="shrink-0">第 {transition.turn} 轮 · 话术链阶段变化</span>
+      <div className="flex items-center gap-2 text-[11px] font-medium tracking-wide">
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${isRollback ? 'text-safe' : 'text-accent'}`} />
+        <span className="shrink-0 text-muted-foreground">
+          第 <span className="tabular font-mono">{transition.turn}</span> 轮 · 话术链阶段变化
+        </span>
       </div>
-      <div className="mt-1 flex items-center gap-1.5 pl-5 text-foreground/80">
-        <span className="font-medium text-foreground">{fromLabel}</span>
-        <ArrowRight className="h-3 w-3 opacity-60" />
-        <span className="font-semibold text-foreground">{toLabel}</span>
+      <div className="mt-1 flex items-center gap-1.5 pl-5 text-[12.5px]">
+        <span className="text-muted-foreground">{fromLabel}</span>
+        <ArrowRight className="h-3 w-3 shrink-0 text-neutral-500" />
+        <span className="font-medium text-foreground">{toLabel}</span>
       </div>
-      <div className="mt-0.5 pl-5 text-[11px] leading-5 opacity-80">
+      <div className="mt-0.5 pl-5 text-[11px] leading-5 text-muted-foreground">
         {REASON_TEXT[transition.reason] ?? '对方调整了话术'}
       </div>
     </div>

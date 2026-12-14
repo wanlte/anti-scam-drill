@@ -7,6 +7,8 @@ import type { TurnRecord, SignalId, Detection } from '@/lib/types';
 // 替代原来单一的"在输入框里追加一句话"——每个选项带类型、带理论依据。
 // 设计原则：防守永远是首选（不会把关系彻底搞僵，还能继续观察），
 // 核实是第二步（真金白银的验证手段），挂断是最后一步（已经基本确认了）。
+//
+// 视觉：浮层是全站唯一允许投影的地方——它确实浮在纸上。
 
 interface Props {
   opens: boolean;
@@ -39,32 +41,39 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
 
   return (
     <>
-      {/* 遮罩 */}
-      <div className="fixed inset-0 z-40 bg-black/30 backdrop-blur-sm" onClick={onClose} />
+      {/* 遮罩。不用 backdrop-blur——毛玻璃是 SaaS 弹窗语言，纸张前面不会有雾 */}
+      <div className="fixed inset-0 z-40 bg-foreground/35" onClick={onClose} />
 
       {/* 面板 */}
-      <div className="fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2 w-[min(500px,92vw)] max-h-[80vh] overflow-y-auto rounded-card border border-border bg-card shadow-lg animate-[fadeIn_.2s_ease-out]">
-        {/* 顶部 */}
+      <div className="paper-card fixed left-1/2 top-1/2 z-50 max-h-[82vh] w-[min(520px,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto shadow-float">
+        {/* 顶部。标题用宋体，阶段标记用档案标签 */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3">
-          <div className="flex items-center gap-2">
-            <LifeBuoy className="h-4 w-4 text-warning" />
-            <span className="font-semibold text-sm">求助指引</span>
-            <span className="rounded-tag bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-              当前处于诈骗{stage}
+          <div className="flex min-w-0 items-center gap-2">
+            <LifeBuoy className="h-4 w-4 shrink-0 text-warning" />
+            <h2 className="font-serif text-[15px] font-semibold leading-none">求助指引</h2>
+            <span className="shrink-0 rounded-tag border border-border px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-muted-foreground">
+              诈骗{stage}
             </span>
           </div>
-          <button onClick={onClose} className="rounded-control p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition">
+          <button
+            onClick={onClose}
+            aria-label="关闭"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* 命中信号 */}
+        {/* 命中信号：朱砂印章式标签，只在这里用红色（必须看一眼） */}
         {hitSignalIds.length > 0 && (
-          <div className="px-4 pt-3">
-            <div className="mb-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">已识别到的风险信号</div>
+          <div className="border-b border-border px-4 py-3">
+            <div className="type-eyebrow mb-2">已识别到的风险信号</div>
             <div className="flex flex-wrap gap-1.5">
               {hitSignalIds.map(s => (
-                <span key={s} className="inline-flex items-center gap-1 rounded-tag bg-danger/10 border border-danger/30 px-2 py-0.5 text-[11px] text-danger">
+                <span
+                  key={s}
+                  className="inline-flex items-center gap-1 rounded-tag border border-accent/40 px-1.5 py-0.5 text-[10.5px] font-medium tracking-wide text-accent"
+                >
                   <AlertTriangle className="h-3 w-3" />
                   {SIGNAL_LABELS[s] ?? s}
                 </span>
@@ -73,44 +82,45 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
           </div>
         )}
 
-        {/* 选项列表 */}
-        <div className="space-y-2 p-4">
-          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-2">选择一个应对方向（点击填入输入框）</div>
-          {options.map((opt, i) => (
-            <button
-              key={i}
-              onClick={() => { onPick(opt.text); onClose(); }}
-              className="w-full rounded-control border border-border bg-card p-3 text-left transition hover:border-primary/40 hover:bg-primary/5 group"
-            >
-              <div className="flex items-start gap-3">
-                <div className={`shrink-0 mt-0.5 h-7 w-7 rounded-control flex items-center justify-center text-sm ${
-                  opt.type === 'defensive' ? 'bg-primary/10 text-primary'
-                  : opt.type === 'verify' ? 'bg-warning/10 text-warning'
-                  : opt.type === 'hangup' ? 'bg-danger/10 text-danger'
-                  : 'bg-neutral-100 text-neutral-600'
+        {/* 选项列表：一条一条的档案条目，用分隔线而非各自成卡 */}
+        <div className="px-4 py-3">
+          <div className="type-eyebrow mb-2">选择一个应对方向（点击填入输入框）</div>
+          <div className="divide-y divide-border border-t border-border">
+            {options.map((opt, i) => (
+              <button
+                key={i}
+                onClick={() => { onPick(opt.text); onClose(); }}
+                className="group flex w-full items-start gap-3 py-3 text-left transition-colors hover:bg-muted/60"
+              >
+                <div className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-control border ${
+                  opt.type === 'defensive' ? 'border-primary/25 bg-primary-soft text-foreground'
+                  : opt.type === 'verify' ? 'border-warning/30 bg-warning-soft text-warning'
+                  : opt.type === 'hangup' ? 'border-danger/30 bg-danger-soft text-danger'
+                  : 'border-border bg-muted text-muted-foreground'
                 }`}>
                   {opt.icon}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="inline-flex items-center gap-1 rounded-tag bg-muted px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
-                      {opt.label}
-                    </span>
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex items-center rounded-tag border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                    {opt.label}
+                  </span>
+                  <div className="mt-1.5 text-[13.5px] leading-[1.75] text-foreground transition-colors group-hover:text-accent">
+                    「{opt.text}」
                   </div>
-                  <div className="text-sm text-foreground leading-relaxed group-hover:text-primary">"{opt.text}"</div>
-                  <div className="mt-1.5 text-[11px] text-muted-foreground leading-relaxed">
-                    <BookOpen className="inline h-3 w-3 mr-1 -mt-0.5" />
+                  <div className="mt-1.5 text-[11px] leading-[1.7] text-muted-foreground">
+                    <BookOpen className="mr-1 -mt-0.5 inline h-3 w-3" />
                     {opt.theory}
                   </div>
                 </div>
-              </div>
-            </button>
-          ))}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* 底部提示 */}
-        <div className="border-t border-border bg-muted/30 px-4 py-3 text-[11px] text-muted-foreground leading-relaxed">
-          💡 提示：实战中，先防守再核实最后挂断，是诈骗受害者最安全的应对顺序。96110 反诈专线 7×24 小时开通。
+        {/* 底部提示：凹陷区 */}
+        <div className="paper-sunk mx-4 mb-4 px-3 py-2.5 text-[11px] leading-[1.8] text-muted-foreground">
+          <span className="mr-1">注意</span>
+          实战中，先防守再核实最后挂断，是诈骗受害者最安全的应对顺序。96110 反诈专线 7×24 小时开通。
         </div>
       </div>
     </>

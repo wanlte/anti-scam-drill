@@ -16,8 +16,9 @@ interface PsychologyDashboardProps {
 }
 
 // 5 维雷达图：一屏之内看清"骗子把你推到了什么形状"。
-// 配色全部走项目语义变量（primary/warning/danger/safe + border/muted），
-// 不再硬编码 blue-500 这类色阶，保证与整体蓝灰调性一致。
+// 配色走项目语义变量：网格与轴线用折痕灰，多边形用墨色，
+// 只有五个数据点各带一个语义色（恐惧=赭石、警觉=青瓷、沉没成本=朱红）。
+// 不用彩色大色块——一张图里五个高饱和色会互相抵消警示性。
 
 const DIMENSIONS: {
   key: keyof EmotionVector;
@@ -39,7 +40,7 @@ const RISK_STYLE: Record<
   safe: { label: '安全', cls: 'text-safe border-safe/30 bg-safe-soft' },
   warning: { label: '注意', cls: 'text-warning border-warning/30 bg-warning-soft' },
   danger: { label: '危险', cls: 'text-danger border-danger/30 bg-danger-soft' },
-  critical: { label: '极危', cls: 'text-danger-foreground border-danger bg-danger' },
+  critical: { label: '极危', cls: 'text-accent border-accent bg-accent-soft' },
 };
 
 export function PsychologyDashboard({ state }: PsychologyDashboardProps) {
@@ -51,19 +52,21 @@ export function PsychologyDashboard({ state }: PsychologyDashboardProps) {
   const risk = RISK_STYLE[riskLevel];
 
   return (
-    <div className="rounded-card border border-border bg-card px-4 py-3 shadow-soft">
+    <div className="rounded-card border border-border bg-card px-4 py-3">
       {/* 顶栏：阶段 · 风险 · 轮次 */}
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-1.5 text-xs text-muted-foreground min-w-0">
-          <Brain className="h-3.5 w-3.5 text-primary shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Brain className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
           <span className="shrink-0">对方阶段</span>
-          <span className="rounded-tag bg-primary-soft px-1.5 py-0.5 font-medium text-primary">
+          <span className="rounded-tag border border-border px-1.5 py-0.5 font-medium text-foreground">
             {stageGoal.label}
           </span>
-          <span className="shrink-0 tabular-nums opacity-70">T{turnCount}</span>
+          <span className="tabular shrink-0 font-mono text-[10.5px] tracking-wide opacity-70">
+            T{turnCount}
+          </span>
         </div>
         <span
-          className={`shrink-0 rounded-tag border px-2 py-0.5 text-[11px] font-medium ${risk.cls}`}
+          className={`shrink-0 rounded-tag border px-1.5 py-0.5 text-[10.5px] font-medium tracking-wide ${risk.cls}`}
         >
           {risk.label}
         </span>
@@ -94,15 +97,15 @@ export function PsychologyDashboard({ state }: PsychologyDashboardProps) {
           />
 
           {/* 5 维精确读数：雷达图看形状，这里看具体数值 */}
-          <div className="grid grid-cols-2 gap-x-3 gap-y-1 pt-1 border-t border-border">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t border-border pt-1.5">
             {DIMENSIONS.map(({ key, label, color }) => (
-              <div key={key} className="flex items-center gap-1.5 text-[11px]">
+              <div key={key} className="flex items-center gap-1.5 text-[10.5px]">
                 <span
                   className="h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ background: color }}
                 />
                 <span className="truncate text-muted-foreground">{label}</span>
-                <span className="ml-auto tabular-nums text-foreground/80">
+                <span className="tabular ml-auto font-mono text-foreground/75">
                   {Math.round(emotionVector[key] * 100)}
                 </span>
               </div>
@@ -112,11 +115,11 @@ export function PsychologyDashboard({ state }: PsychologyDashboardProps) {
       </div>
 
       {/* 阶段防守出口：告诉用户当前这一步该做什么，而不只是打分 */}
-      <div className="mt-2 flex items-start gap-1.5 rounded-control bg-muted/50 px-2.5 py-1.5">
+      <div className="paper-sunk mt-2.5 flex items-start gap-1.5 px-2.5 py-1.5">
         {defenseStrength >= susceptibility
-          ? <ShieldCheck className="h-3 w-3 mt-0.5 shrink-0 text-safe" />
-          : <ShieldAlert className="h-3 w-3 mt-0.5 shrink-0 text-warning" />}
-        <span className="text-[11px] leading-4 text-foreground/70">
+          ? <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-safe" />
+          : <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0 text-warning" />}
+        <span className="text-[11px] leading-[1.6] text-foreground/75">
           {stageGoal.exitPoint}
         </span>
       </div>
@@ -140,10 +143,10 @@ function Readout({
     : 'text-foreground/70';
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <span className="text-[11px] text-muted-foreground">{label}</span>
-      <span className={`text-base font-semibold tabular-nums leading-none ${cls}`}>
+      <span className="text-[10.5px] text-muted-foreground">{label}</span>
+      <span className={`tabular font-mono text-sm font-semibold leading-none ${cls}`}>
         {value}
-        <span className="ml-0.5 text-[10px] font-normal opacity-60">%</span>
+        <span className="ml-0.5 text-[9.5px] font-normal opacity-60">%</span>
       </span>
     </div>
   );
@@ -226,13 +229,13 @@ function RadarChart({ vector }: { vector: EmotionVector }) {
         />
       ))}
 
-      {/* 数据多边形 */}
+      {/* 数据多边形：墨色填充，透明度压到 14%，像铅笔涂过的一层 */}
       <path
         d={polygon}
         fill="var(--primary)"
-        fillOpacity="0.16"
+        fillOpacity="0.14"
         stroke="var(--primary)"
-        strokeWidth="1.5"
+        strokeWidth="1.25"
         strokeLinejoin="round"
         style={{ transition: 'all 300ms cubic-bezier(0.4, 0, 0.2, 1)' }}
       />
@@ -249,7 +252,8 @@ function RadarChart({ vector }: { vector: EmotionVector }) {
         />
       ))}
 
-      {/* 轴标签 */}
+      {/* 轴标签：文字统一墨灰，颜色只留在数据点与读数上。
+          五个标签各染一色会让图看起来像五份不同的东西。 */}
       {axes.map(({ labelPoint, dim }) => (
         <text
           key={dim.key}
@@ -258,7 +262,7 @@ function RadarChart({ vector }: { vector: EmotionVector }) {
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="9"
-          fill={dim.color}
+          fill="var(--muted-foreground)"
           fontWeight="500"
         >
           {dim.label}

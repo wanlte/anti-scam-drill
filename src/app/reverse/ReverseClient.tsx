@@ -276,10 +276,14 @@ export function ReverseClient() {
       />
 
       {/* 消息流 */}
-      <div ref={scrollRef} className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
+      <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
         {turns.length === 0 && (
-          <div className="py-10 text-center text-sm text-muted-foreground">
-            先从"接触"开始，或自己写一句开场白。不要一上来就索要验证码——那不是真实的信任建立过程。
+          <div className="mx-auto max-w-md py-12 text-center">
+            <p className="font-serif text-[15px] leading-[1.7]">先从「接触」开始。</p>
+            <p className="mt-2 text-[12.5px] leading-[1.85] text-muted-foreground">
+              不要一上来就索要验证码——那不是真实的信任建立过程。
+              真实的骗局会先把理由编圆，再谈钱。
+            </p>
           </div>
         )}
         {turns.map(turn => (
@@ -287,8 +291,8 @@ export function ReverseClient() {
         ))}
         {loading && (
           <div className="flex justify-start gap-2">
-            <span className="text-xl leading-none">{civilian.avatar}</span>
-            <div className="rounded-2xl rounded-bl-sm border border-border bg-card px-4 py-2.5 text-sm text-muted-foreground">
+            <span className="mt-1 shrink-0 text-lg leading-none">{civilian.avatar}</span>
+            <div className="rounded-card rounded-bl-tag border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground">
               正在判断是否可信…
             </div>
           </div>
@@ -301,14 +305,17 @@ export function ReverseClient() {
       {/* 输入区 */}
       <div className="shrink-0 border-t border-border bg-card px-4 py-3">
         {turns.length === 0 && (
-          <div className="mb-2 flex flex-wrap gap-2">
+          <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-mono text-[10px] tracking-[0.14em] text-neutral-500">
+              套用示例
+            </span>
             {EXAMPLES.map(ex => (
               <button
                 key={ex.label}
                 type="button"
                 onClick={() => setInput(ex.text)}
                 disabled={isOver}
-                className="rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary hover:text-primary disabled:opacity-40"
+                className="rounded-tag border border-border px-2 py-1 text-[11.5px] text-muted-foreground transition-colors hover:border-neutral-300 hover:text-foreground disabled:opacity-40"
               >
                 {ex.label}
               </button>
@@ -328,14 +335,15 @@ export function ReverseClient() {
             rows={2}
             disabled={isOver || loading}
             placeholder={isOver ? '本局已结束' : loading ? '思考中…' : '输入这一阶段的话术；注意不要只堆威胁词…'}
-            className="flex-1 resize-none rounded-control border border-input bg-card px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="flex-1 resize-none rounded-control border border-input bg-background px-3 py-2 text-[13.5px] leading-[1.75] transition-colors placeholder:text-neutral-500 focus:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => void submit()}
             disabled={!input.trim() || isOver || loading}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground transition hover:bg-primary-dark disabled:opacity-40"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground transition hover:bg-primary-dark disabled:opacity-40"
             title="发送"
+            aria-label="发送"
           >
             <Send className="h-4 w-4" />
           </button>

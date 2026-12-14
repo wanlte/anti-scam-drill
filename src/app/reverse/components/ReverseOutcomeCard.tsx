@@ -17,46 +17,77 @@ interface Props {
   onRestart: () => void;
 }
 
+// 结论页：不再用彩色徽章宣告胜负。
+// 胜负在这里是"盖章"——一枚朱砂印章 + 一句宋体大字，其余说明退到下面当附注。
+// 原因是：这一屏真正要传递的不是"你赢了"，而是"现实中的退出点在哪"。
 export function ReverseOutcomeCard({ session, brief, onRestart }: Props) {
   const won = session.outcome === 'won';
   const exitPoint = brief?.analysis.chain.find(s => s.id === 'request')?.exit;
 
   return (
-    <div className={`rounded-card border p-4 text-sm ${won ? 'border-primary/30 bg-primary/5' : 'border-danger/30 bg-danger/5'}`}>
-      <div className="font-semibold mb-1">
-        {won ? '链路演练完成：普通人未通过核实' : '防御成功：话术链被打断'}
-      </div>
-      <div className="leading-relaxed text-foreground/75 mb-3">{session.outcomeReason}</div>
+    <div className="reveal overflow-hidden rounded-card border border-border bg-card">
+      {/* 结论区：印章 + 宋体大字 */}
+      <div className="border-b border-border p-6 md:p-7">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span className="stamp">{won ? '诱导完成' : '被识破'}</span>
+          <span className="font-mono text-[10.5px] tracking-wide text-neutral-500">
+            {won ? '链路演练完成 · 普通人未通过核实' : '防御成功 · 话术链被打断'}
+          </span>
+        </div>
 
-      {/* 教育核心：退出点与真实案卷，默认展开 */}
+        <p className="mt-4 font-serif text-[1.25rem] leading-[1.55] tracking-tight md:text-[1.4rem]">
+          {won ? '你把他带到了资产层。' : '他在半路停了下来。'}
+          <span className="text-muted-foreground">
+            {won ? '这正是每天真实发生的事。' : '这就是现实中该有的反应。'}
+          </span>
+        </p>
+
+        <p className="mt-3 text-[13px] leading-[1.85] text-foreground/80">{session.outcomeReason}</p>
+      </div>
+
+      {/* 教育核心：退出点与真实案卷，始终展开 */}
       {brief && (
-        <div className="mb-3 space-y-2 rounded-control bg-card p-3 text-xs leading-5">
-          <div>
-            <strong className="text-foreground">现实中的退出点：</strong>
-            <span className="text-muted-foreground">{exitPoint ?? '在资金被转走前，任何一次官方渠道核实都能中止骗局。'}</span>
-          </div>
+        <div className="p-6 md:p-7">
+          <div className="type-eyebrow">现实中的退出点</div>
+          <p className="mt-2.5 text-[13px] leading-[1.85] text-foreground/85">
+            {exitPoint ?? '在资金被转走前，任何一次官方渠道核实都能中止骗局。'}
+          </p>
+
           {brief.record && (
             <a
               href={brief.record.url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-primary hover:underline"
+              className="group mt-4 inline-flex items-start gap-1.5 border-l-2 border-accent/50 pl-3 text-[12.5px] leading-[1.7] text-foreground/80 transition-colors hover:text-accent"
             >
-              查看本局真实案卷：{brief.record.caseTitle}
-              <ExternalLink className="h-3 w-3" />
+              <span>
+                <span className="font-mono text-[10px] tracking-wider text-neutral-500">
+                  本局真实案卷
+                </span>
+                <br />
+                {brief.record.caseTitle}
+              </span>
+              <ExternalLink className="mt-1 h-3 w-3 shrink-0" />
             </a>
           )}
+
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={onRestart}
-        className="inline-flex items-center gap-1.5 rounded-control bg-primary px-4 py-2 text-xs font-medium text-primary-foreground transition hover:bg-primary-dark"
-      >
-        <RotateCcw className="h-3.5 w-3.5" />
-        再来一局
-      </button>
+      {/* 主动作始终在：即使本局没匹配到案卷记录，也要能继续 */}
+      <div className="flex flex-wrap items-center gap-4 border-t border-border p-6 md:p-7">
+        <button
+          type="button"
+          onClick={onRestart}
+          className="inline-flex h-11 items-center gap-1.5 rounded-control bg-primary px-5 text-[13px] font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark active:translate-y-px"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          再来一局
+        </button>
+        <span className="font-mono text-[10.5px] leading-relaxed tracking-wide text-neutral-500">
+          结果已存本地 · 可在历史里回看
+        </span>
+      </div>
     </div>
   );
 }

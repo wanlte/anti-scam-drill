@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LogOut, ShieldCheck, Brain } from 'lucide-react';
+import { LogOut, ShieldCheck, BookOpen, ArrowRight } from 'lucide-react';
 import type { DrillSnapshot, TurnRecord } from '@/lib/types';
 import { getScenario } from '@/data/scenarios';
 import { getFamilyAnalysis, getRelatedCases } from '@/data/cases';
@@ -7,6 +7,9 @@ import { assessDefense, stageFromNodeIndex } from '@/lib/engine/defense';
 
 // 报告页的"话术链—心理机制—退出点"复盘。
 // 区分两类信息：真实案卷来自通报；五阶段是防御结构分析。
+//
+// 这一块回答的是"下次怎么办"，所以版面上它必须比心理曲线更具体：
+// 每条话术后面都跟一句可执行的动作，写在朱砂竖线里，不和解释文字混排。
 
 const STAGE_ORDER = ['contact', 'trust', 'pressure', 'request', 'review'];
 
@@ -34,109 +37,170 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
   const firstExitStage = firstStrongExit ? stageOf(firstStrongExit) : undefined;
 
   return (
-    <section className="rounded-card border border-border bg-card p-5 space-y-5">
-      <div>
-        <div className="text-xs text-muted-foreground mb-1">话术链复盘 · 防御结构分析</div>
-        <h2 className="text-lg font-semibold tracking-tight">你在哪个阶段被带着走，又在哪里可以退出</h2>
-        <p className="mt-2 text-sm leading-6 text-foreground/75">{analysis.whyItWorks}</p>
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {analysis.principles.map(p => (
-            <span key={p} className="rounded-full bg-primary-soft px-2 py-0.5 text-[11px] text-primary">{p}</span>
+    <section className="paper-card px-5 py-6 md:px-9 md:py-8">
+      <div className="type-eyebrow">话术链复盘 · 防御结构分析</div>
+      <h2 className="type-title mt-2">你在哪个阶段被带着走，又在哪里可以退出</h2>
+      <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
+        {analysis.whyItWorks}
+      </p>
+
+      {/* 心理学机制：不做彩色胶囊，用「」括起来的一行标签 */}
+      <div className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 border-l-2 border-accent/50 pl-3.5">
+        <span className="font-mono text-[10px] tracking-[0.12em] text-neutral-500">机制</span>
+        <span className="text-[12.5px] leading-relaxed text-foreground/80">
+          {analysis.principles.map((p, i) => (
+            <span key={p}>
+              {i > 0 && <span className="mx-1.5 text-neutral-300">·</span>}
+              「{p}」
+            </span>
           ))}
+        </span>
+      </div>
+
+      {/* 五阶段推进图。等宽五格 + 分隔线，走过的格标出你在这儿说了几轮。 */}
+      <div className="mt-7">
+        <div className="flex items-baseline justify-between gap-3">
+          <div className="type-eyebrow">五阶段</div>
+          <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+            {firstExitStage ? '✓ 标出你最早能退出的那一格' : '本次无有效退出点'}
+          </div>
+        </div>
+        <div className="mt-3 grid gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-5">
+          {STAGE_ORDER.map((id, index) => {
+            const stage = analysis.chain.find(s => s.id === id);
+            if (!stage) return null;
+            const visited = stageTurns.get(id) ?? 0;
+            const isExit = firstExitStage === id;
+            return (
+              <div
+                key={id}
+                className={`bg-card px-3 py-3 ${visited > 0 ? 'bg-warning-soft/50' : ''}`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11.5px] font-semibold">
+                    <span className="tabular font-mono text-[10px] text-neutral-500">
+                      {index + 1}.
+                    </span>{' '}
+                    {stage.label}
+                  </span>
+                  {isExit && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-safe" aria-hidden />}
+                </div>
+                <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+                  {visited > 0 ? `你的回应 ${visited} 轮` : '本次未进入'}
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
-      <div className="grid sm:grid-cols-5 gap-2">
-        {STAGE_ORDER.map((id, index) => {
-          const stage = analysis.chain.find(s => s.id === id);
-          if (!stage) return null;
-          const visited = stageTurns.get(id) ?? 0;
-          const isExit = firstExitStage === id;
-          return (
-            <div
-              key={id}
-              className={`rounded-control border p-3 ${visited > 0 ? 'border-warning/30 bg-warning-soft/40' : 'border-border bg-muted/40'}`}
-            >
-              <div className="flex items-center justify-between gap-1">
-                <span className="text-[11px] font-semibold">{index + 1}. {stage.label}</span>
-                {isExit && <ShieldCheck className="h-3.5 w-3.5 text-safe" />}
-              </div>
-              <div className="mt-1 text-[10px] text-muted-foreground">
-                {visited > 0 ? `你的回应 ${visited} 轮` : '本次未进入'}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">每一步的退出动作</h3>
-        {analysis.chain.map((stage, i) => {
-          const turnsHere = snapshot.turns.filter(t => stageOf(t) === stage.id);
-          return (
-            <div key={stage.id} className="rounded-control border border-border p-3">
-              <div className="text-xs font-semibold mb-1">{i + 1}. {stage.label}</div>
-              <p className="text-sm leading-6 text-foreground/75">{stage.tactic}</p>
-              <p className="mt-1 text-xs leading-5 text-safe flex gap-1.5">
-                <LogOut className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                {stage.exit}
-              </p>
-              {turnsHere.length > 0 && (
-                <div className="mt-2 space-y-1 border-t border-border pt-2">
-                  {turnsHere.map(t => {
-                    const d = t.defense ?? assessDefense(t.userText);
-                    return (
-                      <div key={t.turnIndex} className="text-xs leading-5 text-muted-foreground">
-                        <span className="text-foreground/80">你的回应：“{t.userText}”</span>
-                        <span className="ml-1 text-primary">· {d.label}</span>
-                        <span className="ml-1">（防守质量 {Math.round(d.quality * 100)}%）</span>
-                      </div>
-                    );
-                  })}
+      {/* 逐步退出动作 */}
+      <div className="mt-7">
+        <div className="type-eyebrow">每一步的退出动作</div>
+        <ol className="mt-3 divide-y divide-border border-y border-border">
+          {analysis.chain.map((stage, i) => {
+            const turnsHere = snapshot.turns.filter(t => stageOf(t) === stage.id);
+            return (
+              <li key={stage.id} className="py-4">
+                <div className="flex items-baseline gap-2">
+                  <span className="tabular font-mono text-[10.5px] text-neutral-500">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <h3 className="text-[13.5px] font-semibold text-foreground">{stage.label}</h3>
                 </div>
-              )}
-            </div>
-          );
-        })}
+
+                <p className="mt-1.5 text-[12.5px] leading-[1.8] text-muted-foreground">
+                  {stage.tactic}
+                </p>
+
+                <p className="mt-2 flex gap-1.5 border-l-2 border-accent pl-3 text-[12.5px] leading-[1.8] text-foreground/85">
+                  <LogOut className="mt-1 h-3 w-3 shrink-0 text-accent" aria-hidden />
+                  <span>
+                    <span className="font-semibold text-accent">退出动作　</span>
+                    {stage.exit}
+                  </span>
+                </p>
+
+                {turnsHere.length > 0 && (
+                  <ul className="mt-2.5 space-y-1.5 pl-3">
+                    {turnsHere.map(t => {
+                      const d = t.defense ?? assessDefense(t.userText);
+                      return (
+                        <li
+                          key={t.turnIndex}
+                          className="text-[11.5px] leading-[1.75] text-muted-foreground"
+                        >
+                          <span className="font-mono text-[10px] text-neutral-500">
+                            {String(t.turnIndex + 1).padStart(2, '0')}
+                          </span>{' '}
+                          <span className="text-foreground/75">「{t.userText}」</span>{' '}
+                          <span className="text-foreground/70">· {d.label}</span>{' '}
+                          <span className="tabular">（防守质量 {Math.round(d.quality * 100)}%）</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </div>
 
       {firstStrongExit ? (
-        <div className="rounded-control border border-safe/30 bg-safe-soft p-3 text-sm leading-6 text-safe">
-          <strong>有效退出：</strong>
-          第 {firstStrongExit.turnIndex + 1} 轮，你做出了“{firstStrongExit.defense?.label ?? assessDefense(firstStrongExit.userText).label}”动作。
-          {firstStrongExit.turnIndex > 0
-            ? '如果更早一轮完成核实或拒绝资产操作，暴露深度还可以进一步降低。'
-            : '你在早期就切断了对方的推进空间。'}
+        <div className="mt-6 rounded-card border border-safe/35 bg-safe-soft px-4 py-4">
+          <div className="type-eyebrow text-safe">有效退出</div>
+          <p className="mt-1.5 text-[13px] leading-[1.85] text-safe">
+            第 <span className="tabular font-semibold">{firstStrongExit.turnIndex + 1}</span> 轮，你做出了「
+            {firstStrongExit.defense?.label ?? assessDefense(firstStrongExit.userText).label}」动作。
+            {firstStrongExit.turnIndex > 0
+              ? '如果更早一轮完成核实或拒绝资产操作，暴露深度还可以进一步降低。'
+              : '你在早期就切断了对方的推进空间。'}
+          </p>
         </div>
       ) : (
-        <div className="rounded-control border border-danger/30 bg-danger-soft p-3 text-sm leading-6 text-danger">
-          <strong>本次没有出现明确的有效退出动作。</strong>
-          下次至少完成一次独立渠道核实，或明确拒绝转账、验证码、屏幕共享；发现异常时直接终止并拨打 96110。
+        <div className="mt-6 rounded-card border border-danger/35 bg-danger-soft px-4 py-4">
+          <div className="type-eyebrow text-danger">本次没有出现有效退出动作</div>
+          <p className="mt-1.5 text-[13px] leading-[1.85] text-danger/90">
+            下次至少完成一次独立渠道核实，或明确拒绝转账、验证码、屏幕共享；发现异常时直接终止并拨打 96110。
+          </p>
         </div>
       )}
 
       {related.length > 0 && (
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <h3 className="flex items-center gap-1.5 text-sm font-semibold">
-              <Brain className="h-4 w-4 text-primary" /> 同类真实案卷
-            </h3>
-            <Link href="/cases" className="text-xs text-primary hover:underline">查看全部 34 条 →</Link>
+        <div className="mt-7 border-t border-border pt-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <div className="type-eyebrow inline-flex items-center gap-1.5">
+              <BookOpen className="h-3 w-3" aria-hidden />
+              同类真实案卷
+            </div>
+            <Link
+              href="/cases"
+              className="group inline-flex items-center gap-1 text-[11.5px] text-accent transition hover:underline"
+            >
+              查看全部案卷
+              <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </Link>
           </div>
-          <div className="space-y-2">
+          <ul className="mt-3 divide-y divide-border border-y border-border">
             {related.map(c => (
-              <a
-                key={c.id}
-                href={c.url}
-                target="_blank"
-                rel="noreferrer"
-                className="block rounded-control bg-muted p-3 text-sm hover:bg-muted/70 transition"
-              >
-                <div className="font-medium leading-6">{c.caseTitle}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">{c.sourceName} · {c.publishedAt}</div>
-              </a>
+              <li key={c.id}>
+                <a
+                  href={c.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group block py-2.5 transition-colors hover:bg-muted/60"
+                >
+                  <div className="text-[13px] leading-[1.7] text-foreground group-hover:text-accent">
+                    {c.caseTitle}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] tracking-wide text-neutral-500">
+                    {c.sourceName} · {c.publishedAt}
+                  </div>
+                </a>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
       )}
     </section>

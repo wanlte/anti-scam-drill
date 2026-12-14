@@ -7,23 +7,37 @@ interface Props {
   maxTurns: number;
 }
 
+// 状态条：两个数字 + 一条进度。它承担的是仪表盘职责，不该抢对话的注意力——
+// 所以压低到 32px 高、用 3px 细槽、数字等宽，标签用 10.5px 档案体。
 export function ChatStatusStrip({ dangerScore, threshold, turns, maxTurns }: Props) {
   const pct = Math.min(100, Math.round((dangerScore / threshold) * 100));
-  const barColor = pct >= 80 ? 'bg-danger' : pct >= 50 ? 'bg-warning' : 'bg-primary';
+  const barColor = pct >= 80 ? 'bg-danger' : pct >= 50 ? 'bg-warning' : 'bg-foreground/40';
+  const critical = pct >= 80;
 
   return (
-    <div className="flex items-center gap-3 border-b border-border/60 bg-card px-4 py-1.5">
-      <span className="shrink-0 text-[11px] text-muted-foreground">警惕值</span>
-      <div className="h-1 flex-1 overflow-hidden rounded-full bg-neutral-200">
+    <div className="flex items-center gap-3 border-b border-border bg-muted/40 px-4 py-2">
+      <span
+        className={`shrink-0 font-mono text-[10.5px] tracking-[0.12em] ${
+          critical ? 'text-danger' : 'text-neutral-500'
+        }`}
+      >
+        警惕值
+      </span>
+      <div className="h-[3px] flex-1 overflow-hidden rounded-tag bg-neutral-300">
         <div
-          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+          className={`h-full transition-all duration-300 ${barColor}`}
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className={`shrink-0 text-[11px] tabular-nums ${pct >= 80 ? 'text-danger font-medium' : 'text-muted-foreground'}`}>
+      <span
+        className={`tabular shrink-0 font-mono text-[10.5px] ${
+          critical ? 'font-medium text-danger' : 'text-muted-foreground'
+        }`}
+      >
         {dangerScore.toFixed(1)}/{threshold}
       </span>
-      <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
+      <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
+      <span className="tabular shrink-0 font-mono text-[10.5px] text-muted-foreground">
         {turns}/{maxTurns} 轮
       </span>
     </div>

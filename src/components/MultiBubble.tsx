@@ -91,7 +91,11 @@ function SplitView({ parts, delays, onDone, renderPart }: SplitViewProps) {
     return (
       <div
         key={key}
-        className={isTyping ? 'px-3 py-2' : 'px-3 py-2 bg-neutral-100 rounded-lg text-sm'}
+        className={
+          isTyping
+            ? 'px-3 py-2'
+            : 'rounded-control bg-muted px-3 py-2 text-[13.5px] leading-[1.75]'
+        }
       >
         {content}
       </div>

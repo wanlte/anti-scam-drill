@@ -284,12 +284,17 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   ) : undefined;
 
   return (
-    <div className="mx-auto max-w-5xl px-3 py-4">
-      {/* 演练控制条放在手机外面：进度、结束。这些是"训练系统的外壳"，不该混进手机界面 */}
-      <div className="mb-2 flex items-center justify-between gap-3 px-1">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <ShieldAlert className="h-3.5 w-3.5 text-warning" />
-          <span>{blind ? '盲抽演练 · 对方身份未知' : '演练进行中'}</span>
+    <div className="mx-auto max-w-6xl px-4 py-5">
+      {/* 演练控制条放在手机外面：进度、结束。这些是"训练系统的外壳"，不该混进手机界面。
+          所以它用卷宗语言（宋体标题、档案编号、朱砂标记），与手机内部完全是两套视觉——
+          这种断裂是刻意的：它提醒你"你在看一份记录"，而不是"你在用一台手机"。 */}
+      <div className="mb-3 flex items-end justify-between gap-3 border-b border-border pb-2.5">
+        <div className="flex items-baseline gap-2.5">
+          <span className="type-eyebrow">演练记录</span>
+          <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
+            <ShieldAlert className="h-3 w-3 text-warning" aria-hidden />
+            {blind ? '盲抽 · 对方身份未知' : '进行中'}
+          </span>
         </div>
         <TurnProgress currentNodeIndex={store.currentNodeIndex} totalNodes={totalNodes} />
       </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { Camera } from 'lucide-react';
 import type { DrillMetrics, DrillSnapshot } from '@/lib/types';
 
 interface ImageExporterProps {
@@ -10,6 +11,16 @@ interface ImageExporterProps {
 
 // 纯 canvas 手绘，不引任何第三方库。
 // 导出一张 600×900 的 PNG 图卡。
+//
+// 配色跟随「卷宗」：宣纸底、墨字、朱砂只给损失项。
+// 这里不能用 CSS 变量——canvas 不读 class，只能重复一份色值。
+
+const INK = '#1a1611';
+const PAPER = '#faf7f2';
+const RULE = '#e5ddd0';
+const ACCENT = '#a8322a';
+const MUTED = '#6b6253';
+const FAINT = '#8a8070';
 
 export function ImageExporter({ snapshot, metrics }: ImageExporterProps) {
   const download = useCallback(() => {
@@ -20,17 +31,17 @@ export function ImageExporter({ snapshot, metrics }: ImageExporterProps) {
     if (!ctx) return;
 
     // 背景
-    ctx.fillStyle = '#fafafa';
+    ctx.fillStyle = PAPER;
     ctx.fillRect(0, 0, 600, 900);
 
     // 标题
-    ctx.fillStyle = '#2b6cb0';
-    ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = INK;
+    ctx.font = 'bold 26px "Songti SC", SimSun, Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('反诈演练场 · 训练报告', 300, 60);
+    ctx.fillText('反诈演练场 · 训练报告', 300, 58);
 
     // 分隔线
-    ctx.strokeStyle = '#e2e8f0';
+    ctx.strokeStyle = RULE;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(40, 80);
@@ -38,85 +49,92 @@ export function ImageExporter({ snapshot, metrics }: ImageExporterProps) {
     ctx.stroke();
 
     // 场景信息
-    ctx.fillStyle = '#666';
-    ctx.font = '14px system-ui';
+    ctx.fillStyle = MUTED;
+    ctx.font = '14px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`场景：${snapshot.scenarioId} · 共 ${snapshot.turns.length} 轮对话`, 300, 108);
+    ctx.fillText(`场景：${snapshot.scenarioId} · 共 ${snapshot.turns.length} 轮对话`, 300, 110);
 
     // 评分大数字
-    ctx.fillStyle = metrics.level === 'critical' ? '#c53030'
-      : metrics.level === 'danger' ? '#c53030'
-      : metrics.level === 'warning' ? '#dd6b20'
-      : '#2f855a';
-    ctx.font = 'bold 120px system-ui';
+    ctx.fillStyle = metrics.level === 'critical' || metrics.level === 'danger'
+      ? ACCENT
+      : metrics.level === 'warning'
+      ? '#96701a'
+      : '#2c6b57';
+    ctx.font = 'bold 112px Georgia, "Songti SC", serif';
     ctx.textAlign = 'center';
-    ctx.fillText(String(metrics.score), 300, 260);
+    ctx.fillText(String(metrics.score), 300, 258);
 
     // 等级标签
     const levelLabel = { safe: '优秀', warning: '良好', danger: '警惕', critical: '高风险' }[metrics.level];
-    ctx.fillStyle = ctx.fillStyle;
-    ctx.font = 'bold 20px system-ui';
-    ctx.fillText(levelLabel, 300, 295);
+    ctx.font = 'bold 18px system-ui, "PingFang SC", sans-serif';
+    ctx.fillText(levelLabel, 300, 292);
 
     // 一句话总结
-    ctx.fillStyle = '#333';
-    ctx.font = '16px system-ui';
+    ctx.fillStyle = INK;
+    ctx.font = '15px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
-    wrapText(ctx, metrics.summary, 300, 340, 520, 24);
+    wrapText(ctx, metrics.summary, 300, 336, 520, 24);
 
     // 四指标
-    ctx.fillStyle = '#2b6cb0';
-    ctx.font = 'bold 16px system-ui';
+    ctx.fillStyle = FAINT;
+    ctx.font = 'bold 13px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText('关键指标', 40, 440);
-    ctx.fillStyle = '#333';
-    ctx.font = '14px system-ui';
+    ctx.strokeStyle = RULE;
+    ctx.beginPath();
+    ctx.moveTo(40, 450);
+    ctx.lineTo(560, 450);
+    ctx.stroke();
 
     const items = [
       ['独立识别率', `${Math.round(metrics.metrics.recognitionRate * 100)}%`],
       ['挽回率', `${Math.round(metrics.metrics.recoveryRate * 100)}%`],
       ['暴露深度', `${Math.round((1 - metrics.metrics.exposureDepth) * 100)}%`],
-      ['资产层漏检', metrics.metrics.assetMiss === 1 ? '⚠ 有漏检' : '✓ 无漏检'],
+      ['资产层漏检', metrics.metrics.assetMiss === 1 ? '有漏检' : '无漏检'],
     ];
     items.forEach(([label, val], i) => {
-      const y = 475 + i * 30;
-      ctx.fillStyle = '#555';
+      const y = 478 + i * 30;
+      ctx.font = '14px system-ui, "PingFang SC", sans-serif';
+      ctx.fillStyle = MUTED;
       ctx.textAlign = 'left';
       ctx.fillText(label, 40, y);
-      ctx.fillStyle = i === 3 && metrics.metrics.assetMiss === 1 ? '#c53030' : '#2b6cb0';
+      ctx.fillStyle = i === 3 && metrics.metrics.assetMiss === 1 ? ACCENT : INK;
       ctx.textAlign = 'right';
       ctx.fillText(val, 560, y);
     });
 
     // 信号汇总
-    ctx.fillStyle = '#2b6cb0';
-    ctx.font = 'bold 16px system-ui';
+    ctx.fillStyle = FAINT;
+    ctx.font = 'bold 13px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('信号汇总', 40, 620);
+    ctx.fillText('信号汇总', 40, 618);
+    ctx.strokeStyle = RULE;
+    ctx.beginPath();
+    ctx.moveTo(40, 628);
+    ctx.lineTo(560, 628);
+    ctx.stroke();
 
-    let y = 655;
-    let idx = 0;
+    let y = 656;
     for (const [sig, info] of metrics.signalBreakdown.entries()) {
       if (y > 820) {
-        ctx.fillStyle = '#666';
-        ctx.font = '12px system-ui';
+        ctx.fillStyle = FAINT;
+        ctx.font = '12px system-ui, "PingFang SC", sans-serif';
         ctx.textAlign = 'left';
         ctx.fillText('… 更多信号见完整版报告', 40, y);
         break;
       }
-      ctx.fillStyle = info.isAsset ? '#c53030' : '#dd6b20';
-      ctx.font = '14px system-ui';
+      ctx.fillStyle = info.isAsset ? ACCENT : MUTED;
+      ctx.font = '14px system-ui, "PingFang SC", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(`• ${sig} × ${info.count}`, 40, y);
+      ctx.fillText(`· ${sig} × ${info.count}`, 40, y);
       y += 26;
-      idx++;
     }
 
     // 页脚
-    ctx.fillStyle = '#999';
-    ctx.font = '12px system-ui';
+    ctx.fillStyle = FAINT;
+    ctx.font = '12px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('反诈演练场 · 数据不出浏览器 · 由 AI 驱动', 300, 875);
+    ctx.fillText('反诈演练场 · 数据不出浏览器 · 由 AI 驱动', 300, 872);
 
     // 下载
     canvas.toBlob((blob) => {
@@ -135,10 +153,11 @@ export function ImageExporter({ snapshot, metrics }: ImageExporterProps) {
   return (
     <button
       onClick={download}
-      className="inline-flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-2 text-sm hover:border-primary hover:bg-neutral-50 transition"
+      className="inline-flex h-11 items-center gap-2 rounded-control border border-border bg-card px-4 text-[13px] font-medium text-foreground transition-colors hover:border-neutral-300 hover:bg-muted"
       title="下载报告图卡为 PNG 图片"
     >
-      📷 导出图卡
+      <Camera className="h-4 w-4 text-muted-foreground" />
+      导出图卡
     </button>
   );
 }

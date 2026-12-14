@@ -1,66 +1,111 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   「卷宗」设计系统
+   --------------------------------------------------------------------------
+   这个产品不是 SaaS 后台，是一份摊开的诈骗案卷。
+
+   所以这里没有信任蓝、没有柔和卡片投影、没有 12px 圆角——那些是
+   "我们在做一个友好的工具"的视觉语言，与"你此刻可能正处在危险里"相反。
+   上一版界面看起来像练习题，配色是第一层原因。
+
+   纸是暖的（宣纸 #faf7f2，长文阅读不刺眼）；
+   字是墨的（#1a1611，带暖调——纯黑压在纸上太硬，像印刷油墨）；
+   线是旧纸的折痕（#e5ddd0），分层靠边框与明度，不靠投影；
+   唯一的高饱和留给一枚朱砂印章（#a8322a），只在必须注意时出现。
+
+   中文排版另做一套：标题用宋体（刊物/公文气质），正文用黑体。
+   宋黑混排是中文编辑设计的经典手法，比全站黑体更有层次。
+   ========================================================================== */
+
 :root {
-  /* 设计取向：浅色信任蓝（参考 Stripe 的低饱和浅色 + Vercel 的克制度 + Linear 的排版） */
-  --background: #f7f9fc;
-  --foreground: #16202e;
-  --card: #ffffff;
-  --card-foreground: #16202e;
-  --border: #e6ebf2;
-  --input: #d8e0ea;
+  /* ---- 纸：背景层 ---- */
+  --background: #faf7f2; /* 宣纸底，比纯白暖 */
+  --foreground: #1a1611; /* 墨字 */
+  --card: #ffffff; /* 卡片比底色更亮，靠明度差分层 */
+  --card-foreground: #1a1611;
+  --border: #e5ddd0; /* 暖灰折痕线 */
+  --input: #d5cab8;
+  --muted: #f3eee5; /* 凹陷区：引用、表头、代码块 */
+  --muted-foreground: #6b6253;
 
-  /* 柔和区块底色与灰蓝次要文字（替代散落的 neutral 灰，统一蓝灰调性） */
-  --muted: #f1f5f9;
-  --muted-foreground: #5b6b7f;
+  /* ---- 墨：主色 ----
+     主 CTA 是黑底白字。最克制的强对比，也最贵。
+     不用红做主色——36 处 bg-primary 全变红会视觉过载，红会失去警示力。 */
+  --primary: #1a1611;
+  --primary-foreground: #faf7f2;
+  --primary-light: #4a4238;
+  --primary-dark: #000000;
+  --primary-soft: #efe8da;
 
-  /* 主色：稳重信任蓝，传达"理性、工具、官方可信"，避免高饱和促销感 */
-  --primary: #2456d6;
-  --primary-foreground: #ffffff;
-  --primary-light: #5b82e8;
-  --primary-dark: #1b3fa6;
-  --primary-soft: #eaf0fe;
+  /* ---- 朱砂：唯一强调色 ----
+     印泥红。只给"必须看一眼"的地方：关键结论、损失金额、印章标记。 */
+  --accent: #a8322a;
+  --accent-foreground: #ffffff;
+  --accent-soft: #f7e8e5;
 
-  /* 警示琥珀：训练中提示"你该注意"但还不是致命，降饱和不制造焦虑 */
-  --warning: #d97706;
+  /* ---- 赭石：警戒 ----
+     不用亮黄 #f59e0b——那是促销色。旧档案的霉斑更接近这个调。 */
+  --warning: #96701a;
   --warning-foreground: #ffffff;
-  --warning-light: #f59e0b;
-  --warning-soft: #fef3e2;
+  --warning-light: #b8860b;
+  --warning-soft: #f9f1e0;
 
-  /* 风险朱红：资产层高危信号，红灯、致命级，仅功能性出现 */
-  --danger: #d14343;
+  /* ---- 朱红：损失与致命 ---- */
+  --danger: #b3261e;
   --danger-foreground: #ffffff;
-  --danger-light: #e56161;
-  --danger-soft: #fdecec;
+  --danger-light: #d13b31;
+  --danger-soft: #fbe9e7;
 
-  /* 安全翠绿：用户识别出信号、拒绝、被挽回 */
-  --safe: #2e9e6b;
+  /* ---- 松绿：识破与挽回 ----
+     不用鲜绿，用青瓷绿。鲜绿在这套暖纸色里会跳出来，像贴了个标签。 */
+  --safe: #2c6b57;
   --safe-foreground: #ffffff;
-  --safe-light: #45b385;
-  --safe-soft: #e8f6f0;
+  --safe-light: #3d8a71;
+  --safe-soft: #e8f1ed;
 
-  /* 中性蓝灰阶：信号徽章、时间线，向 slate 靠拢保持冷调统一 */
-  --neutral-50: #f8fafc;
-  --neutral-100: #f1f5f9;
-  --neutral-200: #e2e8f0;
-  --neutral-300: #cbd5e1;
-  --neutral-500: #64748b;
-  --neutral-600: #475569;
-  --neutral-700: #334155;
-  --neutral-900: #0f172a;
+  /* ---- 暖灰阶：替代原来的冷 slate ---- */
+  --neutral-50: #faf7f2;
+  --neutral-100: #f3eee5;
+  --neutral-200: #e5ddd0;
+  --neutral-300: #d5cab8;
+  --neutral-500: #8a8070;
+  --neutral-600: #6b6253;
+  --neutral-700: #4a4238;
+  --neutral-900: #1a1611;
 
-  /* 统一圆角尺度：标签 6 / 控件 8 / 卡片 12，杜绝随机圆角 */
-  --radius-tag: 6px;
-  --radius-control: 8px;
-  --radius-card: 12px;
+  /* ---- 圆角：印刷品没有 12px 圆角 ----
+     6/8/12 收紧到 2/4/6。这一步比换色更能去掉"SaaS 感"。 */
+  --radius-tag: 2px;
+  --radius-control: 4px;
+  --radius-card: 6px;
 
-  /* 克制阴影：默认卡片无重阴影，仅浮层与 hover 使用极柔和投影 */
-  --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-float: 0 12px 28px -8px rgba(16, 24, 40, 0.12), 0 3px 8px -3px rgba(16, 24, 40, 0.06);
-  --shadow-primary: 0 8px 18px -6px rgba(36, 86, 214, 0.28);
+  /* ---- 阴影：几乎不用 ----
+     默认卡片零阴影，靠 1px 边框站立。只有浮动层才给实投影。 */
+  --shadow-soft: 0 1px 0 rgba(120, 100, 70, 0.05);
+  --shadow-float: 0 18px 40px -16px rgba(40, 30, 15, 0.18),
+    0 2px 6px -2px rgba(40, 30, 15, 0.08);
+  --shadow-primary: 0 2px 0 rgba(26, 22, 17, 0.18);
 
-  /* 统一动效时长：快速、克制，遵循三站 150-200ms 区间 */
-  --duration-fast: 150ms;
-  --duration-base: 200ms;
+  /* ---- 动效：短、克制 ---- */
+  --duration-fast: 140ms;
+  --duration-base: 220ms;
+
+  /* ---- 字体 ----
+     标题：宋体。大字号下宋体的横细竖粗比黑体有力量，像剥印的公文。
+     正文：黑体。中文需要更松的行高（1.75），1.6 会挤。
+     等宽：数字与代码。 */
+  --font-cn-serif: "Songti SC", "SimSun", "Source Han Serif SC",
+    "Noto Serif SC", "STSong", Georgia, serif;
+  --font-cn-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display",
+    "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans",
+    "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui,
+    sans-serif;
+  --font-code: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace,
+    Consolas, "Noto Sans Mono", monospace;
+
+  /* 纸纤维噪点：极淡，只为打破纯色平面。透明度低到不干扰阅读。 */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
 }
 
 @theme inline {
@@ -74,6 +119,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-light: var(--primary-light);
   --color-primary-dark: var(--primary-dark);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-warning-light: var(--warning-light);
@@ -103,37 +151,53 @@
   --shadow-soft: var(--shadow-soft);
   --shadow-float: var(--shadow-float);
   --shadow-primary: var(--shadow-primary);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-cn-sans);
+  --font-serif: var(--font-cn-serif);
+  --font-mono: var(--font-code);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  /* 启用已引入的 Geist（英文/数字），中文回退系统字体，告别 Arial */
-  font-family: var(--font-geist-sans), "PingFang SC", "Hiragino Sans GB",
-    "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
-  line-height: 1.6;
+  font-family: var(--font-cn-sans);
+  /* 中文行高 1.75：字面无衬线时，1.6 会让密排汉字发闷 */
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* 中文标点挤压：让「」《》不占满一个字宽，行末更整齐 */
+  font-feature-settings: "halt" 1;
 }
 
-/* 基础可访问性 */
+/* 纸纤维。fixed 铺满视口，不随滚动重复。pointer-events 关闭避免挡交互，
+   只铺在内容之下——只在空白处可见，正常阅读时几乎察觉不到。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: var(--paper-grain);
+}
+
+/* 基础可访问性：焦点环用朱砂，全站唯一的红点也承担"你正在操作这里"的提示 */
 :focus-visible {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 @layer base {
-  /* 标题轻微负字距：Geist 英文/数字更精致紧凑，对中文影响极小 */
+  /* 标题走宋体。中文大标题用宋体是刊物做法，字重只到 600——
+     宋体本身横细竖粗已有对比，再加重会糊成一团。 */
   h1,
   h2,
   h3 {
-    letter-spacing: -0.015em;
-    line-height: 1.25;
+    font-family: var(--font-cn-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.22;
   }
 
-  /* 统一交互元素过渡节奏，快速克制，杜绝拖沓动画 */
+  /* 交互元素过渡：短、直接，不做拖沓动画 */
   a,
   button,
   input,
@@ -143,14 +207,128 @@ body {
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* 选中文本与品牌色协调 */
+  /* 选中文本：淡朱砂底，像用红笔划过 */
   ::selection {
-    background: var(--primary-soft);
-    color: var(--primary-dark);
+    background: var(--accent-soft);
+    color: var(--accent);
   }
 }
 
-/* 尊重系统"减弱动态效果"设置：关闭非必要动效 */
+/* ==========================================================================
+   排版工具类
+   ========================================================================== */
+
+@layer components {
+  /* 展示级标题：宋体 + 收紧字距 + 紧行高。clamp 让它自然响应，不堆断点 */
+  .type-display {
+    font-family: var(--font-cn-serif);
+    font-weight: 600;
+    font-size: clamp(2rem, 5.2vw, 3.4rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+
+  .type-title {
+    font-family: var(--font-cn-serif);
+    font-weight: 600;
+    font-size: clamp(1.35rem, 2.6vw, 1.85rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  /* 眉标：极小、拉开字距的"栏目名"。用于每个区块开头的分类标记 */
+  .type-eyebrow {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+  }
+
+  /* 导语：比正文大一号、行高更松、颜色偏灰 */
+  .type-lead {
+    font-size: 1.0625rem;
+    line-height: 1.85;
+    color: var(--muted-foreground);
+  }
+
+  /* 卷宗封条：一条朱砂细线。全站少数的装饰，标记"这一块是重点" */
+  .rule-accent {
+    height: 2px;
+    width: 2.5rem;
+    background: var(--accent);
+  }
+
+  /* 印章：朱砂方框 + 字距。给"已识破""已验证"这类结论用 */
+  .stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.125rem 0.4375rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-tag);
+    color: var(--accent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+  }
+
+  /* 卡片：白纸 + 1px 折痕，零投影。hover 只加深边框，不做位移——
+     卷宗不会自己飘起来。 */
+  .paper-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .paper-card:hover {
+    border-color: var(--neutral-300);
+  }
+
+  /* 凹陷区：引用、原文摘录。用内阴影而不是边框，像压进纸里 */
+  .paper-sunk {
+    background: var(--muted);
+    border-radius: var(--radius-control);
+    box-shadow: inset 0 1px 2px rgba(120, 100, 70, 0.06);
+  }
+
+  /* 数字统一等宽：报告里的分数、金额、轮次对齐才不跳 */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+}
+
+/* ==========================================================================
+   入场动效：淡入
+   只做一次，不做循环。诈骗演练的界面不该有"活泼"的律动。
+   ========================================================================== */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 关键：不用 animation-fill-mode: both。
+   若用 both，浏览器在后台标签页或未获焦时会暂停动画，元素就永久停在
+   opacity:0 的第一帧——整页白屏。基态就是可见的，动画只负责"入场"。
+   这样即使动画完全不执行，内容也照常呈现。
+
+   同理不做 nth-child 交错延迟：延迟期间元素已可见，动画一启动又跳回
+   透明，会造成闪烁。入场动画只该有"淡入"这一个动作。 */
+.reveal {
+  animation: rise 480ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 尊重系统"减弱动态效果"设置 */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

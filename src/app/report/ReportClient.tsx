@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { loadHistory } from '@/lib/storage';
 import { buildReport } from '@/lib/score/metrics';
@@ -13,6 +14,12 @@ import { EvidencePanel } from '@/components/EvidencePanel';
 import { StageDebrief } from '@/components/StageDebrief';
 import { PsychologyTimeline, hasPsychologyData } from '@/components/PsychologyTimeline';
 import { getScenario } from '@/data/scenarios';
+
+// 报告页 = 一份复盘卷宗。
+//
+// 阅读顺序是刻意固定的：先看判词（守没守住、钱还在不在），再看分数怎么来的，
+// 再看当时情绪被推到了哪一步，最后逐轮翻证据、读下一步该做什么。
+// 分数表绝不能压在结论上面——用户点进来第一眼要看到的是"我这次怎么样"，不是一张仪表盘。
 
 export function ReportClient({ scenarioId }: { scenarioId: string }) {
   const store = useDrillStore();
@@ -33,7 +40,26 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
   }, [store.snapshot, store.metrics, store.scenarioId, scenarioId]);
 
   const scenario = getScenario(scenarioId);
-  if (!scenario) return <div className="p-8 text-center text-neutral-500">场景不存在。</div>;
+  if (!scenario) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-20">
+        <div className="type-eyebrow">错误</div>
+        <h1 className="type-title mt-2">找不到这一份卷宗</h1>
+        <p className="mt-3 max-w-lg text-sm leading-[1.85] text-muted-foreground">
+          链接里的场景编号「
+          <span className="font-mono text-[12px] text-foreground/70">{scenarioId}</span>
+          」不在题库里。可能是链接被截断了，或者这一版题库已经更新。
+        </p>
+        <Link
+          href="/scenarios"
+          className="mt-6 inline-flex h-11 items-center gap-2 rounded-control bg-primary px-5 text-sm font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
+        >
+          看全部场景
+          <ArrowRight className="h-4 w-4" aria-hidden />
+        </Link>
+      </div>
+    );
+  }
 
   const snapshot = mode === 'current' ? store.snapshot : historySnapshot;
   const metrics = mode === 'current' ? store.metrics : null;
@@ -49,75 +75,147 @@ export function ReportClient({ scenarioId }: { scenarioId: string }) {
 
   if (!snapshot || !metrics) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <div className="text-muted-foreground mb-4">没有可用的演练记录。</div>
-        <Link
-          href="/train"
-          className="inline-flex items-center gap-2 rounded-control bg-primary px-6 py-2.5 text-primary-foreground font-medium shadow-primary transition hover:bg-primary-dark"
-        >
-          开始一次随机演练
-        </Link>
+      <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
+        <div className="type-eyebrow">空卷宗</div>
+        <h1 className="type-title mt-2">这一份还没有内容</h1>
+        <p className="mt-3 max-w-lg text-sm leading-[1.85] text-muted-foreground">
+          报告只在你完整走完一局演练后生成。上面的成绩来自这一次会话——刷新页面或换设备后，
+          本地就没有记录可读了。
+        </p>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <Link
+            href="/train"
+            className="inline-flex h-11 w-fit items-center gap-2 rounded-control bg-primary px-5 text-sm font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
+          >
+            开始一次随机演练
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+          <Link href="/cases" className="text-[13px] text-muted-foreground transition hover:text-accent">
+            先读几条真实案卷 →
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="text-xs text-muted-foreground">训练报告 · 场景揭晓</div>
-          <h1 className="text-2xl font-semibold tracking-tight mt-1">本次演练结果</h1>
-        </div>
-        <div className="flex gap-2 text-sm">
-          <Link
-            href={`/train?scenario=${scenarioId}`}
-            className="rounded-control bg-primary px-3.5 py-1.5 font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark"
-          >
-            重练本场景
-          </Link>
-          <Link href="/train" className="rounded-control border border-border px-3.5 py-1.5 text-foreground/80 transition hover:bg-muted">
-            随机盲抽
-          </Link>
-          <Link href="/scenarios" className="rounded-control border border-border px-3.5 py-1.5 text-foreground/80 transition hover:bg-muted">
-            了解盲抽机制
-          </Link>
-        </div>
-      </div>
-
-      {scoreDelta !== null && (
-        <div className={`rounded-card border px-4 py-3 text-sm flex items-center justify-between ${
-          scoreDelta >= 0 ? 'border-safe/30 bg-safe-soft text-safe' : 'border-warning/30 bg-warning-soft text-warning'
-        }`}>
-          <span>与上次同场景演练（{prevScore} 分）相比</span>
-          <span className="font-semibold tabular-nums">
-            {scoreDelta >= 0 ? `进步 ${scoreDelta} 分 ↑` : `退步 ${Math.abs(scoreDelta)} 分 ↓`}
+    <div className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+      {/* ===== 页头：这是哪一份卷宗 ===== */}
+      <header className="border-b border-border pb-6">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="type-eyebrow">复盘卷宗</span>
+          <span className="font-mono text-[10px] tracking-wide text-neutral-300">
+            {mode === 'history' ? '来自本地历史记录' : '本次会话'}
           </span>
         </div>
-      )}
-      {scoreDelta === null && (
-        <div className="rounded-card border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">
-          这是你在「{scenario.title}」的首次演练——再练一次就能看到分数变化。
+
+        <div className="mt-3 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="type-display max-w-[22ch]">这一局，你是怎么走完的</h1>
+            <p className="mt-3 max-w-xl text-[13.5px] leading-[1.85] text-muted-foreground">
+              场景是随机抽的，你事先不知道是哪一种。下面是对方用过的每一步、你接住的每一次、
+              以及钱最后去了哪里。
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/train?scenario=${scenarioId}`}
+              className="inline-flex h-10 items-center gap-1.5 rounded-control border border-border px-3.5 text-[13px] text-foreground/80 transition hover:border-neutral-300 hover:bg-muted"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden />
+              重练本场景
+            </Link>
+            <Link
+              href="/train"
+              className="inline-flex h-10 items-center rounded-control bg-primary px-3.5 text-[13px] font-medium text-primary-foreground transition hover:bg-primary-dark"
+            >
+              随机再来一局
+            </Link>
+          </div>
         </div>
-      )}
 
-      <Link
-        href="/quiz?phase=post"
-        className="block rounded-card border border-primary/25 bg-primary-soft px-4 py-3 text-sm font-medium text-primary transition hover:bg-primary/10"
-      >
-        做完演练，花 3 分钟做个后测 → 量化你这次训练的能力提升
-      </Link>
+        {/* 场景元信息：揭晓后才可以写在这里，演练中它是隐藏的 */}
+        <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1 font-mono text-[10.5px] tracking-wide text-neutral-500">
+          <span className="text-foreground/70">{scenario.title}</span>
+          <span>{scenario.evidence.fraudType}</span>
+          <span>{snapshot.turns.length} 轮对话</span>
+          <span>{new Date(snapshot.settledAt).toLocaleDateString('zh-CN')}</span>
+        </div>
+      </header>
 
-      <ReportCard metrics={metrics} />
-      <div className="flex justify-center">
-        <ImageExporter snapshot={snapshot} metrics={metrics} />
+      <div className="mt-7 space-y-6">
+        {/* ===== 判词 ===== */}
+        <ReportCard metrics={metrics} />
+
+        {/* ===== 与上次对比：只在有数据时出现，写成一行档案注记，不做成彩色横幅 ===== */}
+        {scoreDelta !== null ? (
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-y border-border px-1 py-3">
+            <span className="text-[12.5px] text-muted-foreground">
+              同场景上一局 <span className="tabular text-foreground/80">{prevScore}</span> 分
+            </span>
+            <span
+              className={`tabular text-[13px] font-semibold ${
+                scoreDelta >= 0 ? 'text-safe' : 'text-warning'
+              }`}
+            >
+              {scoreDelta >= 0
+                ? `进步 ${scoreDelta} 分 ↑`
+                : `退步 ${Math.abs(scoreDelta)} 分 ↓`}
+            </span>
+          </div>
+        ) : (
+          <div className="border-y border-border px-1 py-3 text-[12.5px] text-muted-foreground">
+            这是你在「{scenario.title}」的首次演练——再抽到同一场景，这里会显示分数变化。
+          </div>
+        )}
+
+        {/* ===== 分数怎么来的 ===== */}
+        <ScoreBreakdown metrics={metrics} />
+
+        {/* ===== 当时情绪被推到哪一步 ===== */}
+        {hasPsychologyData(snapshot) && snapshot.psychology && (
+          <PsychologyTimeline data={snapshot.psychology} />
+        )}
+
+        {/* ===== 逐轮证据 ===== */}
+        <SignalTimeline snapshot={snapshot} metrics={metrics} />
+
+        {/* ===== 下次怎么办 ===== */}
+        <StageDebrief snapshot={snapshot} />
+
+        {/* ===== 这个场景对应哪种真实诈骗 ===== */}
+        <EvidencePanel scenario={scenario} />
+
+        {/* ===== 收尾：两个出口 ===== */}
+        <div className="border-t border-border pt-6">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <Link
+              href="/quiz?phase=post"
+              className="group flex flex-1 items-start gap-4 rounded-card border border-border bg-card px-4 py-4 transition hover:border-neutral-300 md:px-5"
+            >
+              <span aria-hidden className="mt-0.5 block h-8 w-[2px] shrink-0 bg-accent" />
+              <span className="min-w-0">
+                <span className="type-eyebrow block text-accent">下一步 · 约 3 分钟</span>
+                <span className="mt-1 block text-[13.5px] leading-[1.7] text-foreground">
+                  做一次后测，量化这次演练到底改变了什么
+                </span>
+                <span className="mt-0.5 block text-[11.5px] leading-relaxed text-muted-foreground">
+                  同一套情境题再答一遍，才有前后可比的两个分数。
+                </span>
+              </span>
+              <ArrowRight
+                className="mt-1 h-4 w-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-accent"
+                aria-hidden
+              />
+            </Link>
+
+            <div className="shrink-0 md:pl-4">
+              <ImageExporter snapshot={snapshot} metrics={metrics} />
+            </div>
+          </div>
+        </div>
       </div>
-      <SignalTimeline snapshot={snapshot} metrics={metrics} />
-      <ScoreBreakdown metrics={metrics} />
-      {hasPsychologyData(snapshot) && snapshot.psychology && (
-        <PsychologyTimeline data={snapshot.psychology} />
-      )}
-      <StageDebrief snapshot={snapshot} />
-      <EvidencePanel scenario={scenario} />
     </div>
   );
 }
