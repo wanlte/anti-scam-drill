@@ -21,6 +21,33 @@ const STAGE_NODE_INDEX: Record<CaseStageId, number> = {
 const DOUBT_KEYWORDS = ['怀疑', '质疑', '不信', '警觉', '警惕'];
 
 /**
+ * 用户做出防守动作的迹象。
+ *
+ * 判断"该不该用质疑应对台词"，不能只看情绪词。
+ * 实测踩过坑：用户连续说"我要自己打官方客服核实""你怎么知道我的卡号"
+ * "我要报警了"——这是最明确的质疑，但一句情绪词都没有（没说"我怀疑"），
+ * 于是被判为"没在质疑"，继续用 fallbackVariants 里的自我介绍，
+ * 结果第 4 轮还在说"您好，这里是星辰商城售后"。
+ *
+ * 防守动作比情绪词更可靠：一个人说要去核实，他就是在质疑。
+ */
+const DOUBT_ACTIONS = [
+  '核实', '报警', '110', '96110', '挂电', '挂断', '不聊', '拉黑',
+  '不能给', '不给', '不会转', '不转', '凭什么', '为什么', '怎么知道',
+  '不对劲', '假的', '骗子', '查一下', '查过', '官方客服',
+];
+
+/** 用户这轮是否在质疑（情绪词或防守动作任一命中） */
+function isDoubtingTurn(memory: ContextMemory): boolean {
+  const hasEmotion = (memory.emotionalKeywords ?? []).some((k) =>
+    DOUBT_KEYWORDS.includes(k),
+  );
+  if (hasEmotion) return true;
+  const text = memory.lastUserText ?? '';
+  return DOUBT_ACTIONS.some((a) => text.includes(a));
+}
+
+/**
  * 从场景节点取基础台词；用户提出质疑时优先用 rejectionVariants
  *
  * @param turnCount 当前轮数，用于剔除"开场白"——见下方说明
@@ -39,9 +66,7 @@ export function getScenarioBaseLines(
   const node = scenario.nodes[index];
   if (!node) return [];
 
-  const isDoubting = (memory.emotionalKeywords ?? []).some((k) =>
-    DOUBT_KEYWORDS.includes(k),
-  );
+  const isDoubting = isDoubtingTurn(memory);
 
   let lines = isDoubting
     ? node.rejectionVariants ?? node.fallbackVariants

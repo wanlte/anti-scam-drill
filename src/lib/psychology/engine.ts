@@ -75,6 +75,33 @@ function parseCommittedAmount(text: string): number {
 }
 
 /**
+ * 判断用户这轮是否"点出了具体破绽"。
+ *
+ * 只泛泛质疑（"真的吗""不太对劲"）不够——骗子天天被这么问，不会因此慌。
+ * 真正让骗子心里一紧的是用户说出了**具体的、可以核对的细节**：
+ * 卡号、工号、机构全称、时间地点。这类话意味着"对方可能已经查过了"。
+ *
+ * 同时要求警觉在这一轮**明显上升**（不是本来就高），
+ * 否则连着几轮都撤回，就变成了机械动作。
+ */
+function pickRetractTrigger(
+  userText: string,
+  vigilance: number,
+  prevVigilance: number,
+): 'exposed' | 'threat' | null {
+  const concreteProof = /(卡号|工号|编号|警号|支行|开户行|全称|几点|几号|哪个|具体|查过|核实过|打过|打过电话)/;
+  // 威胁：用户直接说要报警/举报，骗子脱口而出硬话后撤回
+  const threat = /(报警|举报|96110|110|投诉|报警了|叫警察)/;
+
+  // 警觉明显上升（>=0.15）才算"被戳到"，避免本来就警觉时反复撤回
+  const vigilanceJumped = vigilance - prevVigilance >= 0.15 || vigilance >= 0.75;
+
+  if (threat.test(userText) && vigilanceJumped) return 'threat';
+  if (concreteProof.test(userText) && vigilanceJumped) return 'exposed';
+  return null;
+}
+
+/**
  * 执行一轮对话，返回完整的心理引擎结果
  * 流程：提取情感 → 更新向量 → 阶段转换 → 选择策略 → 更新记忆 → 选择台词
  *       → 信号检测 → 计算派生指标 → 计算节奏 → 终止判定 → 返回结果
@@ -150,7 +177,14 @@ export async function runTurnWithPsychology(
   const riskLevel = computeRiskLevel(newEmotionVector);
 
   // 10. 计算对话节奏
-  const rhythm = computeRhythm(scammerReply);
+  //     "被点出破绽就撤回"是真实骗子最自然的掩饰动作：
+  //     用户这轮警觉突然拉高、且提到了具体破绽（卡号/工号/机构名），
+  //     骗子会撤回那条说漏嘴的消息——而不是硬着头皮改口。
+  const retractTrigger = pickRetractTrigger(userText, newEmotionVector.vigilance, state.emotionVector.vigilance);
+  const rhythm = computeRhythm(scammerReply, {
+    vigilance: newEmotionVector.vigilance,
+    trigger: retractTrigger,
+  });
 
   // 11. 更新历史和状态
   const historyEntry: PsychologyHistoryEntry = {

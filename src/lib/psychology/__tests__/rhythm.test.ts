@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computeRhythm } from '../rhythm';
+import { computeRhythm, shouldRetract, pickRetractedContent } from '../rhythm';
 
 describe('computeRhythm', () => {
   it('短句不拆分（<=30字）', () => {
@@ -45,10 +45,10 @@ describe('computeRhythm', () => {
     });
   });
 
-  it('simulateRetract 为布尔值', () => {
+  it('simulateRetract 默认为 false（无触发条件时不演撤回）', () => {
     const text = '你好';
     const rhythm = computeRhythm(text);
-    
+
     expect(typeof rhythm.simulateRetract).toBe('boolean');
     expect(rhythm.simulateRetract).toBe(false);
   });
@@ -94,5 +94,47 @@ describe('computeRhythm', () => {
     // 合并后文字内容不丢：拼回去应与原文各段（用逗号连接）一致
     expect(rhythm.parts.join('，')).toBe(raw.join('，'));
     expect(rhythm.parts[2]).toContain(raw[raw.length - 1]);
+  });
+});
+
+// 撤回消息：真实骗子最自然的掩饰动作。
+// 一个坦荡的官方客服不会撤消息，只有心里有鬼的才会。
+describe('撤回消息', () => {
+  const longLine = '您这个账户已经被我们监管系统标记了，需要您配合转一笔保证金过来';
+
+  it('用户点出破绽且警觉高时，才会撤回', () => {
+    expect(shouldRetract(longLine, 0.8, 'exposed')).toBe(true);
+  });
+
+  it('用户还没起疑时不撤（骗子没必要掩饰）', () => {
+    expect(shouldRetract(longLine, 0.3, 'exposed')).toBe(false);
+  });
+
+  it('没有触发理由时不撤，避免像系统抽风', () => {
+    expect(shouldRetract(longLine, 0.9, null)).toBe(false);
+    expect(shouldRetract(longLine, 0.9, undefined)).toBe(false);
+  });
+
+  it('太短的话撤回没有掩饰意义', () => {
+    expect(shouldRetract('嗯嗯', 0.9, 'exposed')).toBe(false);
+  });
+
+  it('撤回内容优先取带数字/机构/承诺的片段（那才是最不该说出口的）', () => {
+    const text = '您放心，我们公安这边一定会退你的，先转 5000 到监管账户';
+    const picked = pickRetractedContent(text);
+    // 必须命中一个"危险片段"，而不是随便截一段
+    expect(picked).toMatch(/5000|公安|监管|一定/);
+  });
+
+  it('computeRhythm 在触发时带上 retractedContent', () => {
+    const r = computeRhythm(longLine, { vigilance: 0.8, trigger: 'exposed' });
+    expect(r.simulateRetract).toBe(true);
+    expect(r.retractedContent).toBeTruthy();
+  });
+
+  it('未触发时 retractedContent 为 undefined（渲染层据此不演撤回）', () => {
+    const r = computeRhythm(longLine, { vigilance: 0.2, trigger: null });
+    expect(r.simulateRetract).toBe(false);
+    expect(r.retractedContent).toBeUndefined();
   });
 });

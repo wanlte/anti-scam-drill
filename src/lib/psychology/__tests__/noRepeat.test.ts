@@ -148,3 +148,26 @@ describe('槽位兜底不绕过判重', () => {
     expect(line).toBe('您要报警也行，那我这边先把单子关掉');
   });
 });
+
+describe('质疑判定不依赖情绪词', () => {
+  // 实测踩过的坑：用户连续说"我要自己打官方客服核实""你怎么知道我的卡号"
+  // "我要报警了"——最明确的质疑，但一句情绪词都没有（没说"我怀疑"），
+  // 于是被判为"没在质疑"，继续用 fallbackVariants 的自我介绍，
+  // 第 4 轮还在说"您好，这里是星辰商城售后"。
+  const DOUBTING_UTTERANCES = [
+    '我要自己打官方客服核实一下',
+    '你怎么知道我的卡号',
+    '我要报警了',
+    '这个验证码不能给',
+    '我打电话问一下我室友',
+  ];
+
+  for (const text of DOUBTING_UTTERANCES) {
+    it(`「${text}」会被识别为质疑，不用自我介绍回应`, async () => {
+      const turns = await runScript('platform-refund', [text, text, text]);
+      // 用户一开始就在防守，骗子不该自顾自地念开场自我介绍
+      const opening = '您好，这里是星辰商城售后客服，请问您是星河用户吗？有一笔退款需要您配合一下。';
+      expect(turns[0].reply).not.toBe(opening);
+    });
+  }
+});
