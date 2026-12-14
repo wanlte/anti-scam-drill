@@ -277,8 +277,10 @@ export function stepReverseSession(
   const persona = CIVILIAN_PERSONAS.find(p => p.id === sessionInput.personaId)
     ?? CIVILIAN_PERSONAS[0];
   
-  // 难度也影响 persona 的 trustBias 效果
-  const difficultyBias = (difficulty - 3) * 0.1; // 高难度让 persona 更敏感
+  // 难度也影响 persona 的 trustBias 效果：高难度让普通人更警觉（玩家更难骗到），低难度更迟钝。
+  // 注意：signalWeightMultiplier 在低难度已降低权重（分数更低→更迟钝），此处 bias 必须同向叠加，
+  // 因此用 (3 - difficulty)：难度 1 时 +0.2 使分数更低，难度 5 时 -0.2 使分数更高。
+  const difficultyBias = (3 - difficulty) * 0.1;
   const adjustedScore = Math.max(0, roundScore - persona.trustBias - difficultyBias);
   const tier = tierFromScore(adjustedScore, assetHit);
   const baseResponse = llmResponseOverride ?? pickResponse(tier, userText);

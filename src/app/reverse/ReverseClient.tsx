@@ -104,49 +104,60 @@ export function ReverseClient() {
     stages: result.stages,
   });
 
+  /**
+   * 统一的会话结束结算：成就检测、统计更新、连胜与动态难度调整。
+   * 静态引擎路径与 LLM 路径都必须走这里，否则 LLM 可用时游戏化系统会完全不生效。
+   * @param endedSession 已结束的会话
+   * @param detectedSignals 本局累计检测到的信号（应包含最后一回合的新信号）
+   */
+  const handleSessionEnd = useCallback((endedSession: ReverseSession, detectedSignals: string[]) => {
+    const won = endedSession.outcome === 'won';
+
+    // 更新连胜
+    const newWinStreak = won ? winStreak + 1 : 0;
+    setWinStreak(newWinStreak);
+    saveWinStreak(newWinStreak);
+
+    // 检测成就
+    const achievementIds = checkAchievements(endedSession, detectedSignals, newWinStreak);
+    if (achievementIds.length > 0) {
+      achievementIds.forEach(id => saveAchievement(id));
+      const achievementObjects = achievementIds
+        .map(id => ACHIEVEMENTS.find(a => a.id === id))
+        .filter((a): a is Achievement => a !== undefined);
+      setNewAchievements(achievementObjects);
+    }
+
+    // 更新统计
+    const stats = updateStatisticsFromSession(endedSession, detectedSignals);
+    setStatistics(stats);
+
+    // 记录结果并调整难度。检测数与总数都取实际信号数，accuracy 仅作表现指标，
+    // 动态难度主要由胜负与连胜驱动。
+    const result = recordGameResult(won, detectedSignals.length, detectedSignals.length);
+    setDifficulty(result.newLevel);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [winStreak]);
+
   const submitStatic = useCallback((text: string, llmMode: boolean) => {
     const step = stepReverseSession(text, session, undefined, difficulty);
     setTurns(t => [...t, toTurn(text, step.turn, step.turn.aiResponse, llmMode)]);
     setSession(step.session);
     setInput('');
-    
-    // 收集信号
-    if (step.turn.triggeredSignals.length > 0) {
-      setAllSignals(prev => [...prev, ...step.turn.triggeredSignals]);
-    }
-    
+
+    // 收集信号：必须用拼接后的新数组，setState 是异步的，闭包中的 allSignals 不含本回合信号
+    const updatedSignals = step.turn.triggeredSignals.length > 0
+      ? [...allSignals, ...step.turn.triggeredSignals]
+      : allSignals;
+    setAllSignals(updatedSignals);
+
     // 检查会话是否结束
     if (step.session.outcome !== 'continuing') {
-      const won = step.session.outcome === 'won';
-      
-      // 更新连胜
-      const newWinStreak = won ? winStreak + 1 : 0;
-      setWinStreak(newWinStreak);
-      saveWinStreak(newWinStreak);
-      
-      // 检测成就
-      const achievementIds = checkAchievements(step.session, allSignals, newWinStreak);
-      if (achievementIds.length > 0) {
-        achievementIds.forEach(id => saveAchievement(id));
-        const achievementObjects = achievementIds
-          .map(id => ACHIEVEMENTS.find(a => a.id === id))
-          .filter((a): a is Achievement => a !== undefined);
-        setNewAchievements(achievementObjects);
-      }
-      
-      // 更新统计
-      const stats = updateStatisticsFromSession(step.session, allSignals);
-      setStatistics(stats);
-      
-      // 记录结果并调整难度
-      // 估算总信号数：基于回合数，假设每回合平均 3 个信号
-      const totalSignals = Math.max(allSignals.length, step.session.turns * 3);
-      const result = recordGameResult(won, allSignals.length, totalSignals);
-      setDifficulty(result.newLevel);
+      handleSessionEnd(step.session, updatedSignals);
     }
-    
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, turns.length, difficulty, allSignals, winStreak]);
+  }, [session, turns.length, difficulty, allSignals, handleSessionEnd]);
 
   const submit = useCallback(async () => {
     const text = input.trim();
@@ -220,13 +231,22 @@ export function ReverseClient() {
 
         if (finalData) {
           const finalSession = finalData.session;
-          const localStep = stepReverseSession(text, session, civilianDoneText || undefined);
+          const localStep = stepReverseSession(text, session, civilianDoneText || undefined, difficulty);
           const tier = finalData.turn.reactionTier ?? localStep.turn.reactionTier;
           const turnResult = { ...localStep.turn, reactionTier: tier };
           setTurns(t => [...t, toTurn(text, turnResult, civilianDoneText || localStep.turn.aiResponse, true)]);
           setSession(finalSession);
           setLlmAvailable(true);
           setMode('llm');
+
+          // LLM 路径同样需要接入游戏化：收集信号并在会话结束时结算
+          const updatedSignals = localStep.turn.triggeredSignals.length > 0
+            ? [...allSignals, ...localStep.turn.triggeredSignals]
+            : allSignals;
+          setAllSignals(updatedSignals);
+          if (finalSession.outcome !== 'continuing') {
+            handleSessionEnd(finalSession, updatedSignals);
+          }
         } else {
           throw new Error('no_final_turn');
         }
@@ -243,7 +263,7 @@ export function ReverseClient() {
     submitStatic(text, false);
     setLoading(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [input, loading, isOver, session, turns, llmAvailable, civilianId, submitStatic]);
+  }, [input, loading, isOver, session, turns, llmAvailable, civilianId, submitStatic, allSignals, difficulty, handleSessionEnd]);
 
   const selectScenario = (id: string | null) => {
     setPendingScenarioId(id);

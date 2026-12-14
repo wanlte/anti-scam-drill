@@ -5,9 +5,10 @@ export type AchievementId =
   | 'win_streak_3'        // 连胜：连续 3 次正确识别
   | 'win_streak_5'        // 五连胜：连续 5 次正确识别
   | 'speed_demon'         // 速度恶魔：3 轮内完成识别
-  | 'all_types'           // 全能：识别所有诈骗类型
   | 'master_detective'    // 神探：连续 10 次正确识别
   | 'signal_expert';      // 信号专家：单局检测 5 种以上信号
+// 注：'all_types'（全能：识别所有诈骗类型）已暂时移除——跨会话类型追踪尚未实现，
+// 保留在类型联合中会产生永远无法从 ACHIEVEMENTS 命中的幽灵 id，故一并注释。
 
 export interface Achievement {
   id: AchievementId;
