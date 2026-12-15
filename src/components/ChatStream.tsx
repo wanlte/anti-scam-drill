@@ -17,6 +17,8 @@ import { getChannelConfig, hasComposer } from '@/lib/phone/channels';
 import { buildMessages } from '@/lib/phone/toMessages';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
+import { selectTrainRiskBand, bandAdviceText } from '@/lib/drill/riskAdvice';
+import { RiskHintBanner } from './RiskHintBanner';
 import { StageTransitionNotice } from './StageTransitionNotice';
 import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
 import { computeRhythmDuration } from './MultiBubble';
@@ -228,6 +230,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const messages = buildMessages(scenario.opening, store.turns, channel.kind);
   const totalNodes = store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length;
 
+  // 动态风险提示：纯函数选档（心理引擎开则用其 currentStage，关则用节点进度）
+  const risk = selectTrainRiskBand({
+    hitSignals: [...new Set(store.turns.flatMap(t => t.detections.map(d => d.signal)))],
+    nodeProgress: totalNodes > 0 ? Math.min(1, store.currentNodeIndex / totalNodes) : 0,
+    psychStage: psychEnabled ? (psychStore.psychologyState?.currentStage ?? null) : null,
+  });
+
   // 输入区放在手机壳里。样式刻意不用项目的 primary 蓝——
   // 微信的输入框就是白底灰字，出现 SaaS 蓝会立刻破坏"这是一台手机"的感觉。
   const composer = hasComposer(displayChannel) ? (
@@ -309,6 +318,12 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           height={720}
         />
       </PhoneStage>
+
+      <RiskHintBanner
+        band={risk.band}
+        text={bandAdviceText(risk.band, scenario?.customAdvice && { ...scenario.customAdvice })}
+        reasons={risk.reasons}
+      />
 
       {/* 求助面板留在手机外面：它是训练辅助，不是真实聊天的一部分 */}
       <HelpPanel
