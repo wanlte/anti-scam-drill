@@ -5,6 +5,7 @@ import { ChevronDown, Play } from 'lucide-react';
 import { REVERSE_SCENARIOS, type ReverseScenario } from '@/data/reverseScenarios';
 import { CIVILIAN_PERSONAS } from '@/lib/engine/reverse';
 import { getCivilianPersona } from '@/data/personas';
+import { RANDOM_SENTINEL } from '@/lib/randomPick';
 
 interface Props {
   selectedScenarioId: string | null;
@@ -196,11 +197,34 @@ export function ReverseSetup({
                 <h2 className="text-[15px] font-medium leading-tight">选择 AI 普通人</h2>
               </div>
               <span className="font-mono text-[10.5px] tracking-wide text-muted-foreground">
-                {getCivilianPersona(civilianId).name}
+                {civilianId === RANDOM_SENTINEL ? '随机（开战时抽定）' : getCivilianPersona(civilianId).name}
               </span>
             </div>
 
             <div className="-mx-2 mt-4 border-t border-border">
+              <button
+                type="button"
+                onClick={() => onSelectCivilian(RANDOM_SENTINEL)}
+                aria-pressed={civilianId === RANDOM_SENTINEL}
+                className={`flex w-full items-start gap-3 border-b border-border border-l-2 px-2 py-3 text-left transition-colors ${
+                  civilianId === RANDOM_SENTINEL
+                    ? 'border-l-danger bg-muted/50'
+                    : 'border-l-transparent hover:bg-muted/60'
+                }`}
+              >
+                <span className="mt-0.5 shrink-0 text-lg leading-none">🎲</span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className={`text-[13px] ${civilianId === RANDOM_SENTINEL ? 'font-medium' : ''}`}>随机：开战时从全部普通人中抽定</span>
+                    {civilianId === RANDOM_SENTINEL && (
+                      <span className="shrink-0 font-mono text-[10px] tracking-wider text-danger">对战对象</span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11.5px] leading-[1.7] text-muted-foreground">
+                    对手身份不预设，开战瞬间从 4 位普通人中抽定
+                  </div>
+                </div>
+              </button>
               {CIVILIAN_PERSONAS.map(p => {
                 const profile = getCivilianPersona(p.id);
                 const active = p.id === civilianId;
@@ -252,7 +276,7 @@ export function ReverseSetup({
                 <div className="flex items-baseline justify-between gap-3 py-2">
                   <dt className="shrink-0 text-[12px] text-muted-foreground">对手</dt>
                   <dd className="truncate text-right text-[12.5px]">
-                    {getCivilianPersona(civilianId).name}
+                    {civilianId === RANDOM_SENTINEL ? '随机（开战时抽定）' : getCivilianPersona(civilianId).name}
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-3 py-2">

@@ -6,6 +6,7 @@ import {
   createReverseSession,
   stepReverseSession,
   getReverseCaseBrief,
+  CIVILIAN_PERSONAS,
   type ReverseSession,
   type ReverseTurnResult,
 } from '@/lib/engine/reverse';
@@ -28,6 +29,7 @@ import { saveAchievement, ACHIEVEMENTS, type Achievement } from '@/lib/gamificat
 import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamification/statisticsUpdater';
 import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
 import { loadWinStreak, saveWinStreak } from '@/lib/gamification/winStreak';
+import { RANDOM_SENTINEL, pickRandomCivilianId } from '@/lib/randomPick';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -53,6 +55,8 @@ export function ReverseClient() {
   const [mode, setMode] = useState<Mode>('static');
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
   const [civilianId, setCivilianId] = useState('student-mei');
+  // 用户手动选过具体画像后，剧本推荐不再覆盖其选择；选「随机」会清掉该标记
+  const [civilianExplicit, setCivilianExplicit] = useState(false);
   const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
   const [history, setHistory] = useState<ReverseHistoryRecord[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -268,13 +272,19 @@ export function ReverseClient() {
   const selectScenario = (id: string | null) => {
     setPendingScenarioId(id);
     const match = id ? REVERSE_SCENARIOS.find(s => s.id === id) : null;
-    if (match?.civilianRecommend) setCivilianId(match.civilianRecommend);
+    if (match?.civilianRecommend && !civilianExplicit && civilianId !== RANDOM_SENTINEL) {
+      setCivilianId(match.civilianRecommend);
+    }
   };
 
   const startChallenge = () => {
     const selected = pendingScenarioId ? REVERSE_SCENARIOS.find(s => s.id === pendingScenarioId) : null;
     const family = pendingCaseMode === 'match-scenario' ? selected?.family : undefined;
-    setSession(createReverseSession(family, undefined, civilianId));
+    // 随机身份在开战瞬间落定写入 session（含历史记录）；SSR 首屏占位（:47）仍走固定默认值不受影响
+    const resolvedCivilianId = civilianId === RANDOM_SENTINEL
+      ? pickRandomCivilianId(CIVILIAN_PERSONAS.map(p => p.id))
+      : civilianId;
+    setSession(createReverseSession(family, undefined, resolvedCivilianId));
     setScenarioId(pendingScenarioId);
     setTurns([]);
     setInput('');
@@ -328,7 +338,7 @@ export function ReverseClient() {
         selectedScenarioId={pendingScenarioId}
         onSelectScenario={selectScenario}
         civilianId={civilianId}
-        onSelectCivilian={setCivilianId}
+        onSelectCivilian={(id) => { setCivilianId(id); setCivilianExplicit(true); }}
         caseMode={pendingCaseMode}
         onCaseModeChange={setPendingCaseMode}
         onStart={startChallenge}
