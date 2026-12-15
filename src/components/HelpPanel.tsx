@@ -17,6 +17,8 @@ interface Props {
   currentNodeIndex: number;
   totalNodes: number;
   onPick: (text: string) => void;
+  /** 动态档位文案（selectTrainRiskBand + bandAdviceText 的结果），缺省不显示 */
+  hint?: string;
 }
 
 type AdviceType = 'defensive' | 'verify' | 'hangup' | 'help';
@@ -29,7 +31,7 @@ interface AdviceOption {
   icon: React.ReactNode;
 }
 
-export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes, onPick }: Props) {
+export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes, onPick, hint }: Props) {
   if (!opens) return null;
 
   const detections = turns.flatMap(t => t.detections);
@@ -79,6 +81,16 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
                 </span>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* 动态档位文案：与横幅同源（bandAdviceText），随剧情变化 */}
+        {hint && (
+          <div className="border-b border-border px-4 py-3">
+            <div className="type-eyebrow mb-1">当前局势</div>
+            <p className="border-l-2 border-warning/50 pl-3 text-[12.5px] leading-[1.8] text-foreground/85">
+              {hint}
+            </p>
           </div>
         )}
 

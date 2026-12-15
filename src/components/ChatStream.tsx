@@ -333,6 +333,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         currentNodeIndex={store.currentNodeIndex}
         totalNodes={totalNodes}
         onPick={(text) => setInput(v => v ? v + ' ' + text : text)}
+        hint={bandAdviceText(risk.band, scenario?.customAdvice && { ...scenario.customAdvice })}
       />
     </div>
   );
