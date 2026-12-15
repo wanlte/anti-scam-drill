@@ -35,7 +35,7 @@ function TrainRoute() {
     scenarioId: params.scenario,
     blind: params.blind === '1',
     learnerId: params.learner,
-    personaId: params.persona,
+    personaId: params.persona && params.persona !== 'random' ? params.persona : undefined,
     maxTurns: params.turns ? parseInt(params.turns, 10) : 0,
   };
 
