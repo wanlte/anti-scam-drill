@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import TrainClient from './TrainClient';
 import TrainSetup, { type TrainSetupInitial } from './TrainSetup';
+import { RANDOM_SENTINEL } from '@/lib/randomPick';
 
 function paramsFrom(sp: URLSearchParams): Record<string, string> {
   const obj: Record<string, string> = {};
@@ -35,7 +36,7 @@ function TrainRoute() {
     scenarioId: params.scenario,
     blind: params.blind === '1',
     learnerId: params.learner,
-    personaId: params.persona && params.persona !== 'random' ? params.persona : undefined,
+    personaId: params.persona && params.persona !== RANDOM_SENTINEL ? params.persona : undefined,
     maxTurns: params.turns ? parseInt(params.turns, 10) : 0,
   };
 

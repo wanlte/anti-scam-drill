@@ -30,18 +30,18 @@ interface Props {
 }
 
 export function HintSystem({ signals, session, difficulty, turnCount }: Props) {
-  const [toastDismissed, setToastDismissed] = useState(false);
+  const [showToast, setShowToast] = useState(false);
   const config = DIFFICULTY_CONFIG[difficulty];
 
   const brief = getReverseCaseBrief(session);
   const hint = brief ? selectReverseHint(session, brief.analysis.chain, difficulty) : null;
 
-  // 信号 toast：按 hintFrequency 概率出现，轮次变化时重新可用
-  useEffect(() => setToastDismissed(false), [turnCount]);
-  const showToast =
-    !toastDismissed &&
-    signals.length > 0 &&
-    Math.random() < config.hintFrequency;
+  // 信号 toast：轮次变化时按 hintFrequency 概率重新判定（Math.random 放这里，
+  // 渲染期必须保持纯函数——lint react-hooks/purity）
+  useEffect(() => {
+    setShowToast(signals.length > 0 && Math.random() < config.hintFrequency);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [turnCount]);
 
   if (!hint && !showToast) return null;
 
@@ -68,7 +68,7 @@ export function HintSystem({ signals, session, difficulty, turnCount }: Props) {
           </div>
           <button
             type="button"
-            onClick={() => setToastDismissed(true)}
+            onClick={() => setShowToast(false)}
             className="shrink-0 text-muted-foreground hover:text-foreground"
           >
             <X className="h-3.5 w-3.5" />

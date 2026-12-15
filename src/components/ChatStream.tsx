@@ -18,6 +18,7 @@ import { buildMessages } from '@/lib/phone/toMessages';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
 import { selectTrainRiskBand, bandAdviceText } from '@/lib/drill/riskAdvice';
+import { RANDOM_SENTINEL } from '@/lib/randomPick';
 import { RiskHintBanner } from './RiskHintBanner';
 import { StageTransitionNotice } from './StageTransitionNotice';
 import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
@@ -38,7 +39,10 @@ interface ChatStreamProps {
 export function ChatStream({ scenarioId, blind = false, personaId, learnerId, maxTurns = 0 }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
-  const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
+  // 统一哨兵防御：手敲 ?persona=random 视同未指定（回退场景默认画像），
+  // 绝不允许 'random' 流入 store/报告页
+  const safePersonaId = personaId === RANDOM_SENTINEL ? undefined : personaId;
+  const persona: Persona = safePersonaId ? (getPersona(safePersonaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
   const store = useDrillStore();
   const psychStore = usePsychologyStore();
   const [input, setInput] = useState('');
@@ -62,13 +66,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       || store.scenarioId !== scenarioId
       || store.maxTurns !== maxTurns
       || store.blind !== blind
-      || store.personaId !== personaId
+      || store.personaId !== safePersonaId
       || store.learnerId !== learnerId
     ) {
-      store.startDrill(scenarioId, maxTurns, { blind, personaId, learnerId });
+      store.startDrill(scenarioId, maxTurns, { blind, personaId: safePersonaId, learnerId });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenarioId, blind, personaId, learnerId, maxTurns]);
+  }, [scenarioId, blind, safePersonaId, learnerId, maxTurns]);
 
   // 进入演练时从 localStorage 恢复心理引擎开关
   const hydratePsychology = usePsychologyStore(s => s.hydrate);
@@ -169,7 +173,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           userText: text,
           stays: store.stayCount,
           maxTurns: store.maxTurns,
-          personaId,
+          personaId: safePersonaId,
           learnerId,
           learnerDirection: learner.direction,
           history,

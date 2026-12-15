@@ -1,3 +1,5 @@
+import { RANDOM_SENTINEL } from '@/lib/randomPick';
+
 export type DrillMode = 'random-blind' | 'random-visible' | 'fixed';
 
 export interface DrillStartConfig {
@@ -24,7 +26,10 @@ export function buildDrillUrl(config: DrillStartConfig): string {
   if (config.mode === 'random-blind') params.set('blind', '1');
   params.set('start', '1');
   if (config.learnerId) params.set('learner', config.learnerId);
-  if (config.personaId && config.personaId !== 'scenario-default') params.set('persona', config.personaId);
+  // 哨兵值绝不允许写入 URL：随机身份必须在点"开始"时已落定为具体 id
+  if (config.personaId && config.personaId !== 'scenario-default' && config.personaId !== RANDOM_SENTINEL) {
+    params.set('persona', config.personaId);
+  }
   if (config.maxTurns > 0) params.set('turns', String(config.maxTurns));
   return `/train?${params.toString()}`;
 }
@@ -43,7 +48,8 @@ export function parseDrillStart(search: {
     blind: search.blind === '1',
     direct: search.start === '1',
     learnerId: search.learner || undefined,
-    personaId: search.persona || undefined,
+    // 手敲 ?persona=random 视同未指定：哨兵不是合法画像 id，统一在解析层过滤
+    personaId: search.persona && search.persona !== RANDOM_SENTINEL ? search.persona : undefined,
     maxTurns,
   };
 }

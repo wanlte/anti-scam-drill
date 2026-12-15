@@ -29,4 +29,18 @@ describe('drill start config', () => {
     expect(parseDrillStart({ scenario: 'platform-refund' }).direct).toBe(false);
     expect(parseDrillStart({}).scenarioId).toBeUndefined();
   });
+
+  it('哨兵值 random 不泄漏：buildDrillUrl 拒写、parseDrillStart 视同未指定', () => {
+    const url = buildDrillUrl({
+      mode: 'fixed',
+      scenarioId: 'platform-refund',
+      learnerId: 'student',
+      personaId: 'random',
+      maxTurns: 0,
+    });
+    expect(url).not.toContain('persona');
+    expect(parseDrillStart({ persona: 'random', start: '1' }).personaId).toBeUndefined();
+    // 真实画像 id 不受影响
+    expect(parseDrillStart({ persona: 'cold-pro', start: '1' }).personaId).toBe('cold-pro');
+  });
 });
