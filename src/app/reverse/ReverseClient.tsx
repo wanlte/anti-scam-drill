@@ -350,14 +350,9 @@ export function ReverseClient() {
   const subtitle = brief?.analysis.familyLabel
     ?? (scenarioId ? REVERSE_SCENARIOS.find(s => s.id === scenarioId)?.title ?? '自由模式' : '自由模式');
 
-  // 获取当前阶段的提示信号
-  const currentStageSignals = turns.length > 0 
-    ? turns[turns.length - 1].signals.map(s => {
-        // 反向查找 signal id
-        const entry = Object.entries(SIGNAL_MAP).find(([_, v]) => v.label === s);
-        return entry ? entry[0] : '';
-      }).filter(Boolean) as import('@/lib/types').SignalId[]
-    : [];
+  // 上一轮命中的信号 id（Turn 里只存了 label，反查脆弱；直接从 allSignals 派生后传入）
+  const lastTurnSignals: import('@/lib/types').SignalId[] =
+    (allSignals.length > 0 ? allSignals.slice(-4) : []) as import('@/lib/types').SignalId[];
 
   return (
     <div className="flex h-[calc(100dvh-57px)] flex-col bg-background">
@@ -384,7 +379,8 @@ export function ReverseClient() {
       {/* 提示系统 */}
       {started && !isOver && (
         <HintSystem
-          signals={currentStageSignals}
+          signals={lastTurnSignals}
+          session={session}
           difficulty={difficulty}
           turnCount={turns.length}
         />
