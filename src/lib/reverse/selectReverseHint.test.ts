@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { selectReverseHint } from './selectReverseHint';
 import type { ReverseSession } from '@/lib/engine/reverse';
 import { hasOffensiveAdvice } from '@/lib/score/reverseFeedback';
+import { CASE_FAMILIES } from '@/data/cases';
+import { analyzeFamily } from '@/data/cases/analysis';
 
 const chain = [
   { id: 'contact', label: '接触', tactic: '建立合理由头', exit: '不理会陌生来由' },
@@ -70,6 +72,27 @@ describe('selectReverseHint', () => {
       for (const diff of [1, 2, 3, 4, 5] as const) {
         const h = selectReverseHint(st, chain, diff);
         if (h) expect(hasOffensiveAdvice(h.text + (h.detailed ?? ''))).toBe(false);
+      }
+    }
+  });
+
+  it('数据驱动：真实 family 全量链 × 全状态 × 全难度，提示文案仍过防线', () => {
+    // 手写 chain 的 tactic 是无害样例，真实案卷的 tactic 才是防线要拦的对象——
+    // 这里遍历全部行为族的 analysis.chain（detailed 层会原样引用 tactic/exit 文本）
+    const states: ReverseSession[] = [
+      sess({ coveredStages: [], dangerScore: 0 }),
+      sess({ coveredStages: ['contact'], dangerScore: 4 }),
+      sess({ coveredStages: ['contact', 'trust', 'pressure'], dangerScore: 7 }),
+      sess({ coveredStages: ['contact', 'trust', 'pressure', 'request', 'review'], dangerScore: 0 }),
+    ];
+    expect(CASE_FAMILIES.length).toBeGreaterThanOrEqual(6);
+    for (const fam of CASE_FAMILIES) {
+      const realChain = analyzeFamily(fam.id as Parameters<typeof analyzeFamily>[0]).chain;
+      for (const st of states) {
+        for (const diff of [1, 2, 3, 4, 5] as const) {
+          const h = selectReverseHint(st, realChain, diff);
+          if (h) expect(hasOffensiveAdvice(h.text + (h.detailed ?? ''))).toBe(false);
+        }
       }
     }
   });

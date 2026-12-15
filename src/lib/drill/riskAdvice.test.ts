@@ -27,9 +27,10 @@ describe('selectTrainRiskBand', () => {
     expect(selectTrainRiskBand({ ...base, psychStage: 'review' }).band).toBe('danger');
   });
 
-  it('资产层信号（fund_transfer 或 otp_or_remote）出现 → critical 一票否决', () => {
+  it('资产层信号（fund_transfer / otp_or_remote / info_harvest）出现 → critical 一票否决', () => {
     expect(selectTrainRiskBand({ ...base, hitSignals: ['fund_transfer'] }).band).toBe('critical');
     expect(selectTrainRiskBand({ ...base, hitSignals: ['otp_or_remote'], nodeProgress: 0.1 }).band).toBe('critical');
+    expect(selectTrainRiskBand({ ...base, hitSignals: ['info_harvest'], nodeProgress: 0.1 }).band).toBe('critical');
   });
 
   it('取最高档不降级：进度 0.7 + 资产信号 → critical', () => {

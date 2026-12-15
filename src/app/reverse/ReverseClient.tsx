@@ -55,7 +55,7 @@ export function ReverseClient() {
   const [mode, setMode] = useState<Mode>('static');
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
   const [civilianId, setCivilianId] = useState('student-mei');
-  // 用户手动选过具体画像后，剧本推荐不再覆盖其选择；选「随机」会清掉该标记
+  // 用户手动选过画像（含「随机」）后，剧本推荐不再覆盖其选择
   const [civilianExplicit, setCivilianExplicit] = useState(false);
   const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
   const [history, setHistory] = useState<ReverseHistoryRecord[]>([]);
@@ -285,6 +285,10 @@ export function ReverseClient() {
       ? pickRandomCivilianId(CIVILIAN_PERSONAS.map(p => p.id))
       : civilianId;
     setSession(createReverseSession(family, undefined, resolvedCivilianId));
+    // 哨兵必须在开战瞬间同步落定到 civilianId state：否则对话态顶栏/气泡头像
+    // （getCivilianPersona(哨兵)→兜底[0]）与实际对战者不一致，且 :187 会把
+    // 'random' 发进 API，LLM 与静态引擎各演各的人
+    setCivilianId(resolvedCivilianId);
     setScenarioId(pendingScenarioId);
     setTurns([]);
     setInput('');

@@ -23,9 +23,9 @@ export interface TrainRiskResult {
   reasons: string[];
 }
 
-// 同步义务：以下字面量复制自 src/data/signals.ts 的 ASSET_LAYER_IDS（约 :107），
+// 同步义务：以下字面量复制自 src/data/signals.ts 的 ASSET_LAYER_IDS（:107，共 3 条），
 // 本文件按设计不 import data 层；ASSET_LAYER_IDS 扩充时必须同步此表。
-const ASSET_SIGNALS: readonly SignalId[] = ['fund_transfer', 'otp_or_remote'];
+const ASSET_SIGNALS: readonly SignalId[] = ['fund_transfer', 'otp_or_remote', 'info_harvest'];
 const ORDER: TrainRiskBand[] = ['safe', 'warning', 'danger', 'critical'];
 
 export function selectTrainRiskBand(input: TrainRiskInput): TrainRiskResult {
