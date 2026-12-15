@@ -166,7 +166,7 @@ function createCaseAssignment(family?: CaseFamily, caseId?: string) {
   return { analysis: chosen.analysis, caseRecord: chosen };
 }
 
-export function createReverseSession(family?: CaseFamily, caseId?: string, personaId = 'student'): ReverseSession {
+export function createReverseSession(family?: CaseFamily, caseId?: string, personaId = 'student-mei'): ReverseSession {
   const { analysis, caseRecord } = createCaseAssignment(family, caseId);
   return {
     family: analysis.family,
