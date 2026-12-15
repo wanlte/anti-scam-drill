@@ -6,6 +6,7 @@ import {
   createReverseSession,
   stepReverseSession,
   getReverseCaseBrief,
+  CIVILIAN_PERSONAS,
   type ReverseSession,
   type ReverseTurnResult,
 } from '@/lib/engine/reverse';
@@ -28,6 +29,7 @@ import { saveAchievement, ACHIEVEMENTS, type Achievement } from '@/lib/gamificat
 import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamification/statisticsUpdater';
 import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
 import { loadWinStreak, saveWinStreak } from '@/lib/gamification/winStreak';
+import { RANDOM_SENTINEL, pickRandomCivilianId } from '@/lib/randomPick';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -53,6 +55,8 @@ export function ReverseClient() {
   const [mode, setMode] = useState<Mode>('static');
   const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
   const [civilianId, setCivilianId] = useState('student-mei');
+  // 用户手动选过画像（含「随机」）后，剧本推荐不再覆盖其选择
+  const [civilianExplicit, setCivilianExplicit] = useState(false);
   const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
   const [history, setHistory] = useState<ReverseHistoryRecord[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -268,13 +272,23 @@ export function ReverseClient() {
   const selectScenario = (id: string | null) => {
     setPendingScenarioId(id);
     const match = id ? REVERSE_SCENARIOS.find(s => s.id === id) : null;
-    if (match?.civilianRecommend) setCivilianId(match.civilianRecommend);
+    if (match?.civilianRecommend && !civilianExplicit && civilianId !== RANDOM_SENTINEL) {
+      setCivilianId(match.civilianRecommend);
+    }
   };
 
   const startChallenge = () => {
     const selected = pendingScenarioId ? REVERSE_SCENARIOS.find(s => s.id === pendingScenarioId) : null;
     const family = pendingCaseMode === 'match-scenario' ? selected?.family : undefined;
-    setSession(createReverseSession(family, undefined, civilianId));
+    // 随机身份在开战瞬间落定写入 session（含历史记录）；SSR 首屏占位（:47）仍走固定默认值不受影响
+    const resolvedCivilianId = civilianId === RANDOM_SENTINEL
+      ? pickRandomCivilianId(CIVILIAN_PERSONAS.map(p => p.id))
+      : civilianId;
+    setSession(createReverseSession(family, undefined, resolvedCivilianId));
+    // 哨兵必须在开战瞬间同步落定到 civilianId state：否则对话态顶栏/气泡头像
+    // （getCivilianPersona(哨兵)→兜底[0]）与实际对战者不一致，且 :187 会把
+    // 'random' 发进 API，LLM 与静态引擎各演各的人
+    setCivilianId(resolvedCivilianId);
     setScenarioId(pendingScenarioId);
     setTurns([]);
     setInput('');
@@ -328,7 +342,7 @@ export function ReverseClient() {
         selectedScenarioId={pendingScenarioId}
         onSelectScenario={selectScenario}
         civilianId={civilianId}
-        onSelectCivilian={setCivilianId}
+        onSelectCivilian={(id) => { setCivilianId(id); setCivilianExplicit(true); }}
         caseMode={pendingCaseMode}
         onCaseModeChange={setPendingCaseMode}
         onStart={startChallenge}
@@ -340,14 +354,9 @@ export function ReverseClient() {
   const subtitle = brief?.analysis.familyLabel
     ?? (scenarioId ? REVERSE_SCENARIOS.find(s => s.id === scenarioId)?.title ?? '自由模式' : '自由模式');
 
-  // 获取当前阶段的提示信号
-  const currentStageSignals = turns.length > 0 
-    ? turns[turns.length - 1].signals.map(s => {
-        // 反向查找 signal id
-        const entry = Object.entries(SIGNAL_MAP).find(([_, v]) => v.label === s);
-        return entry ? entry[0] : '';
-      }).filter(Boolean) as import('@/lib/types').SignalId[]
-    : [];
+  // 上一轮命中的信号 id（Turn 里只存了 label，反查脆弱；直接从 allSignals 派生后传入）
+  const lastTurnSignals: import('@/lib/types').SignalId[] =
+    (allSignals.length > 0 ? allSignals.slice(-4) : []) as import('@/lib/types').SignalId[];
 
   return (
     <div className="flex h-[calc(100dvh-57px)] flex-col bg-background">
@@ -374,7 +383,8 @@ export function ReverseClient() {
       {/* 提示系统 */}
       {started && !isOver && (
         <HintSystem
-          signals={currentStageSignals}
+          signals={lastTurnSignals}
+          session={session}
           difficulty={difficulty}
           turnCount={turns.length}
         />

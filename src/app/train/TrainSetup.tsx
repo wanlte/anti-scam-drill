@@ -10,6 +10,7 @@ import {
   getDefaultPersona,
 } from '@/data/personas';
 import { buildDrillUrl, type DrillMode } from '@/lib/drill/config';
+import { RANDOM_SENTINEL, resolveTrainPersonaId } from '@/lib/randomPick';
 
 const TURN_PRESETS = [
   { value: 0, label: '跟随场景', hint: '完整剧情' },
@@ -65,7 +66,7 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
 
   const selectedScenario = SCENARIOS.find(s => s.id === fixedScenario) ?? SCENARIOS[0];
   const scammerPersonas = getAllScammerPersonas();
-  const effectivePersona = personaId === 'scenario-default'
+  const effectivePersona = personaId === 'scenario-default' || personaId === RANDOM_SENTINEL
     ? getDefaultPersona(selectedScenario.id)
     : scammerPersonas.find(p => p.id === personaId);
   const learner = LEARNER_PERSONAS.find(p => p.id === learnerId);
@@ -76,11 +77,17 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
       : mode === 'random-visible' && initial.scenarioId && !initial.blind
         ? initial.scenarioId
         : pickRandomScenarioId();
+    // 随机身份在「点开始」时落定并写入 URL：ChatStream/store/报告页拿到的永远是具体画像 id
+    const resolvedPersonaId = resolveTrainPersonaId(
+      personaId,
+      scammerPersonas.map(p => p.id),
+      { exclude: getDefaultPersona(scenarioId).id },
+    );
     router.push(buildDrillUrl({
       mode,
       scenarioId,
       learnerId,
-      personaId,
+      personaId: resolvedPersonaId,
       maxTurns,
     }));
   }
@@ -225,12 +232,13 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
             <SectionHead
               index="03"
               title="对方的话术风格"
-              value={effectivePersona?.name ?? '场景默认'}
+              value={personaId === RANDOM_SENTINEL ? '🎲 随机 · 开局抽定' : (effectivePersona?.name ?? '场景默认')}
             />
 
             {/* 话术风格条目多（十余个），限高滚动，避免把主 CTA 顶到屏幕外 */}
             <div className="-mx-2 mt-4 max-h-[19rem] overflow-y-auto border-t border-border">
               {[
+                { id: RANDOM_SENTINEL, avatar: '🎲', name: '随机：开局时从全部话术风格中抽定' },
                 { id: 'scenario-default', avatar: '◎', name: `场景默认：${getDefaultPersona(selectedScenario.id).name}` },
                 ...scammerPersonas.map(p => ({ id: p.id, avatar: p.avatar, name: p.name })),
               ].map(item => {

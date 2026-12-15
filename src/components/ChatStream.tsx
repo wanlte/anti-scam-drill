@@ -17,6 +17,9 @@ import { getChannelConfig, hasComposer } from '@/lib/phone/channels';
 import { buildMessages } from '@/lib/phone/toMessages';
 import { TurnProgress } from './TurnProgress';
 import { HelpPanel } from './HelpPanel';
+import { selectTrainRiskBand, bandAdviceText } from '@/lib/drill/riskAdvice';
+import { RANDOM_SENTINEL } from '@/lib/randomPick';
+import { RiskHintBanner } from './RiskHintBanner';
 import { StageTransitionNotice } from './StageTransitionNotice';
 import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
 import { computeRhythmDuration } from './MultiBubble';
@@ -36,7 +39,10 @@ interface ChatStreamProps {
 export function ChatStream({ scenarioId, blind = false, personaId, learnerId, maxTurns = 0 }: ChatStreamProps) {
   const router = useRouter();
   const scenario = getScenario(scenarioId);
-  const persona: Persona = personaId ? (getPersona(personaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
+  // 统一哨兵防御：手敲 ?persona=random 视同未指定（回退场景默认画像），
+  // 绝不允许 'random' 流入 store/报告页
+  const safePersonaId = personaId === RANDOM_SENTINEL ? undefined : personaId;
+  const persona: Persona = safePersonaId ? (getPersona(safePersonaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
   const store = useDrillStore();
   const psychStore = usePsychologyStore();
   const [input, setInput] = useState('');
@@ -60,13 +66,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
       || store.scenarioId !== scenarioId
       || store.maxTurns !== maxTurns
       || store.blind !== blind
-      || store.personaId !== personaId
+      || store.personaId !== safePersonaId
       || store.learnerId !== learnerId
     ) {
-      store.startDrill(scenarioId, maxTurns, { blind, personaId, learnerId });
+      store.startDrill(scenarioId, maxTurns, { blind, personaId: safePersonaId, learnerId });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scenarioId, blind, personaId, learnerId, maxTurns]);
+  }, [scenarioId, blind, safePersonaId, learnerId, maxTurns]);
 
   // 进入演练时从 localStorage 恢复心理引擎开关
   const hydratePsychology = usePsychologyStore(s => s.hydrate);
@@ -167,7 +173,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           userText: text,
           stays: store.stayCount,
           maxTurns: store.maxTurns,
-          personaId,
+          personaId: safePersonaId,
           learnerId,
           learnerDirection: learner.direction,
           history,
@@ -227,6 +233,13 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
 
   const messages = buildMessages(scenario.opening, store.turns, channel.kind);
   const totalNodes = store.maxTurns > 0 ? Math.min(scenario.nodes.length, store.maxTurns) : scenario.nodes.length;
+
+  // 动态风险提示：纯函数选档（心理引擎开则用其 currentStage，关则用节点进度）
+  const risk = selectTrainRiskBand({
+    hitSignals: [...new Set(store.turns.flatMap(t => t.detections.map(d => d.signal)))],
+    nodeProgress: totalNodes > 0 ? Math.min(1, store.currentNodeIndex / totalNodes) : 0,
+    psychStage: psychEnabled ? (psychStore.psychologyState?.currentStage ?? null) : null,
+  });
 
   // 输入区放在手机壳里。样式刻意不用项目的 primary 蓝——
   // 微信的输入框就是白底灰字，出现 SaaS 蓝会立刻破坏"这是一台手机"的感觉。
@@ -310,6 +323,12 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         />
       </PhoneStage>
 
+      <RiskHintBanner
+        band={risk.band}
+        text={bandAdviceText(risk.band, scenario?.customAdvice && { ...scenario.customAdvice })}
+        reasons={risk.reasons}
+      />
+
       {/* 求助面板留在手机外面：它是训练辅助，不是真实聊天的一部分 */}
       <HelpPanel
         opens={showHelp}
@@ -318,6 +337,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         currentNodeIndex={store.currentNodeIndex}
         totalNodes={totalNodes}
         onPick={(text) => setInput(v => v ? v + ' ' + text : text)}
+        hint={bandAdviceText(risk.band, scenario?.customAdvice && { ...scenario.customAdvice })}
       />
     </div>
   );
