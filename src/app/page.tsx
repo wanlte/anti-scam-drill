@@ -11,7 +11,7 @@ import './home-interactive.css';
 // 批次 4：P1 首页（演练场）。6+1 路由收敛后，旧的营销长页全部收进这一页。
 export default function HomePage() {
   return (
-    <div className="pb-8 hd">
+    <div className="pb-8">
       <section id="home-hero" className="relative overflow-hidden border-b border-[var(--night-line)]">
         <Image
           src="/hero-duel.jpg"
@@ -30,6 +30,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      <div className="hd lv">
       <div className="mx-auto max-w-5xl px-5">
         <section id="cases" className="scroll-mt-20 pt-16">
           <p className="type-eyebrow">{HOME_COPY.casesEyebrow}</p>
@@ -104,6 +105,7 @@ export default function HomePage() {
             />
           </NightCard>
         </section>
+      </div>
       </div>
     </div>
   );
