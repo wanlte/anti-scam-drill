@@ -394,21 +394,21 @@ export function ReverseClient() {
         <div className="wb-phone-stage w-full" style={{ height: 720 }}>
           <PhoneFrame tone="light" statusBarBg="#f4f2ee" screenBg="#f4f2ee" className="h-full">
             <div className="flex h-full flex-col">
-      <ChatTopBar
-        civilian={civilian}
-        mode={mode}
-        subtitle={subtitle}
-        historyCount={history.length}
-        onOpenHistory={() => setHistoryOpen(true)}
-        onOpenProfile={() => setProfileOpen(true)}
-        onReset={() => reset()}
-      />
-      <ChatStatusStrip
-        dangerScore={session.dangerScore}
-        threshold={LOST_DANGER_THRESHOLD}
-        turns={session.turns}
-        maxTurns={MAX_TURNS}
-      />
+              <ChatTopBar
+                civilian={civilian}
+                mode={mode}
+                subtitle={subtitle}
+                historyCount={history.length}
+                onOpenHistory={() => setHistoryOpen(true)}
+                onOpenProfile={() => setProfileOpen(true)}
+                onReset={() => reset()}
+              />
+              <ChatStatusStrip
+                dangerScore={session.dangerScore}
+                threshold={LOST_DANGER_THRESHOLD}
+                turns={session.turns}
+                maxTurns={MAX_TURNS}
+              />
 
       {/* 提示系统 */}
       {started && !isOver && (

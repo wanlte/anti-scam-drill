@@ -312,8 +312,23 @@ export function getDefaultPersona(scenarioId: string): Persona {
   );
 }
 
-export function getCivilianPersona(id: string): CivilianPersona {
-  return CIVILIAN_PERSONAS.find(p => p.id === id) ?? CIVILIAN_PERSONAS[0];
+/**
+ * 解析普通人画像：先查内置，再查用户自定义（由调用方从 localStorage 注入）。
+ * 未知 id 回退到内置第一个，保证展示层永远有画像可用。
+ * 自定义画像只在 UI/数据层生效——引擎与服务端 prompt 仍用内置 ReversePersona
+ * （与演练场自定义诈骗者画像同样的既有约定）。
+ */
+export function getCivilianPersona(id: string, custom: readonly CivilianPersona[] = []): CivilianPersona {
+  return (
+    CIVILIAN_PERSONAS.find(p => p.id === id)
+    ?? custom.find(p => p.id === id)
+    ?? CIVILIAN_PERSONAS[0]
+  );
+}
+
+/** 所有可选的普通人画像（内置 + 用户自定义），供反转场选择器/随机池使用 */
+export function getAllCivilianPersonas(custom: readonly CivilianPersona[] = []): CivilianPersona[] {
+  return [...CIVILIAN_PERSONAS, ...custom];
 }
 
 /** 所有可选的诈骗者画像（默认 + 常用），供选择器使用 */

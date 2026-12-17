@@ -1,0 +1,227 @@
+/* 雷达抽取画像：Lucian UX/UI Prompt #186「Find devices」的画像化版本。
+   嵌在暗夜 NightCard 内，盘面自带深色渐变，强调色随场景（gold/danger）切换。
+   作用域前缀 .rp，不污染全站 token。 */
+
+.rp {
+  position: relative;
+  width: 100%;
+  color: var(--moon);
+  --rp-accent: #d4a94e;
+  --rp-accent-rgb: 212, 169, 78;
+  --rp-disc-1: #12262a;
+  --rp-disc-2: #0a1418;
+  --rp-node-bg: #101b26;
+}
+.rp.radar--danger {
+  --rp-accent: #e05a4e;
+  --rp-accent-rgb: 224, 90, 78;
+  --rp-disc-1: #2a1418;
+  --rp-disc-2: #180b0e;
+  --rp-node-bg: #241016;
+}
+
+/* 雷达盘：同心圆 + 十字线 + 深色径向底 */
+.rp-rd {
+  position: relative;
+  width: 236px;
+  max-width: 100%;
+  aspect-ratio: 1;
+  margin: 4px auto 0;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 29%, rgba(var(--rp-accent-rgb), 0.16) 29.4% 29.8%, transparent 30.2% 59%, rgba(var(--rp-accent-rgb), 0.16) 59.4% 59.8%, transparent 60.2% 98.6%, rgba(var(--rp-accent-rgb), 0.28) 99%),
+    radial-gradient(circle at 50% 50%, var(--rp-disc-1), var(--rp-disc-2) 72%);
+  box-shadow: 0 18px 30px -18px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+}
+.rp-rd::before,
+.rp-rd::after {
+  content: "";
+  position: absolute;
+  background: rgba(var(--rp-accent-rgb), 0.12);
+}
+.rp-rd::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.rp-rd::after { top: 50%; left: 0; right: 0; height: 1px; }
+
+/* 旋转扫描扇形 */
+.rp-sw {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    from 0deg,
+    rgba(var(--rp-accent-rgb), 0) 0deg,
+    rgba(var(--rp-accent-rgb), 0) 250deg,
+    rgba(var(--rp-accent-rgb), 0.38) 356deg,
+    var(--rp-accent) 359.5deg,
+    rgba(var(--rp-accent-rgb), 0) 360deg
+  );
+  opacity: 0;
+  transition: opacity 0.5s;
+  will-change: transform;
+}
+.rp.is-scan .rp-sw { opacity: 1; }
+
+/* 扩散波纹 */
+.rp-wv {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(var(--rp-accent-rgb), 0.6);
+  opacity: 0;
+}
+.rp.is-scan .rp-wv { animation: rp-wv 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+.rp.is-scan .rp-wv--2 { animation-delay: 0.9s; }
+
+/* 中心→节点连线 */
+.rp-ln {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rp-ln line {
+  stroke: var(--rp-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.rp-ln line.flow {
+  stroke-dasharray: 3 7;
+  animation: rp-flow 0.5s linear infinite;
+}
+
+/* 中心「我」 */
+.rp-me {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #f8f9fa;
+  box-shadow: 0 0 0 4px rgba(var(--rp-accent-rgb), 0.25);
+}
+.rp-me svg { width: 18px; height: 22px; fill: none; stroke: #12352b; stroke-width: 2; }
+
+/* 候选画像节点 */
+.rp-dv {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border: 1px solid rgba(var(--rp-accent-rgb), 0.28);
+  padding: 0;
+  border-radius: 50%;
+  background: var(--rp-node-bg);
+  color: var(--moon);
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transform: scale(0.3);
+  pointer-events: none;
+  transition: opacity 0.25s, transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1), background-color 0.3s, color 0.3s;
+}
+.rp-dv__emoji { font-size: 20px; line-height: 1; }
+.rp-dv__name {
+  position: absolute;
+  top: 47px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--moon-dim);
+}
+.rp-dv.seen { opacity: 1; transform: none; }
+.rp-dv.seen::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--rp-accent);
+  opacity: 0;
+  animation: rp-ping 0.8s ease-out;
+}
+.rp-dv.on {
+  background: var(--rp-accent);
+  color: var(--night-0);
+  border-color: var(--rp-accent);
+  box-shadow: 0 0 0 4px rgba(var(--rp-accent-rgb), 0.3), 0 0 18px rgba(var(--rp-accent-rgb), 0.6);
+}
+.rp-dv.on .rp-dv__name { color: var(--rp-accent); font-weight: 800; }
+
+/* 底部状态 + 抽取按钮 */
+.rp-ft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.rp-ft p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--moon-dim);
+}
+.rp-sc {
+  flex: none;
+  height: 40px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--rp-accent);
+  color: var(--night-0);
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.2s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.2s;
+}
+.rp-sc:active { transform: scale(0.95); }
+.rp-sc:disabled { opacity: 0.72; cursor: default; }
+.rp-sc i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(0, 0, 0, 0.28);
+  border-top-color: var(--night-0);
+  display: none;
+  animation: rp-spin 0.7s linear infinite;
+}
+.rp.is-scan .rp-sc i { display: block; }
+.rp-sc:focus-visible { outline: 2px solid var(--rp-accent); outline-offset: 3px; }
+
+@keyframes rp-wv {
+  0% { opacity: 0.85; transform: scale(1); }
+  100% { opacity: 0; transform: scale(5.6); }
+}
+@keyframes rp-spin { to { transform: rotate(360deg); } }
+@keyframes rp-ping {
+  0% { opacity: 1; transform: scale(0.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes rp-flow { to { stroke-dashoffset: -10; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rp,
+  .rp *,
+  .rp *::before,
+  .rp *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

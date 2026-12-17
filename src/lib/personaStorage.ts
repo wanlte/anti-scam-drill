@@ -1,9 +1,10 @@
-import type { Persona } from '@/lib/types';
+import type { Persona, CivilianPersona } from '@/lib/types';
 
 // 自定义画像 + 反诈段位的 localStorage 持久化。
 // 同构：浏览器才真正读写，Node 环境静默 no-op。
 
 const CUSTOM_PERSONA_KEY = 'anti-scam-drill/custom-personas';
+const CUSTOM_CIVILIAN_KEY = 'anti-scam-drill/custom-civilians';
 const SELECTED_PERSONA_KEY = 'anti-scam-drill/selected-persona';
 const RANK_KEY = 'anti-scam-drill/rank';
 
@@ -48,6 +49,27 @@ export function saveCustomPersona(persona: Persona): Persona[] {
 export function deleteCustomPersona(id: string): Persona[] {
   const list = loadCustomPersonas().filter(p => p.id !== id);
   write(CUSTOM_PERSONA_KEY, list);
+  return list;
+}
+
+// ========= 自定义普通人画像（反转场 AI 普通人）CRUD =========
+
+export function loadCustomCivilians(): CivilianPersona[] {
+  return read<CivilianPersona[]>(CUSTOM_CIVILIAN_KEY, []);
+}
+
+export function saveCustomCivilian(persona: CivilianPersona): CivilianPersona[] {
+  const list = loadCustomCivilians();
+  const idx = list.findIndex(p => p.id === persona.id);
+  if (idx >= 0) list[idx] = persona;
+  else list.push(persona);
+  write(CUSTOM_CIVILIAN_KEY, list);
+  return list;
+}
+
+export function deleteCustomCivilian(id: string): CivilianPersona[] {
+  const list = loadCustomCivilians().filter(p => p.id !== id);
+  write(CUSTOM_CIVILIAN_KEY, list);
   return list;
 }
 
