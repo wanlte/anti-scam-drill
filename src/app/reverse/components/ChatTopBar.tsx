@@ -1,7 +1,9 @@
 'use client';
 
-import { RotateCcw, History } from 'lucide-react';
+import { RotateCcw, History, UserRound } from 'lucide-react';
 import type { CivilianPersona } from '@/lib/types';
+import { Badge } from '@/components/ui/badge';
+import { IconButton } from '@/components/ui/icon-button';
 
 interface Props {
   civilian: CivilianPersona;
@@ -10,52 +12,51 @@ interface Props {
   subtitle: string;
   historyCount: number;
   onOpenHistory: () => void;
+  onOpenProfile: () => void;
   onReset: () => void;
 }
 
-// 辅助信息条：它是"我在哪一局"的标注，不是主体。
-// 所以去掉毛玻璃与胶囊高亮，改成实色纸底 + 一条折痕线；
-// 运行模式的标记用底部朱砂下划线（像目录里被翻到的那一条），不用带底色的小胶囊。
-export function ChatTopBar({ civilian, mode, subtitle, historyCount, onOpenHistory, onReset }: Props) {
+export function ChatTopBar({
+  civilian,
+  mode,
+  subtitle,
+  historyCount,
+  onOpenHistory,
+  onOpenProfile,
+  onReset,
+}: Props) {
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-card px-4">
-      <button
-        type="button"
-        onClick={onReset}
-        title="结束并返回配置"
-        className="flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <RotateCcw className="h-4 w-4" />
-      </button>
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-[var(--night-line)] bg-[var(--night-1)] px-3 sm:gap-3 sm:px-4">
+      <IconButton label="结束并返回配置" onClick={onReset} size="sm">
+        <RotateCcw className="h-4 w-4" aria-hidden />
+      </IconButton>
 
-      <span className="text-xl leading-none">{civilian.avatar}</span>
+      <span className="shrink-0 text-xl leading-none" aria-hidden>{civilian.avatar}</span>
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2.5">
-          <span className="truncate text-[13.5px] font-medium">{civilian.name}</span>
-          <span className="relative shrink-0 pb-0.5 font-mono text-[10px] tracking-[0.14em] text-foreground">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-sm font-medium text-[var(--moon)]">{civilian.name}</span>
+          <Badge tone={mode === 'llm' ? 'gold' : 'neutral'} dot>
             {mode === 'llm' ? 'LLM' : '本地'}
-            <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] bg-accent" />
-          </span>
+          </Badge>
         </div>
-        <div className="truncate font-mono text-[10.5px] tracking-wide text-neutral-500">
+        <div className="truncate font-mono text-xs tracking-wide text-[var(--moon-faint)]">
           {subtitle}
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenHistory}
-        title="历史诱导记录"
-        className="relative flex h-9 w-9 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-      >
-        <History className="h-4 w-4" />
+      <IconButton label="查看人物与场景画像" onClick={onOpenProfile} size="sm">
+        <UserRound className="h-4 w-4" aria-hidden />
+      </IconButton>
+
+      <IconButton label="历史诱导记录" onClick={onOpenHistory} size="sm" className="relative">
+        <History className="h-4 w-4" aria-hidden />
         {historyCount > 0 && (
-          <span className="tabular absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-tag bg-accent px-1 text-[9px] font-medium text-accent-foreground">
+          <span className="tabular absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-[var(--radius)] bg-[var(--gold)] px-1 text-[10px] font-medium text-[var(--night-0)]">
             {historyCount > 99 ? '99+' : historyCount}
           </span>
         )}
-      </button>
+      </IconButton>
     </header>
   );
 }

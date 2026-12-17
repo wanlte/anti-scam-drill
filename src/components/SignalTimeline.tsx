@@ -18,9 +18,9 @@ interface SignalTimelineProps {
 
 export function SignalTimeline({ snapshot, metrics }: SignalTimelineProps) {
   return (
-    <section className="paper-card px-5 py-6 md:px-9 md:py-8">
+    <section className="night-card px-5 py-6 md:px-9 md:py-8">
       <div className="type-eyebrow">逐轮拆解</div>
-      <h2 className="type-title mt-2">每一句话把对话推向了哪里</h2>
+      <h2 className="type-h2 mt-2">每一句话把对话推向了哪里</h2>
       <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
         左边是对方说的，右边是你说的。灰色是对方的话术，朱砂是你踩中的信号位置。
       </p>
@@ -54,28 +54,28 @@ function TurnNode({ turn }: { turn: DrillSnapshot['turns'][number] }) {
       <span
         aria-hidden
         className={`absolute -left-[4.5px] top-1.5 h-2 w-2 rounded-full border ${
-          hasDetections ? 'border-accent bg-accent' : 'border-neutral-300 bg-background'
+          hasDetections ? 'border-accent bg-accent' : 'border-[var(--moon-faint)] bg-background'
         }`}
       />
 
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="font-mono text-[11px] tabular text-neutral-500">
+        <span className="font-mono text-xs tabular text-[var(--moon-faint)]">
           第 {String(turn.turnIndex + 1).padStart(2, '0')} 轮
         </span>
-        <span className="font-mono text-[10px] text-neutral-300">
+        <span className="font-mono text-xs text-[var(--moon-faint)]">
           节点 {turn.nodeIndex + 1}
         </span>
         {turn.intent === 'hangup' && (
-          <span className="font-mono text-[10px] tracking-wide text-safe">你挂断了</span>
+          <span className="font-mono text-xs tracking-wide text-safe">你挂断了</span>
         )}
         {turn.intent === 'help' && (
-          <span className="font-mono text-[10px] tracking-wide text-muted-foreground">
+          <span className="font-mono text-xs tracking-wide text-muted-foreground">
             求助轮 · 不计入判定
           </span>
         )}
       </div>
 
-      {/* 成对呈现：对方的话在上，你的回在下。两句都用 paper-sunk 压进纸里，
+      {/* 成对呈现：对方的话在上，你的回在下。两句都用 night-sunk 压进纸里，
           靠左侧 2px 竖条区分说话人，不用气泡——这是案卷里的问答记录，不是聊天界面。 */}
       <div className="mt-3 space-y-2">
         <Quote side="scammer" text={turn.scammerReply} />
@@ -91,7 +91,7 @@ function TurnNode({ turn }: { turn: DrillSnapshot['turns'][number] }) {
             <button
               onClick={() => setExpanded(e => !e)}
               aria-expanded={expanded}
-              className="ml-1 inline-flex h-7 items-center gap-1 rounded-control px-1.5 text-[11px] text-muted-foreground transition hover:text-accent"
+              className="ml-1 inline-flex h-7 items-center gap-1 rounded-night px-1.5 text-xs text-muted-foreground transition hover:text-accent"
             >
               {expanded ? '收起' : '看为什么'}
               <ChevronDown
@@ -108,7 +108,7 @@ function TurnNode({ turn }: { turn: DrillSnapshot['turns'][number] }) {
                   <div key={`${d.signal}-${d.turnIndex}-${idx}`}>
                     <div className="flex flex-wrap items-center gap-2">
                       <SignalBadge signal={d.signal} />
-                      <span className="text-[11px] leading-relaxed text-muted-foreground">
+                      <span className="text-xs leading-relaxed text-muted-foreground">
                         证据「{d.evidence}」
                       </span>
                     </div>
@@ -137,8 +137,8 @@ function TurnNode({ turn }: { turn: DrillSnapshot['turns'][number] }) {
 function Quote({ side, text }: { side: 'scammer' | 'user'; text: string }) {
   const isScammer = side === 'scammer';
   return (
-    <div className={`paper-sunk border-l-2 px-3 py-2.5 ${isScammer ? 'border-l-danger/70' : 'border-l-primary/40'}`}>
-      <div className="mb-1 flex items-center gap-1.5 font-mono text-[9.5px] tracking-[0.12em] text-neutral-500">
+    <div className={`night-sunk border-l-2 px-3 py-2.5 ${isScammer ? 'border-l-danger/70' : 'border-l-primary/40'}`}>
+      <div className="mb-1 flex items-center gap-1.5 font-mono text-xs tracking-[0.12em] text-[var(--moon-faint)]">
         {isScammer ? (
           <AlertTriangle className="h-2.5 w-2.5 text-danger" aria-hidden />
         ) : (
@@ -157,7 +157,7 @@ function SignalBadge({ signal }: { signal: SignalId }) {
   const isAsset = sig.layer === 'asset';
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-tag border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.04em] ${
+      className={`inline-flex items-center gap-1 rounded-night border px-1.5 py-0.5 text-xs font-semibold tracking-[0.04em] ${
         isAsset ? 'border-danger/50 text-danger' : 'border-warning/50 text-warning'
       }`}
       title={sig.plainMeaning}
@@ -179,7 +179,7 @@ function SignalBreakdownPanel({ metrics }: { metrics: DrillMetrics }) {
     <div className="mt-8 border-t border-border pt-5">
       <div className="flex items-baseline justify-between gap-3">
         <div className="type-eyebrow">信号汇总</div>
-        <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+        <div className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
           {entries.length} 类命中
         </div>
       </div>
@@ -194,12 +194,12 @@ function SignalBreakdownPanel({ metrics }: { metrics: DrillMetrics }) {
             >
               <div className="flex items-center gap-2">
                 <SignalBadge signal={sigId as SignalId} />
-                <span className="tabular font-mono text-[10.5px] text-neutral-500">
+                <span className="tabular font-mono text-xs text-[var(--moon-faint)]">
                   × {info.count}
                 </span>
               </div>
               <div
-                className="max-w-[62%] truncate text-[11px] text-muted-foreground"
+                className="max-w-[62%] truncate text-xs text-muted-foreground"
                 title={info.evidence.join('；')}
               >
                 {info.evidence.slice(0, 2).join(' / ')}

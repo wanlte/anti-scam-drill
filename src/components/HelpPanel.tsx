@@ -47,20 +47,20 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
       <div className="fixed inset-0 z-40 bg-foreground/35" onClick={onClose} />
 
       {/* 面板 */}
-      <div className="paper-card fixed left-1/2 top-1/2 z-50 max-h-[82vh] w-[min(520px,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto shadow-float">
+      <div className="night-card fixed left-1/2 top-1/2 z-50 max-h-[82vh] w-[min(520px,92vw)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto">
         {/* 顶部。标题用宋体，阶段标记用档案标签 */}
         <div className="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-border bg-card px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <LifeBuoy className="h-4 w-4 shrink-0 text-warning" />
             <h2 className="font-serif text-[15px] font-semibold leading-none">求助指引</h2>
-            <span className="shrink-0 rounded-tag border border-border px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-muted-foreground">
+            <span className="shrink-0 rounded-night border border-border px-1.5 py-0.5 font-mono text-xs tracking-wide text-muted-foreground">
               诈骗{stage}
             </span>
           </div>
           <button
             onClick={onClose}
             aria-label="关闭"
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-night text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -74,7 +74,7 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
               {hitSignalIds.map(s => (
                 <span
                   key={s}
-                  className="inline-flex items-center gap-1 rounded-tag border border-accent/40 px-1.5 py-0.5 text-[10.5px] font-medium tracking-wide text-accent"
+                  className="inline-flex items-center gap-1 rounded-night border border-accent/40 px-1.5 py-0.5 text-xs font-medium tracking-wide text-accent"
                 >
                   <AlertTriangle className="h-3 w-3" />
                   {SIGNAL_LABELS[s] ?? s}
@@ -104,8 +104,8 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
                 onClick={() => { onPick(opt.text); onClose(); }}
                 className="group flex w-full items-start gap-3 py-3 text-left transition-colors hover:bg-muted/60"
               >
-                <div className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-control border ${
-                  opt.type === 'defensive' ? 'border-primary/25 bg-primary-soft text-foreground'
+                <div className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-night border ${
+                  opt.type === 'defensive' ? 'border-[var(--gold)]/25 bg-[var(--gold-soft)] text-foreground'
                   : opt.type === 'verify' ? 'border-warning/30 bg-warning-soft text-warning'
                   : opt.type === 'hangup' ? 'border-danger/30 bg-danger-soft text-danger'
                   : 'border-border bg-muted text-muted-foreground'
@@ -113,13 +113,13 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
                   {opt.icon}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="inline-flex items-center rounded-tag border border-border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                  <span className="inline-flex items-center rounded-night border border-border px-1.5 py-0.5 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
                     {opt.label}
                   </span>
                   <div className="mt-1.5 text-[13.5px] leading-[1.75] text-foreground transition-colors group-hover:text-accent">
                     「{opt.text}」
                   </div>
-                  <div className="mt-1.5 text-[11px] leading-[1.7] text-muted-foreground">
+                  <div className="mt-1.5 text-xs leading-[1.7] text-muted-foreground">
                     <BookOpen className="mr-1 -mt-0.5 inline h-3 w-3" />
                     {opt.theory}
                   </div>
@@ -130,7 +130,7 @@ export function HelpPanel({ opens, onClose, turns, currentNodeIndex, totalNodes,
         </div>
 
         {/* 底部提示：凹陷区 */}
-        <div className="paper-sunk mx-4 mb-4 px-3 py-2.5 text-[11px] leading-[1.8] text-muted-foreground">
+        <div className="night-sunk mx-4 mb-4 px-3 py-2.5 text-xs leading-[1.8] text-muted-foreground">
           <span className="mr-1">注意</span>
           实战中，先防守再核实最后挂断，是诈骗受害者最安全的应对顺序。96110 反诈专线 7×24 小时开通。
         </div>

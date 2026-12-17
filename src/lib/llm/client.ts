@@ -32,8 +32,9 @@ const DEFAULT_RETRIES = 1;
 function hasKey(): boolean {
   // 这是运行时判断：服务端会有 process.env.ARK_API_KEY；浏览器看 NEXT_PUBLIC_LLM_ENABLED
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const isServer = typeof process !== 'undefined' && !!(process as any).versions?.node;
+    const isServer =
+      typeof process !== 'undefined' &&
+      !!(process as unknown as { versions?: { node?: string } }).versions?.node;
     if (isServer) {
       return !!(process.env.ARK_API_KEY && process.env.ARK_BASE_URL && process.env.ARK_MODEL);
     }
@@ -42,7 +43,10 @@ function hasKey(): boolean {
   }
   // 客户端：必须显式设置 NEXT_PUBLIC_LLM_ENABLED=true 才启用完整模式
   try {
-    return typeof window !== 'undefined' && (window as any).__NEXT_PUBLIC_LLM_ENABLED__ === 'true';
+    return (
+      typeof window !== 'undefined' &&
+      (window as Window & { __NEXT_PUBLIC_LLM_ENABLED__?: string }).__NEXT_PUBLIC_LLM_ENABLED__ === 'true'
+    );
   } catch {
     return false;
   }
@@ -53,7 +57,10 @@ export function isLLMEnabled(): boolean {
 }
 
 function getEnv() {
-  if (typeof process !== 'undefined' && !!(process as any).versions?.node) {
+  if (
+    typeof process !== 'undefined' &&
+    !!(process as unknown as { versions?: { node?: string } }).versions?.node
+  ) {
     return {
       apiKey: process.env.ARK_API_KEY ?? '',
       baseUrl: process.env.ARK_BASE_URL ?? '',
@@ -211,13 +218,17 @@ export async function chatJson<T>(opts: StreamOpts): Promise<T | LLMError> {
 
   let result = await tryOnce();
   for (let i = 0; i < (opts.maxRetries ?? DEFAULT_RETRIES); i++) {
-    if ('kind' in (result as any)) {
+    if (isLLMError(result)) {
       result = await tryOnce();
     } else {
       return result as T;
     }
   }
   return result;
+}
+
+function isLLMError(value: unknown): value is LLMError {
+  return typeof value === 'object' && value !== null && 'kind' in value;
 }
 
 export function makeEnvOpts(extra: Partial<StreamOpts> = {}): StreamOpts {

@@ -225,6 +225,11 @@ export interface SjtResult {
   total: number;
   at: number;
   questionIds: string[];
+  /**
+   * 逐信号得分（新字段，旧记录缺省）。
+   * 只记录做过题的信号；用于推荐头「最钝信号」与成绩单分组分。
+   */
+  signalScores?: Partial<Record<SignalId, { gained: number; max: number }>>;
 }
 
 // ========= 真实案例展示模块 =========

@@ -17,10 +17,10 @@ export function HeroChat() {
     <div className="relative select-none" aria-hidden>
       {/* 手机外框。1.5px 墨线 + 内层高光，靠边框而不是阴影立起来——
           与整站的"印刷品"语言一致。 */}
-      <div className="relative mx-auto w-[292px] rounded-[38px] border-[1.5px] border-neutral-300/70 bg-[#f2f1ed] p-[9px] shadow-[0_24px_60px_-28px_rgba(40,30,15,0.28)]">
+      <div className="relative mx-auto w-[292px] rounded-[38px] border-[1.5px] border-[var(--moon-faint)]/70 bg-[#f2f1ed] p-[9px] shadow-[0_24px_60px_-28px_rgba(40,30,15,0.28)]">
         <div className="overflow-hidden rounded-[30px] bg-[#ededed]">
           {/* 状态栏。用小字和信号图标，只为"这是一台手机"的可信度服务 */}
-          <div className="flex items-center justify-between px-5 pb-1 pt-2.5 text-[10px] font-medium text-[#1a1a1a]">
+          <div className="flex items-center justify-between px-5 pb-1 pt-2.5 text-xs font-medium text-[#1a1a1a]">
             <span className="tabular">21:47</span>
             <div className="flex items-center gap-1">
               {/* 信号格 */}
@@ -56,11 +56,11 @@ export function HeroChat() {
               真实感来自细节：气泡圆角 4px（微信就是 4px，不是 18px）、
               用户气泡是 #95ec69、对方头像是灰底方块。 */}
           <div className="space-y-2.5 px-3 pb-8 pt-3">
-            <div className="text-center text-[10px] text-[#b2b2b2]">今天 21:43</div>
+            <div className="text-center text-xs text-[#b2b2b2]">今天 21:43</div>
 
             {/* 对方第一条 */}
             <div className="flex gap-2">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-[10px] font-medium text-[#6b6b6b]">
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-xs font-medium text-[#6b6b6b]">
                 王
               </div>
               <div className="max-w-[196px] rounded-[4px] bg-white px-2.5 py-1.5 text-[12.5px] leading-[1.6] text-[#191919]">
@@ -70,7 +70,7 @@ export function HeroChat() {
 
             {/* 对方第二条 */}
             <div className="flex gap-2">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-[10px] font-medium text-[#6b6b6b]">
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-xs font-medium text-[#6b6b6b]">
                 王
               </div>
               <div className="max-w-[196px] rounded-[4px] bg-white px-2.5 py-1.5 text-[12.5px] leading-[1.6] text-[#191919]">
@@ -87,7 +87,7 @@ export function HeroChat() {
 
             {/* 对方第三条：这条是把人从官方渠道拽走的那一句 */}
             <div className="flex gap-2">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-[10px] font-medium text-[#6b6b6b]">
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-xs font-medium text-[#6b6b6b]">
                 王
               </div>
               <div className="max-w-[196px] rounded-[4px] bg-white px-2.5 py-1.5 text-[12.5px] leading-[1.6] text-[#191919]">
@@ -97,7 +97,7 @@ export function HeroChat() {
 
             {/* 输入中指示：让这段对话看起来"还没结束"，比静态截图更活 */}
             <div className="flex gap-2">
-              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-[10px] font-medium text-[#6b6b6b]">
+              <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] bg-[#d8d8d8] text-xs font-medium text-[#6b6b6b]">
                 王
               </div>
               <div className="flex items-center gap-1 rounded-[4px] bg-white px-3 py-2.5">
@@ -113,7 +113,7 @@ export function HeroChat() {
       {/* 右下角手写批注：一句话点破，但不用红色标注气泡——
           标注气泡会变成"找错题"，破坏"这就是一段真实记录"的错觉。 */}
       <div className="mt-5 text-center">
-        <span className="text-[11px] tracking-wide text-muted-foreground">
+        <span className="text-xs tracking-wide text-muted-foreground">
           这段对话没有任何一句是脏话，也没有一个链接。
         </span>
       </div>

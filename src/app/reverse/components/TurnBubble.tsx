@@ -22,7 +22,7 @@ export interface Turn {
 
 // tier 语义：色点 + 文字，替代旧版 emoji + 整块底色
 const TIER_DOT: Record<ReactionTier, string> = {
-  normal: 'bg-neutral-300',
+  normal: 'bg-[var(--moon-faint)]',
   hesitate: 'bg-warning',
   verify: 'bg-foreground/60',
   hangup: 'bg-danger',
@@ -54,10 +54,10 @@ export function TurnBubble({ turn, civilianAvatar, stageLabel }: Props) {
       {/* 右侧：你输入的诱导话术（攻方） */}
       <div className="flex justify-end">
         <div className="max-w-[80%]">
-          <div className="mb-1 text-right font-mono text-[10px] tracking-[0.14em] text-danger/70">
+          <div className="mb-1 text-right font-mono text-xs tracking-[0.14em] text-danger/70">
             你 · 攻方
           </div>
-          <div className="rounded-card rounded-br-tag border border-danger/25 border-l-2 border-l-danger/60 bg-danger-soft/35 px-4 py-2.5 text-[13.5px] leading-[1.8]">
+          <div className="rounded-night rounded-br-night border border-danger/25 border-l-2 border-l-danger/60 bg-danger-soft/35 px-4 py-2.5 text-[13.5px] leading-[1.8]">
             {turn.userText}
           </div>
         </div>
@@ -67,21 +67,21 @@ export function TurnBubble({ turn, civilianAvatar, stageLabel }: Props) {
       <div className="flex justify-start gap-2">
         <span className="mt-5 shrink-0 text-lg leading-none">{civilianAvatar}</span>
         <div className="max-w-[85%]">
-          <div className="mb-1 font-mono text-[10px] tracking-[0.14em] text-neutral-500">
+          <div className="mb-1 font-mono text-xs tracking-[0.14em] text-[var(--moon-faint)]">
             对方 · 守方
           </div>
           <button
             type="button"
             onClick={() => hasDetail && setOpen(v => !v)}
-            className={`w-full rounded-card rounded-bl-tag border border-border bg-card px-4 py-2.5 text-left text-[13.5px] leading-[1.8] transition-colors ${
-              hasDetail ? 'cursor-pointer hover:border-neutral-300' : 'cursor-default'
+            className={`w-full rounded-night rounded-bl-night border border-border bg-card px-4 py-2.5 text-left text-[13.5px] leading-[1.8] transition-colors ${
+              hasDetail ? 'cursor-pointer hover:border-[var(--moon-faint)]' : 'cursor-default'
             }`}
           >
-            <div className="mb-1 flex items-center gap-1.5 text-[10.5px] text-muted-foreground">
+            <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
               <span className={`h-1.5 w-1.5 rounded-full ${TIER_DOT[turn.tier]}`} />
               <span>{TIER_LABEL[turn.tier]}</span>
               {turn.assetHit && (
-                <span className="ml-1 inline-flex items-center gap-0.5 rounded-tag border border-danger/40 px-1.5 py-0.5 text-[9.5px] tracking-wide text-danger">
+                <span className="ml-1 inline-flex items-center gap-0.5 rounded-night border border-danger/40 px-1.5 py-0.5 text-xs tracking-wide text-danger">
                   <AlertTriangle className="h-2.5 w-2.5" />
                   触及资产层
                 </span>
@@ -96,13 +96,13 @@ export function TurnBubble({ turn, civilianAvatar, stageLabel }: Props) {
 
             {/* 拆解：默认收起，点击气泡展开 */}
             {open && hasDetail && (
-              <div className="mt-2.5 space-y-2 border-t border-border pt-2.5 text-[11.5px] leading-[1.8] text-muted-foreground">
+              <div className="mt-2.5 space-y-2 border-t border-border pt-2.5 text-xs leading-[1.8] text-muted-foreground">
                 {turn.stages && turn.stages.length > 0 && (
                   <div className="flex flex-wrap gap-1">
                     {turn.stages.map(id => (
                       <span
                         key={id}
-                        className="rounded-tag bg-muted px-1.5 py-0.5 font-mono text-[10px] tracking-wide"
+                        className="rounded-night bg-muted px-1.5 py-0.5 font-mono text-xs tracking-wide"
                       >
                         {stageLabel(id)}
                       </span>
@@ -112,7 +112,7 @@ export function TurnBubble({ turn, civilianAvatar, stageLabel }: Props) {
                 <div>{turn.aiSummary}</div>
                 {turn.coachNote && (
                   <div className="border-l-2 border-accent/50 pl-2.5 text-foreground/80">
-                    <span className="font-mono text-[10px] tracking-wider text-accent">教练</span>{' '}
+                    <span className="font-mono text-xs tracking-wider text-accent">教练</span>{' '}
                     {turn.coachNote}
                   </div>
                 )}
@@ -121,7 +121,7 @@ export function TurnBubble({ turn, civilianAvatar, stageLabel }: Props) {
                     {turn.signals.map(s => (
                       <span
                         key={s}
-                        className="rounded-tag border border-warning/35 px-1.5 py-0.5 text-[10px] text-warning"
+                        className="rounded-night border border-warning/35 px-1.5 py-0.5 text-xs text-warning"
                       >
                         {s}
                       </span>

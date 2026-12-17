@@ -37,20 +37,20 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
   const firstExitStage = firstStrongExit ? stageOf(firstStrongExit) : undefined;
 
   return (
-    <section className="paper-card px-5 py-6 md:px-9 md:py-8">
+    <section className="night-card px-5 py-6 md:px-9 md:py-8">
       <div className="type-eyebrow">话术链复盘 · 防御结构分析</div>
-      <h2 className="type-title mt-2">你在哪个阶段被带着走，又在哪里可以退出</h2>
+      <h2 className="type-h2 mt-2">你在哪个阶段被带着走，又在哪里可以退出</h2>
       <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
         {analysis.whyItWorks}
       </p>
 
       {/* 心理学机制：不做彩色胶囊，用「」括起来的一行标签 */}
       <div className="mt-3.5 flex flex-wrap items-baseline gap-x-3 gap-y-1.5 border-l-2 border-accent/50 pl-3.5">
-        <span className="font-mono text-[10px] tracking-[0.12em] text-neutral-500">机制</span>
+        <span className="font-mono text-xs tracking-[0.12em] text-[var(--moon-faint)]">机制</span>
         <span className="text-[12.5px] leading-relaxed text-foreground/80">
           {analysis.principles.map((p, i) => (
             <span key={p}>
-              {i > 0 && <span className="mx-1.5 text-neutral-300">·</span>}
+              {i > 0 && <span className="mx-1.5 text-[var(--moon-faint)]">·</span>}
               「{p}」
             </span>
           ))}
@@ -61,11 +61,11 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
       <div className="mt-7">
         <div className="flex items-baseline justify-between gap-3">
           <div className="type-eyebrow">五阶段</div>
-          <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+          <div className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
             {firstExitStage ? '✓ 标出你最早能退出的那一格' : '本次无有效退出点'}
           </div>
         </div>
-        <div className="mt-3 grid gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-5">
+        <div className="mt-3 grid gap-px overflow-hidden rounded-night border border-border bg-border sm:grid-cols-5">
           {STAGE_ORDER.map((id, index) => {
             const stage = analysis.chain.find(s => s.id === id);
             if (!stage) return null;
@@ -77,15 +77,15 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
                 className={`bg-card px-3 py-3 ${visited > 0 ? 'bg-warning-soft/50' : ''}`}
               >
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-[11.5px] font-semibold">
-                    <span className="tabular font-mono text-[10px] text-neutral-500">
+                  <span className="text-xs font-semibold">
+                    <span className="tabular font-mono text-xs text-[var(--moon-faint)]">
                       {index + 1}.
                     </span>{' '}
                     {stage.label}
                   </span>
                   {isExit && <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-safe" aria-hidden />}
                 </div>
-                <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+                <div className="mt-1 font-mono text-xs text-muted-foreground">
                   {visited > 0 ? `你的回应 ${visited} 轮` : '本次未进入'}
                 </div>
               </div>
@@ -103,7 +103,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
             return (
               <li key={stage.id} className="py-4">
                 <div className="flex items-baseline gap-2">
-                  <span className="tabular font-mono text-[10.5px] text-neutral-500">
+                  <span className="tabular font-mono text-xs text-[var(--moon-faint)]">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   <h3 className="text-[13.5px] font-semibold text-foreground">{stage.label}</h3>
@@ -128,9 +128,9 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
                       return (
                         <li
                           key={t.turnIndex}
-                          className="text-[11.5px] leading-[1.75] text-muted-foreground"
+                          className="text-xs leading-[1.75] text-muted-foreground"
                         >
-                          <span className="font-mono text-[10px] text-neutral-500">
+                          <span className="font-mono text-xs text-[var(--moon-faint)]">
                             {String(t.turnIndex + 1).padStart(2, '0')}
                           </span>{' '}
                           <span className="text-foreground/75">「{t.userText}」</span>{' '}
@@ -148,7 +148,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
       </div>
 
       {firstStrongExit ? (
-        <div className="mt-6 rounded-card border border-safe/35 bg-safe-soft px-4 py-4">
+        <div className="mt-6 rounded-night border border-safe/35 bg-safe-soft px-4 py-4">
           <div className="type-eyebrow text-safe">有效退出</div>
           <p className="mt-1.5 text-[13px] leading-[1.85] text-safe">
             第 <span className="tabular font-semibold">{firstStrongExit.turnIndex + 1}</span> 轮，你做出了「
@@ -159,7 +159,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
           </p>
         </div>
       ) : (
-        <div className="mt-6 rounded-card border border-danger/35 bg-danger-soft px-4 py-4">
+        <div className="mt-6 rounded-night border border-danger/35 bg-danger-soft px-4 py-4">
           <div className="type-eyebrow text-danger">本次没有出现有效退出动作</div>
           <p className="mt-1.5 text-[13px] leading-[1.85] text-danger/90">
             下次至少完成一次独立渠道核实，或明确拒绝转账、验证码、屏幕共享；发现异常时直接终止并拨打 96110。
@@ -175,8 +175,8 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
               同类真实案卷
             </div>
             <Link
-              href="/cases"
-              className="group inline-flex items-center gap-1 text-[11.5px] text-accent transition hover:underline"
+              href="/safecall"
+              className="group inline-flex items-center gap-1 text-xs text-accent transition hover:underline"
             >
               查看全部案卷
               <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
@@ -194,7 +194,7 @@ export function StageDebrief({ snapshot }: { snapshot: DrillSnapshot }) {
                   <div className="text-[13px] leading-[1.7] text-foreground group-hover:text-accent">
                     {c.caseTitle}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] tracking-wide text-neutral-500">
+                  <div className="mt-0.5 font-mono text-xs tracking-wide text-[var(--moon-faint)]">
                     {c.sourceName} · {c.publishedAt}
                   </div>
                 </a>

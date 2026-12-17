@@ -19,16 +19,16 @@ export function TurnProgress({ currentNodeIndex, totalNodes, label }: TurnProgre
 
   return (
     <div className="flex items-center gap-3">
-      <span className="shrink-0 text-[11px] tracking-wide text-muted-foreground">
+      <span className="shrink-0 text-xs tracking-wide text-muted-foreground">
         {label ?? '诱导进度'}
       </span>
-      <div className="relative h-1 flex-1 overflow-hidden rounded-tag bg-muted">
+      <div className="relative h-1 flex-1 overflow-hidden rounded-night bg-muted">
         <div
-          className="h-full bg-primary transition-all duration-300"
+          className="h-full bg-[var(--gold)] transition-all duration-300"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="tabular shrink-0 font-mono text-[11px] text-neutral-500">
+      <span className="tabular shrink-0 font-mono text-xs text-[var(--moon-faint)]">
         {currentNodeIndex + 1}/{totalNodes}
       </span>
     </div>

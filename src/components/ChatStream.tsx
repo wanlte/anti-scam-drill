@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { useMountState } from '@/lib/hooks/useMountState';
 import { useRouter } from 'next/navigation';
-import { LifeBuoy, ShieldAlert } from 'lucide-react';
+import { LifeBuoy, ShieldAlert, UserRound } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { usePsychologyStore } from '@/store/psychologyStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
@@ -11,7 +12,7 @@ import { toLegacyTurnResult } from '@/lib/psychology/adapter';
 import { updateContextMemory } from '@/lib/psychology/contextMemory';
 import { getScenario } from '@/data/scenarios';
 import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
-import type { Persona, PsychologySnapshot } from '@/lib/types';
+import type { Persona, PsychologySnapshot, SignalId } from '@/lib/types';
 import { PhoneChat, PhoneStage } from './phone/PhoneChat';
 import { getChannelConfig, hasComposer } from '@/lib/phone/channels';
 import { buildMessages } from '@/lib/phone/toMessages';
@@ -23,6 +24,15 @@ import { RiskHintBanner } from './RiskHintBanner';
 import { StageTransitionNotice } from './StageTransitionNotice';
 import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
 import { computeRhythmDuration } from './MultiBubble';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { SessionProfileOverlay } from '@/components/profile/session-profile-overlay';
+import { loadQuizResults } from '@/lib/quiz/storage';
+import { weakestSignal } from '@/lib/quiz/summary';
+import { SCENARIOS } from '@/data/scenarios';
+import { dominantSignal } from '@/lib/scenarioSignals';
+import { isLLMEnabled } from '@/lib/llm/client';
+import { isConfigured, loadConfig } from '@/lib/settingsStorage';
 
 interface ChatStreamProps {
   scenarioId: string;
@@ -43,11 +53,26 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   // 绝不允许 'random' 流入 store/报告页
   const safePersonaId = personaId === RANDOM_SENTINEL ? undefined : personaId;
   const persona: Persona = safePersonaId ? (getPersona(safePersonaId) ?? getDefaultPersona(scenarioId)) : getDefaultPersona(scenarioId);
+  const learner = getLearnerPersona(learnerId);
   const store = useDrillStore();
   const psychStore = usePsychologyStore();
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  // 靶来源：推荐头给出的场景 = 推荐靶；墙上自选 = 自选靶。防止自选数据污染归因。
+  const [preWeakId] = useMountState<SignalId | null>(() => {
+    const pre = loadQuizResults().find(r => r.phase === 'pre');
+    return pre ? weakestSignal(pre)?.signalId ?? null : null;
+  }, null);
+  const recommended = preWeakId ? SCENARIOS.find(s => dominantSignal(s) === preWeakId) : null;
+  const targetSource: 'recommended' | 'manual' =
+    recommended?.id === scenarioId ? 'recommended' : 'manual';
+  // 完整模式是否可用（服务端 env 或本机设置里的凭据）；不可用即离线演练。
+  const [llmReady] = useMountState<boolean | null>(
+    () => isLLMEnabled() || isConfigured(loadConfig()),
+    null,
+  );
   // 最近一轮的对话节奏（仅心理引擎开启时有值），用于驱动"多气泡 + 打字停顿"渲染。
   // 带上 scenarioId：切换场景即自动失效，不需要在 effect 里 setState 清空。
   // 当前待提示的阶段变化（有值时顶部浮出提示条），同样按场景归属
@@ -112,7 +137,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         import('@/lib/personaStorage').then(m => m.addDrillScore(store.metrics!.score));
       }
       const sid = store.snapshot.scenarioId;
-      router.push(`/report?scenario=${sid}`);
+    router.push(`/scorecard?view=replay&scenario=${sid}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store.phase]);
@@ -131,7 +156,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         history.push(`你（${persona.name}）：${t.scammerReply}`);
       }
 
-      const learner = getLearnerPersona(learnerId);
+      const submitLearner = getLearnerPersona(learnerId);
 
       // 心理引擎条件分支：enabled=true 时使用新引擎，否则走旧路径
       let result;
@@ -175,7 +200,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           maxTurns: store.maxTurns,
           personaId: safePersonaId,
           learnerId,
-          learnerDirection: learner.direction,
+          learnerDirection: submitLearner.direction,
           history,
         });
       }
@@ -269,7 +294,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           发送
         </button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#8a8a8a]">
+      <div className="mt-1.5 flex items-center justify-between text-xs text-[#8a8a8a]">
         <button
           onClick={() => setShowHelp(v => !v)}
           disabled={typing || store.phase !== 'playing'}
@@ -297,17 +322,33 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   ) : undefined;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-5">
+    <div className="mx-auto max-w-5xl px-5 py-5">
       {/* 演练控制条放在手机外面：进度、结束。这些是"训练系统的外壳"，不该混进手机界面。
           所以它用卷宗语言（宋体标题、档案编号、朱砂标记），与手机内部完全是两套视觉——
           这种断裂是刻意的：它提醒你"你在看一份记录"，而不是"你在用一台手机"。 */}
-      <div className="mb-3 flex items-end justify-between gap-3 border-b border-border pb-2.5">
-        <div className="flex items-baseline gap-2.5">
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-3 border-b border-border pb-2.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-2">
           <span className="type-eyebrow">演练记录</span>
           <span className="flex items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <ShieldAlert className="h-3 w-3 text-warning" aria-hidden />
             {blind ? '盲抽 · 对方身份未知' : '进行中'}
           </span>
+          <Badge tone={targetSource === 'recommended' ? 'gold' : 'neutral'}>
+            {targetSource === 'recommended' ? '推荐靶' : '自选靶'}
+          </Badge>
+          {llmReady === false && (
+            <Badge tone="warning" className="ml-1">
+              离线演练
+            </Badge>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            icon={<UserRound className="h-4 w-4" aria-hidden />}
+            onClick={() => setProfileOpen(true)}
+          >
+            人物画像
+          </Button>
         </div>
         <TurnProgress currentNodeIndex={store.currentNodeIndex} totalNodes={totalNodes} />
       </div>
@@ -339,8 +380,34 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         onPick={(text) => setInput(v => v ? v + ' ' + text : text)}
         hint={bandAdviceText(risk.band, scenario?.customAdvice && { ...scenario.customAdvice })}
       />
+
+      <SessionProfileOverlay
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        blind={blind}
+        subject={{
+          avatar: persona.avatar,
+          name: persona.name,
+          role: '对方画像',
+          meta: `${persona.age} · ${persona.tone}`,
+          story: persona.backstory,
+          catchphrases: persona.catchphrases,
+        }}
+        learner={{
+          avatar: learner.avatar,
+          name: learner.label,
+          role: '你的身份',
+          story: learner.description,
+        }}
+        scenario={{
+          title: scenario.title,
+          badge: scenario.evidence.fraudType,
+          summary: scenario.goal,
+          opening: scenario.opening,
+          facts: [{ label: '轮数', value: `${totalNodes} 轮` }],
+        }}
+      />
     </div>
   );
 
 }
-

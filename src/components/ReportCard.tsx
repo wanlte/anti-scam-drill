@@ -46,10 +46,10 @@ export function ReportCard({ metrics }: ReportCardProps) {
         : metrics.level;
 
   return (
-    <section className="paper-card px-5 py-7 md:px-9 md:py-10">
+    <section className="night-card px-5 py-7 md:px-9 md:py-10">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1.5">
         <div className="type-eyebrow">综合评价 · 结案陈词</div>
-        <div className="font-mono text-[10.5px] tracking-wide text-neutral-500">
+        <div className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
           {consequences.length > 0 ? `${consequences.length} 项不可逆后果` : '无不可逆后果'}
         </div>
       </div>
@@ -67,7 +67,7 @@ export function ReportCard({ metrics }: ReportCardProps) {
       <p className="mt-6 max-w-2xl text-[15px] leading-[1.85] text-foreground/85">{metrics.summary}</p>
 
       {hasMoneyLost ? (
-        <div className="mt-7 rounded-card border border-danger/30 bg-danger-soft px-4 py-5 md:px-6">
+        <div className="mt-7 rounded-night border border-danger/30 bg-danger-soft px-4 py-5 md:px-6">
           <div className="type-eyebrow text-danger">本次实际损失 · 不会自动退回</div>
 
           {totalLoss > 0 ? (
@@ -94,7 +94,7 @@ export function ReportCard({ metrics }: ReportCardProps) {
       ) : (
         <>
           {hasOtpLeaked && (
-            <div className="mt-7 rounded-card border border-warning/30 bg-warning-soft px-4 py-4 md:px-5">
+            <div className="mt-7 rounded-night border border-warning/30 bg-warning-soft px-4 py-4 md:px-5">
               <div className="type-eyebrow text-warning">账户钥匙已交出</div>
               <p className="mt-1.5 max-w-xl text-[13.5px] leading-[1.85] text-foreground/85">
                 钱暂时还在账户里，但验证码已经把门打开了——对方可以直接登录、绑定快捷支付、发起转账，不需要你再点一次确认。先去改密码，再打银行官方客服要求限制非柜面交易。
@@ -139,11 +139,11 @@ function Meta({
 }) {
   return (
     <div className="bg-card px-3 py-3 first:pl-0 md:px-4">
-      <dt className="font-mono text-[10px] tracking-[0.12em] text-neutral-500">{label}</dt>
+      <dt className="font-mono text-xs tracking-[0.12em] text-[var(--moon-faint)]">{label}</dt>
       <dd className={`tabular mt-1 font-serif text-[1.25rem] leading-none ${tone ?? 'text-foreground'}`}>
         {value}
       </dd>
-      <dd className="mt-1.5 text-[11px] leading-snug text-muted-foreground">{hint}</dd>
+      <dd className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</dd>
     </div>
   );
 }

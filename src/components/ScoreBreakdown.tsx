@@ -18,7 +18,7 @@ interface ScoreBreakdownProps {
 const VERDICT_META: Record<TurnVerdict, { label: string; cls: string; bar: string }> = {
   recognized: { label: '已识破', cls: 'border-safe/60 text-safe', bar: 'bg-safe' },
   partial: { label: '部分识别', cls: 'border-warning/60 text-warning', bar: 'bg-warning' },
-  neutral: { label: '未表态', cls: 'border-border text-muted-foreground', bar: 'bg-neutral-300' },
+  neutral: { label: '未表态', cls: 'border-border text-muted-foreground', bar: 'bg-[var(--moon-faint)]' },
   complied: { label: '已上钩', cls: 'border-danger/60 text-danger', bar: 'bg-danger' },
 };
 
@@ -57,10 +57,10 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
   if (!hasContent) return null;
 
   return (
-    <section className="paper-card overflow-hidden">
+    <section className="night-card overflow-hidden">
       <header className="border-b border-border px-5 pb-5 pt-6 md:px-9">
         <div className="type-eyebrow">评分依据</div>
-        <h2 className="type-title mt-2">这个分数是怎么算出来的</h2>
+        <h2 className="type-h2 mt-2">这个分数是怎么算出来的</h2>
         {verdictSummary && (
           <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
             {verdictSummary}
@@ -78,7 +78,7 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
         <div className="border-b border-border px-5 py-6 md:px-9">
           <div className="mb-1 flex items-baseline justify-between gap-3">
             <div className="type-eyebrow">四个维度</div>
-            <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+            <div className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
               得分 / 该维度满分
             </div>
           </div>
@@ -102,14 +102,14 @@ export function ScoreBreakdown({ metrics }: ScoreBreakdownProps) {
                 key={`${c.kind}-${c.atTurn}-${i}`}
                 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3"
               >
-                <span className="inline-flex items-center rounded-tag border border-danger/50 px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] text-danger">
+                <span className="inline-flex items-center rounded-night border border-danger/50 px-1.5 py-0.5 text-xs font-semibold tracking-[0.06em] text-danger">
                   {CONSEQUENCE_LABEL[c.kind]}
                 </span>
-                <span className="font-mono text-[10.5px] text-neutral-500">
+                <span className="font-mono text-xs text-[var(--moon-faint)]">
                   第 {c.atTurn + 1} 轮
                 </span>
                 {c.isAsset && (
-                  <span className="font-mono text-[10.5px] text-danger">资产层</span>
+                  <span className="font-mono text-xs text-danger">资产层</span>
                 )}
                 <span className="w-full text-[13.5px] leading-[1.8] text-foreground/85 sm:w-auto sm:flex-1">
                   {c.label}
@@ -158,7 +158,7 @@ function LossBlock({ totalLoss }: { totalLoss: number }) {
   // 总分是评价，金额是已经发生的事实。
   if (totalLoss > 0) {
     return (
-      <div className="rounded-card border border-danger/30 bg-danger-soft px-4 py-5 md:px-6">
+      <div className="rounded-night border border-danger/30 bg-danger-soft px-4 py-5 md:px-6">
         <div className="type-eyebrow text-danger">本次实际损失</div>
         <div className="tabular mt-2 font-serif text-[2.5rem] leading-none tracking-tight text-danger">
           ¥{totalLoss.toLocaleString('zh-CN')}
@@ -172,7 +172,7 @@ function LossBlock({ totalLoss }: { totalLoss: number }) {
   }
 
   return (
-    <div className="rounded-card border border-danger/30 bg-danger-soft px-4 py-4 md:px-6">
+    <div className="rounded-night border border-danger/30 bg-danger-soft px-4 py-4 md:px-6">
       <div className="type-eyebrow text-danger">资金状况：金额未说明</div>
       <p className="mt-2 max-w-2xl text-[13.5px] leading-[1.85] text-danger/90">
         你说了已经转出去，但没有说明金额。这种情况按最坏情况计分——
@@ -191,7 +191,7 @@ function DimensionRow({ dimension }: { dimension: ScoreDimension }) {
     <div className="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-2 md:grid-cols-[7.5rem_5.5rem_1fr]">
       <div className="text-[13.5px] font-medium leading-snug text-foreground">
         {dimension.label}
-        <span className="ml-2 font-mono text-[10px] font-normal text-neutral-500">
+        <span className="ml-2 font-mono text-xs font-normal text-[var(--moon-faint)]">
           {full}%
         </span>
       </div>
@@ -199,7 +199,7 @@ function DimensionRow({ dimension }: { dimension: ScoreDimension }) {
       {/* 大字分数：拿到的分 / 该维度满分。宋体让数字像铅字，不是仪表盘读数。 */}
       <div className="tabular flex items-baseline gap-1 whitespace-nowrap md:justify-end">
         <span className="font-serif text-[1.5rem] leading-none text-foreground">{earned}</span>
-        <span className="text-[11px] text-neutral-500">/{full}</span>
+        <span className="text-xs text-[var(--moon-faint)]">/{full}</span>
       </div>
 
       <div className="col-span-2 md:col-span-1">
@@ -219,7 +219,7 @@ function AppraisalRow({ appraisal, userText }: { appraisal: TurnAppraisal; userT
   const meta = VERDICT_META[appraisal.verdict];
   return (
     <tr className="border-b border-border align-top last:border-b-0">
-      <td className="py-3 pr-3 whitespace-nowrap font-mono text-[11px] text-neutral-500">
+      <td className="py-3 pr-3 whitespace-nowrap font-mono text-xs text-[var(--moon-faint)]">
         {String((appraisal.turnIndex ?? 0) + 1).padStart(2, '0')}
       </td>
       <td className="max-w-[15rem] break-words px-3 py-3 text-[13px] leading-[1.75] text-foreground/85">
@@ -227,7 +227,7 @@ function AppraisalRow({ appraisal, userText }: { appraisal: TurnAppraisal; userT
       </td>
       <td className="whitespace-nowrap px-3 py-3">
         <span
-          className={`inline-flex items-center gap-1.5 rounded-tag border px-1.5 py-0.5 text-[10.5px] font-semibold tracking-[0.06em] ${meta.cls}`}
+          className={`inline-flex items-center gap-1.5 rounded-night border px-1.5 py-0.5 text-xs font-semibold tracking-[0.06em] ${meta.cls}`}
         >
           <span className={`h-1.5 w-1.5 rounded-full ${meta.bar}`} aria-hidden />
           {meta.label}

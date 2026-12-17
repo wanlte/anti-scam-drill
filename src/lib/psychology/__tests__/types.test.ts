@@ -44,7 +44,7 @@ describe('isEmotionVector', () => {
   });
 
   it('对缺失字段返回 false', () => {
-    expect(isEmotionVector({ trust: 0.5 } as any)).toBe(false);
+    expect(isEmotionVector({ trust: 0.5 } as unknown as EmotionVector)).toBe(false);
     expect(isEmotionVector(null)).toBe(false);
     expect(isEmotionVector(undefined)).toBe(false);
   });

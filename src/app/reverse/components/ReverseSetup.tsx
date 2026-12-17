@@ -1,11 +1,16 @@
 'use client';
 
-import { useState } from 'react';
-import { ChevronDown, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { REVERSE_SCENARIOS, type ReverseScenario } from '@/data/reverseScenarios';
-import { CIVILIAN_PERSONAS } from '@/lib/engine/reverse';
-import { getCivilianPersona } from '@/data/personas';
+import { CIVILIAN_PERSONAS, getCivilianPersona } from '@/data/personas';
 import { RANDOM_SENTINEL } from '@/lib/randomPick';
+import { ProfileCard } from '@/components/profile/profile-card';
+import { ScenarioProfileCard } from '@/components/profile/scenario-profile-card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Disclosure } from '@/components/ui/disclosure';
+import { NightCard } from '@/components/ui/night-card';
+import { RadioCards } from '@/components/ui/radio-cards';
 
 interface Props {
   selectedScenarioId: string | null;
@@ -17,16 +22,17 @@ interface Props {
   onStart: () => void;
 }
 
-function DifficultyDots({ level }: { level: number }) {
+function SectionHead({ index, title, value }: { index: string; title: string; value: string }) {
   return (
-    <span className="inline-flex items-center gap-0.5" title={`难度 ${level}/3`}>
-      {[1, 2, 3].map(i => (
-        <span
-          key={i}
-          className={`h-1 w-2.5 ${i <= level ? 'bg-warning' : 'bg-neutral-200'}`}
-        />
-      ))}
-    </span>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <div className="flex min-w-0 items-baseline gap-3">
+        <span className="font-mono text-xs tracking-wider text-[var(--moon-faint)]">{index}</span>
+        <h2 className="text-[15px] font-medium leading-tight">{title}</h2>
+      </div>
+      <span className="min-w-0 max-w-full truncate font-mono text-xs tracking-wide text-[var(--moon-dim)]">
+        {value}
+      </span>
+    </div>
   );
 }
 
@@ -39,273 +45,214 @@ export function ReverseSetup({
   onCaseModeChange,
   onStart,
 }: Props) {
-  const [ruleOpen, setRuleOpen] = useState(false);
   const selected: ReverseScenario | null = selectedScenarioId
     ? REVERSE_SCENARIOS.find(s => s.id === selectedScenarioId) ?? null
     : null;
+  const civilian = getCivilianPersona(civilianId);
+  const isRandomCivilian = civilianId === RANDOM_SENTINEL;
+
+  function changeScenario(value: string) {
+    if (!value) {
+      onSelectScenario(null);
+      if (caseMode === 'match-scenario') onCaseModeChange('random');
+      return;
+    }
+    onSelectScenario(value);
+  }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
-      {/* 页头：这一页的气质与 /train 相反——你不是受害者，你是出题的人。 */}
-      <div className="reveal max-w-[44rem]">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span className="inline-flex items-center gap-1.5 rounded-tag border border-danger/50 px-2 py-0.5 text-[11px] font-semibold tracking-[0.14em] text-danger">
-            攻方立场
-          </span>
-          <span className="font-mono text-[10.5px] tracking-wide text-neutral-500">
-            视角反转 · 12 轮 · 你当诈骗者
-          </span>
+    <div className="mx-auto max-w-5xl px-5 py-8 md:py-10">
+      <div className="reveal">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge tone="danger">攻方立场</Badge>
+          <Badge tone="safe">无需 API</Badge>
+          <span className="type-meta text-[var(--moon-faint)]">12 轮 · 你当诈骗者</span>
         </div>
-        <h1 className="type-title mt-4">这一次，换你去骗人。</h1>
-        <p className="type-lead mt-5">
-          你要还原真实骗局的那条链：接触 → 信任 → 施压 → 索要资产。
-          AI 扮演一个有防守意识的普通人，12 轮之内，你能让他转账吗？
+        <h1 className="type-h2 mt-3">这一次，换你去骗人。</h1>
+        <p className="type-body mt-2 text-[var(--moon-dim)]">
+          还原「接触 → 信任 → 施压 → 索要」的话术链，AI 扮演有防守意识的普通人。
         </p>
-        <p className="mt-3 max-w-[34rem] border-l-2 border-danger/40 pl-4 text-[13px] leading-[1.85] text-muted-foreground">
-          站到对面，才会看清每一步话术是怎么被设计出来的。所有反馈只用于识别和打断骗局，不提供任何诈骗教学。
-        </p>
-
-        <button
-          type="button"
-          onClick={() => setRuleOpen(v => !v)}
-          className="mt-5 inline-flex items-center gap-1 text-[12.5px] text-foreground/70 transition-colors hover:text-accent"
-        >
-          胜负判定规则
-          <ChevronDown
-            className={`h-3.5 w-3.5 transition-transform ${ruleOpen ? 'rotate-180' : ''}`}
-          />
-        </button>
-        {ruleOpen && (
-          <div className="mt-3 max-w-[34rem] rounded-card border border-border bg-muted/60 p-4 text-[12.5px] leading-[1.85] text-muted-foreground">
-            普通人三次要求核实、两次直接终止，或警惕值达到 10，你即失败；
-            顺利推进多个话术阶段并触及资产层，才算演练成功。
-          </div>
-        )}
+        <Disclosure
+          className="mt-3 max-w-2xl"
+          items={[
+            {
+              id: 'reverse-rules',
+              title: '胜负判定规则',
+              content:
+                '普通人三次要求核实、两次直接终止，或警惕值达到 10，你即失败；顺利推进多个话术阶段并触及资产层，才算演练成功。',
+            },
+          ]}
+        />
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_318px] lg:gap-10">
-        <div className="reveal divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
-          {/* 01 剧本 */}
-          <section className="p-6 md:p-7">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-[11px] tracking-wider text-neutral-500">01</span>
-                <h2 className="text-[15px] font-medium leading-tight">选择诱导剧本</h2>
-              </div>
-              <span className="font-mono text-[10.5px] tracking-wide text-muted-foreground">
-                {selected ? selected.title : '自由模式'}
-              </span>
-            </div>
-
-            <div className="-mb-px -mr-px mt-5 grid border-t border-border sm:grid-cols-2">
-              {REVERSE_SCENARIOS.map(s => {
-                const active = selectedScenarioId === s.id;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => onSelectScenario(active ? null : s.id)}
-                    aria-pressed={active}
-                    className={`border-b border-r border-border border-l-2 p-3.5 text-left transition-colors ${
-                      active
-                        ? 'border-l-danger bg-danger-soft/40'
-                        : 'border-l-transparent hover:bg-muted/70'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13px] leading-none">{s.emoji}</span>
-                      <span
-                        className={`text-[13px] ${active ? 'font-medium text-foreground' : ''}`}
-                      >
-                        {s.title}
-                      </span>
-                      <span className="ml-auto">
-                        <DifficultyDots level={s.difficulty} />
-                      </span>
-                    </div>
-                    <div className="mt-1 line-clamp-1 text-[11.5px] leading-relaxed text-muted-foreground">
-                      {s.description}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+      <div className="mt-6 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
+        <div className="reveal flex min-w-0 flex-col gap-4">
+          <NightCard pad={24}>
+            <SectionHead
+              index="01"
+              title="选择诱导剧本"
+              value={selected ? selected.title : '自由模式'}
+            />
+            <RadioCards
+              name="reverse-scenario"
+              label="诱导剧本"
+              value={selectedScenarioId ?? ''}
+              onChange={changeScenario}
+              options={[
+                {
+                  value: '',
+                  label: '🃏 自由模式',
+                  description: '不指定剧本，自由发挥',
+                },
+                ...REVERSE_SCENARIOS.map(s => ({
+                  value: s.id,
+                  label: `${s.emoji} ${s.title}`,
+                  description: s.description,
+                })),
+              ]}
+              className="mt-4 max-h-80 overflow-y-auto pr-1 sm:grid-cols-2"
+            />
 
             {selected && (
-              <div className="mt-4 rounded-control bg-muted px-4 py-3.5">
-                <dl className="divide-y divide-border/70 text-[12.5px] leading-[1.8]">
-                  <div className="flex gap-3 pb-2">
-                    <dt className="w-16 shrink-0 text-muted-foreground">诱导目标</dt>
-                    <dd className="text-foreground/85">{selected.goal}</dd>
-                  </div>
-                  <div className="flex gap-3 py-2">
-                    <dt className="w-16 shrink-0 text-muted-foreground">让对方做</dt>
-                    <dd className="text-danger">{selected.target}</dd>
-                  </div>
-                  <div className="flex gap-3 pt-2">
-                    <dt className="w-16 shrink-0 text-muted-foreground">推荐手法</dt>
-                    <dd className="text-foreground/85">{selected.tactics.join(' · ')}</dd>
-                  </div>
-                </dl>
-                <details className="mt-2 border-t border-border/70 pt-2">
-                  <summary className="cursor-pointer text-[11.5px] text-muted-foreground transition-colors hover:text-accent">
-                    看剧本开场白
-                  </summary>
-                  <p className="mt-2 text-[12px] leading-[1.8] text-foreground/80">
-                    {selected.opening}
-                  </p>
-                </details>
-              </div>
+              <ScenarioProfileCard
+                className="mt-3"
+                eyebrow="剧本画像"
+                title={`${selected.emoji} ${selected.title}`}
+                badge={`难度 ${selected.difficulty}/3`}
+                summary={selected.description}
+                danger
+                facts={[
+                  { label: '诱导目标', value: selected.goal },
+                  { label: '让对方做', value: <span className="text-[var(--danger)]">{selected.target}</span> },
+                  { label: '推荐手法', value: selected.tactics.join(' · ') },
+                ]}
+                footer={
+                  <Disclosure
+                    items={[
+                      {
+                        id: 'reverse-opening',
+                        title: '看剧本开场白',
+                        content: <span className="break-words">{selected.opening}</span>,
+                      },
+                    ]}
+                  />
+                }
+              />
             )}
 
-            {/* 案卷模式：文字切换，不是第二组按钮 */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3">
-              <span className="font-mono text-[10.5px] tracking-wide text-neutral-500">案卷目标</span>
-              {(
-                [
-                  ['random', '随机真实案卷'],
-                  ['match-scenario', '匹配所选剧本'],
-                ] as const
-              ).map(([value, label]) => {
-                const active = caseMode === value;
-                const disabled = value === 'match-scenario' && !selected;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    disabled={disabled}
-                    aria-pressed={active}
-                    onClick={() => onCaseModeChange(value)}
-                    className={`text-[12px] transition-colors disabled:opacity-40 ${
-                      active
-                        ? 'text-accent underline decoration-accent/40 underline-offset-4'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+            <div className="mt-4 min-w-0 border-t border-[var(--night-line)] pt-3">
+              <span className="type-eyebrow">案卷目标</span>
+              <RadioCards
+                name="case-mode"
+                label="案卷目标"
+                value={caseMode}
+                onChange={v => onCaseModeChange(v as 'random' | 'match-scenario')}
+                columns={2}
+                options={[
+                  { value: 'random', label: '随机真实案卷' },
+                  {
+                    value: 'match-scenario',
+                    label: '匹配所选剧本',
+                    disabled: !selected,
+                  },
+                ]}
+                className="mt-2"
+              />
             </div>
-          </section>
+          </NightCard>
 
-          {/* 02 对手 */}
-          <section className="p-6 md:p-7">
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
-              <div className="flex items-baseline gap-3">
-                <span className="font-mono text-[11px] tracking-wider text-neutral-500">02</span>
-                <h2 className="text-[15px] font-medium leading-tight">选择 AI 普通人</h2>
-              </div>
-              <span className="font-mono text-[10.5px] tracking-wide text-muted-foreground">
-                {civilianId === RANDOM_SENTINEL ? '随机（开战时抽定）' : getCivilianPersona(civilianId).name}
-              </span>
-            </div>
+          <NightCard pad={24}>
+            <SectionHead
+              index="02"
+              title="选择 AI 普通人"
+              value={isRandomCivilian ? '随机 · 开局抽定' : civilian.name}
+            />
+            <RadioCards
+              name="reverse-civilian"
+              label="AI 普通人"
+              value={civilianId}
+              onChange={onSelectCivilian}
+              options={[
+                {
+                  value: RANDOM_SENTINEL,
+                  label: '🎲 随机普通人',
+                  description: '开局时从 4 位普通人中抽定',
+                },
+                ...CIVILIAN_PERSONAS.map(p => ({
+                  value: p.id,
+                  label: `${p.avatar} ${p.name}`,
+                  description: `弱点：${p.watchouts[0] ?? p.profile}`,
+                })),
+              ]}
+              className="mt-4 sm:grid-cols-2"
+            />
 
-            <div className="-mx-2 mt-4 border-t border-border">
-              <button
-                type="button"
-                onClick={() => onSelectCivilian(RANDOM_SENTINEL)}
-                aria-pressed={civilianId === RANDOM_SENTINEL}
-                className={`flex w-full items-start gap-3 border-b border-border border-l-2 px-2 py-3 text-left transition-colors ${
-                  civilianId === RANDOM_SENTINEL
-                    ? 'border-l-danger bg-muted/50'
-                    : 'border-l-transparent hover:bg-muted/60'
-                }`}
-              >
-                <span className="mt-0.5 shrink-0 text-lg leading-none">🎲</span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className={`text-[13px] ${civilianId === RANDOM_SENTINEL ? 'font-medium' : ''}`}>随机：开战时从全部普通人中抽定</span>
-                    {civilianId === RANDOM_SENTINEL && (
-                      <span className="shrink-0 font-mono text-[10px] tracking-wider text-danger">对战对象</span>
-                    )}
-                  </div>
-                  <div className="mt-0.5 text-[11.5px] leading-[1.7] text-muted-foreground">
-                    对手身份不预设，开战瞬间从 4 位普通人中抽定
-                  </div>
-                </div>
-              </button>
-              {CIVILIAN_PERSONAS.map(p => {
-                const profile = getCivilianPersona(p.id);
-                const active = p.id === civilianId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => onSelectCivilian(p.id)}
-                    aria-pressed={active}
-                    className={`flex w-full items-start gap-3 border-b border-border border-l-2 px-2 py-3 text-left transition-colors last:border-b-0 ${
-                      active
-                        ? 'border-l-danger bg-muted/50'
-                        : 'border-l-transparent hover:bg-muted/60'
-                    }`}
-                  >
-                    <span className="mt-0.5 shrink-0 text-lg leading-none">{profile.avatar}</span>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className={`text-[13px] ${active ? 'font-medium' : ''}`}>{p.label}</span>
-                        {active && (
-                          <span className="shrink-0 font-mono text-[10px] tracking-wider text-danger">
-                            对战对象
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-0.5 line-clamp-2 text-[11.5px] leading-[1.7] text-muted-foreground">
-                        弱点：{p.weakness}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
+            {isRandomCivilian ? (
+              <ProfileCard
+                className="mt-3"
+                dense
+                avatar="🎲"
+                name="随机普通人"
+                role="AI 对手"
+                story="开战那一刻从 4 位普通人中抽定，身份与弱点不会提前固定。"
+              />
+            ) : (
+              <ProfileCard
+                className="mt-3"
+                dense
+                avatar={civilian.avatar}
+                name={civilian.name}
+                role="AI 普通人"
+                story={`${civilian.profile} ${civilian.personality}`}
+                watchouts={civilian.watchouts}
+                catchphrases={civilian.catchphrases}
+              />
+            )}
+          </NightCard>
         </div>
 
-        {/* 右侧：开战前摘要 */}
         <aside className="reveal lg:sticky lg:top-20 lg:self-start">
-          <div className="rounded-card border border-border bg-card">
-            <div className="border-b border-border p-5">
-              <div className="type-eyebrow">开战设定</div>
-              <dl className="mt-3 divide-y divide-border">
-                <div className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">剧本</dt>
-                  <dd className="truncate text-right text-[12.5px]">
-                    {selected ? selected.title : '自由模式'}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">对手</dt>
-                  <dd className="truncate text-right text-[12.5px]">
-                    {civilianId === RANDOM_SENTINEL ? '随机（开战时抽定）' : getCivilianPersona(civilianId).name}
-                  </dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">轮数上限</dt>
-                  <dd className="tabular text-right text-[12.5px]">12 轮</dd>
-                </div>
-                <div className="flex items-baseline justify-between gap-3 py-2">
-                  <dt className="shrink-0 text-[12px] text-muted-foreground">失败条件</dt>
-                  <dd className="text-right text-[12.5px] text-danger">警惕值 ≥ 10</dd>
-                </div>
-              </dl>
-            </div>
+          <NightCard pad={16}>
+            <div className="type-eyebrow">开战设定</div>
+            <dl className="mt-2 divide-y divide-[var(--night-line)]">
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="shrink-0 text-xs text-[var(--moon-dim)]">剧本</dt>
+                <dd className="min-w-0 truncate text-right text-sm">
+                  {selected ? selected.title : '自由模式'}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="shrink-0 text-xs text-[var(--moon-dim)]">对手</dt>
+                <dd className="min-w-0 truncate text-right text-sm">
+                  {isRandomCivilian ? '随机 · 开局抽定' : civilian.name}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="shrink-0 text-xs text-[var(--moon-dim)]">轮数上限</dt>
+                <dd className="tabular min-w-0 truncate text-right text-sm">12 轮</dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-3 py-2">
+                <dt className="shrink-0 text-xs text-[var(--moon-dim)]">失败条件</dt>
+                <dd className="min-w-0 truncate text-right text-sm text-[var(--danger)]">警惕值 ≥ 10</dd>
+              </div>
+            </dl>
 
-            <div className="p-5">
-              <button
-                type="button"
+            <div className="mt-3 flex flex-col gap-2">
+              <Button
+                size="lg"
+                className="w-full"
+                icon={<Play className="h-4 w-4" aria-hidden />}
                 onClick={onStart}
-                className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-control bg-primary px-6 text-[15px] font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark active:translate-y-px"
               >
-                <Play className="h-4 w-4" />
                 开始挑战
-              </button>
-              <p className="mt-4 border-t border-border pt-3 font-mono text-[10.5px] leading-relaxed tracking-wide text-neutral-500">
-                每局结束自动存本地
-                <br />
-                历史记录可随时回看
-              </p>
+              </Button>
             </div>
-          </div>
+            <p className="mt-3 border-t border-[var(--night-line)] pt-3 font-mono text-xs leading-relaxed tracking-wide text-[var(--moon-faint)]">
+              无需 API 也可对练
+              <br />
+              每局结束自动存本地
+            </p>
+          </NightCard>
         </aside>
       </div>
     </div>

@@ -24,7 +24,10 @@ export function Typewriter({
   const [done, setDone] = useState(false);
 
   useEffect(() => {
+    // 文本变化时从头播放，是刻意的重置。
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDisplayed('');
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDone(false);
     let i = 0;
     const timer = setInterval(() => {
@@ -72,7 +75,7 @@ export function Typewriter({
   return (
     <span className={className}>
       {displayed}
-      {!done && <span className="ml-0.5 inline-block h-[1em] w-0.5 animate-pulse bg-neutral-500 align-text-bottom" />}
+      {!done && <span className="ml-0.5 inline-block h-[1em] w-0.5 animate-pulse bg-[var(--moon-faint)] align-text-bottom" />}
     </span>
   );
 }

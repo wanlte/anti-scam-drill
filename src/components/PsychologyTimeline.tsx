@@ -20,7 +20,7 @@ const REASON_LABEL: Record<StageTransitionReason, string> = {
 };
 
 const DIMENSIONS: { key: keyof EmotionVector; label: string; cls: string }[] = [
-  { key: 'trust', label: '信任', cls: 'bg-primary' },
+  { key: 'trust', label: '信任', cls: 'bg-[var(--gold)]' },
   { key: 'fear', label: '恐惧', cls: 'bg-warning' },
   { key: 'hesitation', label: '犹豫', cls: 'bg-warning-light' },
   { key: 'vigilance', label: '警觉', cls: 'bg-safe' },
@@ -59,9 +59,9 @@ export function PsychologyTimeline({ data }: PsychologyTimelineProps) {
   const peakTurn = points.find(p => p.susceptibility === peakSusceptibility)?.turn ?? 1;
 
   return (
-    <section className="paper-card px-5 py-6 md:px-9 md:py-8">
+    <section className="night-card px-5 py-6 md:px-9 md:py-8">
       <div className="type-eyebrow">心理轨迹复盘</div>
-      <h2 className="type-title mt-2">你的情绪被推到了哪一步</h2>
+      <h2 className="type-h2 mt-2">你的情绪被推到了哪一步</h2>
       <p className="mt-2.5 max-w-2xl text-[13.5px] leading-[1.85] text-muted-foreground">
         曲线的每一次上翘，都对应对方一次成功的话术落点；每一次下压，对应你的一次核实或拒绝。
         峰值出现在第 <span className="tabular font-semibold text-foreground">{peakTurn}</span> 轮（
@@ -109,7 +109,7 @@ export function PsychologyTimeline({ data }: PsychologyTimelineProps) {
             return (
               <div key={id} className="flex items-center gap-1.5">
                 <div
-                  className={`rounded-control border px-2 py-1.5 text-[11px] ${
+                  className={`rounded-night border px-2 py-1.5 text-xs ${
                     reached
                       ? 'border-warning/40 bg-warning-soft text-warning'
                       : 'border-border text-muted-foreground'
@@ -118,12 +118,12 @@ export function PsychologyTimeline({ data }: PsychologyTimelineProps) {
                   <span className="font-semibold">
                     <span className="tabular font-mono">{i + 1}</span>. {getStageGoal(id).label}
                   </span>
-                  <span className="ml-1.5 font-mono text-[10px] opacity-75">
+                  <span className="ml-1.5 font-mono text-xs opacity-75">
                     {reached ? `${turnsHere.length} 轮` : '未进入'}
                   </span>
                 </div>
                 {i < STAGE_ORDER.length - 1 && (
-                  <ArrowRight className="h-3 w-3 shrink-0 text-neutral-300" aria-hidden />
+                  <ArrowRight className="h-3 w-3 shrink-0 text-[var(--moon-faint)]" aria-hidden />
                 )}
               </div>
             );
@@ -142,7 +142,7 @@ export function PsychologyTimeline({ data }: PsychologyTimelineProps) {
       <div className="mt-7">
         <div className="flex items-baseline justify-between gap-3">
           <div className="type-eyebrow">逐轮情绪记录</div>
-          <div className="font-mono text-[10px] tracking-wide text-neutral-500">
+          <div className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
             点开看五个维度的读数
           </div>
         </div>
@@ -174,9 +174,9 @@ function StatCell({
     : 'text-foreground';
   return (
     <div className="bg-card px-3 py-3 md:px-4">
-      <dt className="font-mono text-[10px] tracking-[0.12em] text-neutral-500">{label}</dt>
+      <dt className="font-mono text-xs tracking-[0.12em] text-[var(--moon-faint)]">{label}</dt>
       <dd className={`tabular mt-1 font-serif text-[1.35rem] leading-none ${toneCls}`}>{value}</dd>
-      <dd className="mt-1.5 text-[10.5px] leading-snug text-muted-foreground">{hint}</dd>
+      <dd className="mt-1.5 text-xs leading-snug text-muted-foreground">{hint}</dd>
     </div>
   );
 }
@@ -210,7 +210,7 @@ function SusceptibilityChart({ points }: { points: ChartPoint[] }) {
   return (
     <div className="mt-7">
       <div className="type-eyebrow">易受骗度 / 防御强度</div>
-      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-muted-foreground">
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-[2px] w-4 bg-danger" aria-hidden />
           易受骗度
@@ -246,7 +246,7 @@ function SusceptibilityChart({ points }: { points: ChartPoint[] }) {
             x2={W - PAD_X}
             y1={yOf(v)}
             y2={yOf(v)}
-            stroke="var(--border)"
+            stroke="var(--night-line)"
             strokeWidth="1"
           />
         ))}
@@ -288,7 +288,7 @@ function SusceptibilityChart({ points }: { points: ChartPoint[] }) {
               y={H - 1}
               textAnchor="middle"
               fontSize="9"
-              fill="var(--muted-foreground)"
+              fill="var(--moon-dim)"
             >
               {p.turn}
             </text>
@@ -321,7 +321,7 @@ function TurnNode({
       <span
         aria-hidden
         className={`absolute -left-[4.5px] top-2.5 h-2 w-2 rounded-full border ${
-          isRisk ? 'border-danger bg-danger' : 'border-neutral-300 bg-background'
+          isRisk ? 'border-danger bg-danger' : 'border-[var(--moon-faint)] bg-background'
         }`}
       />
       <button
@@ -330,15 +330,15 @@ function TurnNode({
         className="flex w-full items-baseline justify-between gap-3 py-1 text-left"
       >
         <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-          <span className="shrink-0 font-mono text-[10.5px] tabular text-neutral-500">
+          <span className="shrink-0 font-mono text-xs tabular text-[var(--moon-faint)]">
             第 {String(point.turn).padStart(2, '0')} 轮
           </span>
-          <span className="shrink-0 rounded-tag bg-muted px-1.5 py-0.5 text-[10px] text-foreground/70">
+          <span className="shrink-0 rounded-night bg-muted px-1.5 py-0.5 text-xs text-foreground/70">
             {getStageGoal(point.stage).label}
           </span>
           {point.reason && (
             <span
-              className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] ${
+              className={`inline-flex shrink-0 items-center gap-0.5 text-xs ${
                 point.reason === 'rollback' ? 'text-safe' : 'text-warning'
               }`}
             >
@@ -354,12 +354,12 @@ function TurnNode({
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <span
-            className={`tabular text-[11px] font-semibold ${isRisk ? 'text-danger' : 'text-foreground/60'}`}
+            className={`tabular text-xs font-semibold ${isRisk ? 'text-danger' : 'text-foreground/60'}`}
           >
             {susPct}%
           </span>
           <ChevronDown
-            className={`h-3 w-3 text-neutral-500 transition-transform ${open ? 'rotate-180' : ''}`}
+            className={`h-3 w-3 text-[var(--moon-faint)] transition-transform ${open ? 'rotate-180' : ''}`}
             aria-hidden
           />
         </div>
@@ -371,19 +371,19 @@ function TurnNode({
             const v = point.ev[key];
             return (
               <div key={key} className="flex items-center gap-2">
-                <span className="w-12 shrink-0 font-mono text-[9.5px] tracking-wide text-neutral-500">
+                <span className="w-12 shrink-0 font-mono text-xs tracking-wide text-[var(--moon-faint)]">
                   {label}
                 </span>
                 <div className="h-1 flex-1 bg-muted">
                   <div className={`h-full ${cls}`} style={{ width: `${Math.round(v * 100)}%` }} />
                 </div>
-                <span className="tabular w-8 shrink-0 text-right font-mono text-[10px] text-muted-foreground">
+                <span className="tabular w-8 shrink-0 text-right font-mono text-xs text-muted-foreground">
                   {Math.round(v * 100)}%
                 </span>
               </div>
             );
           })}
-          <div className="flex items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+          <div className="flex items-center gap-1.5 pt-0.5 text-xs text-muted-foreground">
             <ShieldCheck className="h-3 w-3 text-safe" aria-hidden />
             本轮防守强度{' '}
             <span className="tabular font-semibold text-foreground/80">

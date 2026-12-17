@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef, useEffect } from 'react';
+import { useMountState } from '@/lib/hooks/useMountState';
 import { Send } from 'lucide-react';
 import {
   createReverseSession,
@@ -20,7 +21,6 @@ import { ChatStatusStrip } from './components/ChatStatusStrip';
 import { TurnBubble, type Turn } from './components/TurnBubble';
 import { ReverseHistoryDrawer } from './components/ReverseHistoryDrawer';
 import { ReverseOutcomeCard } from './components/ReverseOutcomeCard';
-import { RankBadge } from './components/RankBadge';
 import { HintSystem } from './components/HintSystem';
 import type { DifficultyLevel } from '@/lib/gamification/difficulty';
 import { loadDifficultyHistory } from '@/lib/gamification/dynamicDifficulty';
@@ -30,6 +30,10 @@ import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamif
 import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
 import { loadWinStreak, saveWinStreak } from '@/lib/gamification/winStreak';
 import { RANDOM_SENTINEL, pickRandomCivilianId } from '@/lib/randomPick';
+import { isLLMEnabled } from '@/lib/llm/client';
+import { isConfigured, loadConfig } from '@/lib/settingsStorage';
+import { Button } from '@/components/ui/button';
+import { SessionProfileOverlay } from '@/components/profile/session-profile-overlay';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -53,32 +57,29 @@ export function ReverseClient() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<Mode>('static');
-  const [llmAvailable, setLlmAvailable] = useState<boolean | null>(null);
+  const [llmAvailable, setLlmAvailable] = useMountState<boolean | null>(
+    () => isLLMEnabled() || isConfigured(loadConfig()),
+    null,
+  );
   const [civilianId, setCivilianId] = useState('student-mei');
   // 用户手动选过画像（含「随机」）后，剧本推荐不再覆盖其选择
   const [civilianExplicit, setCivilianExplicit] = useState(false);
   const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
-  const [history, setHistory] = useState<ReverseHistoryRecord[]>([]);
+  const [history, setHistory] = useMountState<ReverseHistoryRecord[]>(loadReverseHistory, []);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
   // 游戏化系统状态
-  const [difficulty, setDifficulty] = useState<DifficultyLevel>(3);
+  const [difficulty, setDifficulty] = useMountState<DifficultyLevel>(
+    () => loadDifficultyHistory().currentLevel,
+    3,
+  );
   const [allSignals, setAllSignals] = useState<string[]>([]);
   const [newAchievements, setNewAchievements] = useState<Achievement[]>([]);
   const [statistics, setStatistics] = useState<ReverseStatistics | undefined>(undefined);
   const [winStreak, setWinStreak] = useState(loadWinStreak());
-
-  // 初始化难度
-  useEffect(() => {
-    const history = loadDifficultyHistory();
-    setDifficulty(history.currentLevel);
-  }, []);
-
-  useEffect(() => {
-    setHistory(loadReverseHistory());
-  }, []);
 
   const civilian = getCivilianPersona(civilianId);
   const brief = started ? getReverseCaseBrief(session) : null;
@@ -169,7 +170,7 @@ export function ReverseClient() {
     setLoading(true);
     setInput('');
 
-    if (llmAvailable !== false) {
+    if (llmAvailable === true) {
       abortRef.current = new AbortController();
       try {
         const historyLines: string[] = [];
@@ -181,9 +182,16 @@ export function ReverseClient() {
         const timeout = setTimeout(() => abortRef.current?.abort(), 12000);
         let res: Response;
         try {
+          const cfg = loadConfig();
+          const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+          if (isConfigured(cfg)) {
+            headers['x-client-api-key'] = cfg.apiKey;
+            headers['x-client-base-url'] = cfg.baseUrl;
+            headers['x-client-model'] = cfg.model;
+          }
           res = await fetch('/api/reverse/stream', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ userText: text, history: historyLines, session, civilianPersonaId: civilianId }),
             signal: abortRef.current.signal,
           });
@@ -293,7 +301,6 @@ export function ReverseClient() {
     setTurns([]);
     setInput('');
     setMode('static');
-    setLlmAvailable(null);
     setStarted(true);
     // 重置游戏化状态
     setAllSignals([]);
@@ -329,6 +336,8 @@ export function ReverseClient() {
           })),
           settledAt: Date.now(),
         });
+        // 保存后刷新历史抽屉数据。
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setHistory(loadReverseHistory());
       } catch { /* ignore */ }
     }
@@ -358,21 +367,21 @@ export function ReverseClient() {
   const lastTurnSignals: import('@/lib/types').SignalId[] =
     (allSignals.length > 0 ? allSignals.slice(-4) : []) as import('@/lib/types').SignalId[];
 
+  const selectedReverse = scenarioId
+    ? REVERSE_SCENARIOS.find(s => s.id === scenarioId) ?? null
+    : null;
+
   return (
-    <div className="flex h-[calc(100dvh-57px)] flex-col bg-background">
-      <div className="relative">
-        <ChatTopBar
-          civilian={civilian}
-          mode={mode}
-          subtitle={subtitle}
-          historyCount={history.length}
-          onOpenHistory={() => setHistoryOpen(true)}
-          onReset={() => reset()}
-        />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2">
-          <RankBadge />
-        </div>
-      </div>
+    <div className="flex h-[calc(100dvh-121px)] flex-col bg-background md:h-[calc(100dvh-57px)]">
+      <ChatTopBar
+        civilian={civilian}
+        mode={mode}
+        subtitle={subtitle}
+        historyCount={history.length}
+        onOpenHistory={() => setHistoryOpen(true)}
+        onOpenProfile={() => setProfileOpen(true)}
+        onReset={() => reset()}
+      />
       <ChatStatusStrip
         dangerScore={session.dangerScore}
         threshold={LOST_DANGER_THRESHOLD}
@@ -407,7 +416,7 @@ export function ReverseClient() {
         {loading && (
           <div className="flex justify-start gap-2">
             <span className="mt-1 shrink-0 text-lg leading-none">{civilian.avatar}</span>
-            <div className="rounded-card rounded-bl-tag border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground">
+            <div className="rounded-night rounded-bl-night border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground">
               正在判断是否可信…
             </div>
           </div>
@@ -427,19 +436,19 @@ export function ReverseClient() {
       <div className="shrink-0 border-t border-border bg-card px-4 py-3">
         {turns.length === 0 && (
           <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 font-mono text-[10px] tracking-[0.14em] text-neutral-500">
+            <span className="mr-1 font-mono text-xs tracking-[0.14em] text-[var(--moon-faint)]">
               套用示例
             </span>
             {EXAMPLES.map(ex => (
-              <button
+              <Button
                 key={ex.label}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => setInput(ex.text)}
                 disabled={isOver}
-                className="rounded-tag border border-border px-2 py-1 text-[11.5px] text-muted-foreground transition-colors hover:border-neutral-300 hover:text-foreground disabled:opacity-40"
               >
                 {ex.label}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -456,22 +465,55 @@ export function ReverseClient() {
             rows={2}
             disabled={isOver || loading}
             placeholder={isOver ? '本局已结束' : loading ? '思考中…' : '输入这一阶段的话术；注意不要只堆威胁词…'}
-            className="flex-1 resize-none rounded-control border border-input bg-background px-3 py-2 text-[13.5px] leading-[1.75] transition-colors placeholder:text-neutral-500 focus:border-neutral-300 focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
+            className="flex-1 resize-none rounded-night border border-[var(--moon-faint)] bg-background px-3 py-2 text-[13.5px] leading-[1.75] transition-colors placeholder:text-[var(--moon-faint)] focus:border-[var(--moon-faint)] focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-60"
           />
-          <button
-            type="button"
+          <Button
+            size="md"
+            square
+            icon={<Send className="h-4 w-4" aria-hidden />}
             onClick={() => void submit()}
             disabled={!input.trim() || isOver || loading}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-control bg-primary text-primary-foreground transition hover:bg-primary-dark disabled:opacity-40"
             title="发送"
             aria-label="发送"
-          >
-            <Send className="h-4 w-4" />
-          </button>
+          />
         </div>
       </div>
 
       <ReverseHistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} history={history} />
+
+      <SessionProfileOverlay
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        subject={{
+          avatar: civilian.avatar,
+          name: civilian.name,
+          role: 'AI 普通人',
+          story: `${civilian.profile} ${civilian.personality}`,
+          watchouts: civilian.watchouts,
+          catchphrases: civilian.catchphrases,
+        }}
+        scenario={
+          selectedReverse
+            ? {
+                title: `${selectedReverse.emoji} ${selectedReverse.title}`,
+                badge: `难度 ${selectedReverse.difficulty}/3`,
+                summary: selectedReverse.description,
+                facts: [
+                  { label: '诱导目标', value: selectedReverse.goal },
+                  { label: '让对方做', value: selectedReverse.target },
+                  { label: '推荐手法', value: selectedReverse.tactics.join(' · ') },
+                ],
+                opening: selectedReverse.opening,
+                danger: true,
+              }
+            : {
+                title: brief?.analysis.familyLabel ?? '自由模式',
+                badge: '随机真实案卷',
+                summary: '本局没有预设剧本，AI 普通人按你的话术自然回应。',
+                facts: [{ label: '失败条件', value: '警惕值达到 10，或对手终止对话' }],
+              }
+        }
+      />
     </div>
   );
 }

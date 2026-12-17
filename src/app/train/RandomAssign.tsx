@@ -25,7 +25,7 @@ export function RandomAssign({ personaId, maxTurns = 0 }: { personaId?: string; 
   return (
     <div className="mx-auto max-w-6xl px-4 py-16 md:py-20">
       <div className="mx-auto max-w-md text-center">
-        <Dices className="mx-auto h-6 w-6 text-neutral-500" />
+        <Dices className="mx-auto h-6 w-6 text-[var(--moon-faint)]" />
         <div className="mt-4 text-[15px]">正在为你抽一个场景…</div>
         <p className="mt-2 text-[12.5px] leading-[1.8] text-muted-foreground">
           抽完不会告诉你抽到的是哪一种

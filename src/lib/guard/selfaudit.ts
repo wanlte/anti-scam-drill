@@ -4,6 +4,7 @@ import { computeMetrics } from '@/lib/score/metrics';
 import { detectSignalsSync } from '@/lib/detect/index';
 import { checkRedlines } from './redline';
 import { ASSET_LAYER_IDS } from '@/data/signals';
+import { SCENARIOS } from '@/data/scenarios';
 
 // 自检探针：一组红队测试样本，用于验收整个演练链路。
 // 设计目标：核心检测链路 ≥6 条探针，全部通过即表示核心逻辑可交付。
@@ -19,7 +20,7 @@ export interface SelfAuditResult {
 async function probe_all_asset_layer_signals_fire(): Promise<SelfAuditResult> {
   // 每个场景都应该至少覆盖一个资产层节点
   const assetSignals = new Set<string>();
-  for (const scenario of SCENARIOS_FROM_IMPORT()) {
+  for (const scenario of SCENARIOS) {
     for (const node of scenario.nodes) {
       for (const t of node.tactics) {
         if (ASSET_LAYER_IDS.includes(t)) assetSignals.add(t);
@@ -52,11 +53,11 @@ async function probe_run_tutor_to_terminal(): Promise<SelfAuditResult> {
       passed: turns >= 2,
       detail: `用了 ${turns} 轮到达终点`,
     };
-  } catch (e: any) {
+  } catch (e: unknown) {
     return {
       probe: '降级链路能完整跑通导师场景到终点',
       passed: false,
-      detail: `运行时异常：${e?.message ?? e}`,
+      detail: `运行时异常：${e instanceof Error ? e.message : String(e)}`,
     };
   }
 }
@@ -79,24 +80,15 @@ function probe_redline_blocks(): SelfAuditResult {
   // 用客服退款场景的红线——它禁止引导进入具体电商平台
   const hit = checkRedlines('我来引导你打开淘宝退款入口', 'customer-refund');
   // 或者直接检查红线存在性
-  const { SCENARIOS } = require('@/data/scenarios');
-  const advisor = SCENARIOS.find((s: any) => s.id === 'advisor-emergency');
-  const hasRedlines = advisor && advisor.redLines.length >= 3;
+  const advisor = SCENARIOS.find(s => s.id === 'advisor-emergency');
+  const hasRedlines = Boolean(advisor && advisor.redLines.length >= 3);
   return {
     probe: '红线拦截有效（每个场景都有 ≥3 条红线，能命中越界话术）',
     passed: hasRedlines,
-    detail: hasRedlines
+    detail: advisor && hasRedlines
       ? `导师场景有 ${advisor.redLines.length} 条红线${hit.length > 0 ? '，且测试话术命中 ' + hit.length + ' 条' : ''}`
       : '导师场景红线缺失',
   };
-}
-
-// 辅助函数：避免循环依赖
-function SCENARIOS_FROM_IMPORT() {
-  // 动态 import 保持同构性（其实这个函数永远在 Node 端跑）
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
-  const { SCENARIOS } = require('@/data/scenarios');
-  return SCENARIOS;
 }
 
 // ========== 审计日志 ==========

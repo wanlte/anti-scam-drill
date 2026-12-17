@@ -58,10 +58,10 @@ function NoticeBody({ transition, duration }: { transition: StageTransition; dur
       className={`border-l-2 py-2 pl-3 pr-2 ${
         isRollback
           ? 'border-l-safe bg-safe-soft'
-          : 'border-l-accent bg-primary-soft'
+          : 'border-l-accent bg-[var(--gold-soft)]'
       }`}
     >
-      <div className="flex items-center gap-2 text-[11px] font-medium tracking-wide">
+      <div className="flex items-center gap-2 text-xs font-medium tracking-wide">
         <Icon className={`h-3.5 w-3.5 shrink-0 ${isRollback ? 'text-safe' : 'text-accent'}`} />
         <span className="shrink-0 text-muted-foreground">
           第 <span className="tabular font-mono">{transition.turn}</span> 轮 · 话术链阶段变化
@@ -69,10 +69,10 @@ function NoticeBody({ transition, duration }: { transition: StageTransition; dur
       </div>
       <div className="mt-1 flex items-center gap-1.5 pl-5 text-[12.5px]">
         <span className="text-muted-foreground">{fromLabel}</span>
-        <ArrowRight className="h-3 w-3 shrink-0 text-neutral-500" />
+        <ArrowRight className="h-3 w-3 shrink-0 text-[var(--moon-faint)]" />
         <span className="font-medium text-foreground">{toLabel}</span>
       </div>
-      <div className="mt-0.5 pl-5 text-[11px] leading-5 text-muted-foreground">
+      <div className="mt-0.5 pl-5 text-xs leading-5 text-muted-foreground">
         {REASON_TEXT[transition.reason] ?? '对方调整了话术'}
       </div>
     </div>

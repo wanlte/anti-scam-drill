@@ -94,7 +94,7 @@ function SplitView({ parts, delays, onDone, renderPart }: SplitViewProps) {
         className={
           isTyping
             ? 'px-3 py-2'
-            : 'rounded-control bg-muted px-3 py-2 text-[13.5px] leading-[1.75]'
+            : 'rounded-night bg-muted px-3 py-2 text-[13.5px] leading-[1.75]'
         }
       >
         {content}

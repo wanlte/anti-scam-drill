@@ -64,14 +64,14 @@ export function RedlineNotice({
         <div className="text-[12px] font-medium leading-snug text-warning">
           这句话包含演练不允许出现的内容
         </div>
-        <p className="mt-1 text-[11.5px] leading-[1.7] text-foreground/75">
+        <p className="mt-1 text-xs leading-[1.7] text-foreground/75">
           命中 {hits.length} 条红线。换一种说法继续——演练只练应对，不提供可用的作案话术。
         </p>
       </div>
       {onClear && (
         <button
           onClick={onClear}
-          className="shrink-0 rounded-tag px-1.5 py-0.5 font-mono text-[10.5px] text-muted-foreground transition-colors hover:text-foreground"
+          className="shrink-0 rounded-night px-1.5 py-0.5 font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
           知道了
         </button>

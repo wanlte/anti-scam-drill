@@ -153,7 +153,7 @@ export function ImageExporter({ snapshot, metrics }: ImageExporterProps) {
   return (
     <button
       onClick={download}
-      className="inline-flex h-11 items-center gap-2 rounded-control border border-border bg-card px-4 text-[13px] font-medium text-foreground transition-colors hover:border-neutral-300 hover:bg-muted"
+      className="inline-flex h-11 items-center gap-2 rounded-night border border-border bg-card px-4 text-[13px] font-medium text-foreground transition-colors hover:border-[var(--moon-faint)] hover:bg-muted"
       title="下载报告图卡为 PNG 图片"
     >
       <Camera className="h-4 w-4 text-muted-foreground" />

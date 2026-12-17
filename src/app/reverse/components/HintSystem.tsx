@@ -16,7 +16,7 @@ import { selectReverseHint, type ReverseHintType } from '@/lib/reverse/selectRev
 // 旧版的受害者防守视角文案表（"不继续私聊…"）已删除——反转中用户是攻方。
 
 const RING_STYLE: Record<ReverseHintType, string> = {
-  progress: 'border-primary/20 bg-primary/5',
+  progress: 'border-[var(--gold)]/20 bg-[var(--gold)]/5',
   caution: 'border-warning/40 bg-warning-soft',
   danger: 'border-danger/40 bg-danger-soft',
   pacing: 'border-safe/30 bg-muted',
@@ -39,6 +39,8 @@ export function HintSystem({ signals, session, difficulty, turnCount }: Props) {
   // 信号 toast：轮次变化时按 hintFrequency 概率重新判定（Math.random 放这里，
   // 渲染期必须保持纯函数——lint react-hooks/purity）
   useEffect(() => {
+    // 轮次变化时重新掷骰；随机判定只能在 effect 里做。
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setShowToast(signals.length > 0 && Math.random() < config.hintFrequency);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [turnCount]);
@@ -48,18 +50,18 @@ export function HintSystem({ signals, session, difficulty, turnCount }: Props) {
   return (
     <div className="space-y-2 px-4 py-2">
       {hint && (
-        <div className={`rounded-control border px-3 py-2 text-xs ${RING_STYLE[hint.type]}`} role="status">
+        <div className={`rounded-night border px-3 py-2 text-xs ${RING_STYLE[hint.type]}`} role="status">
           <div className="font-medium text-foreground">{hint.title}</div>
           <div className="text-muted-foreground">{hint.text}</div>
           {hint.detailed && (
-            <div className="mt-1 border-t border-border/60 pt-1 text-[11px] leading-[1.7] text-muted-foreground">
+            <div className="mt-1 border-t border-border/60 pt-1 text-xs leading-[1.7] text-muted-foreground">
               {hint.detailed}
             </div>
           )}
         </div>
       )}
       {showToast && (
-        <div className="flex items-start gap-2 rounded-control border border-primary/20 bg-primary/5 px-3 py-2 text-xs animate-in fade-in slide-in-from-top-2">
+        <div className="flex items-start gap-2 rounded-night border border-[var(--gold)]/20 bg-[var(--gold)]/5 px-3 py-2 text-xs animate-in fade-in slide-in-from-top-2">
           <div className="flex-1">
             <div className="font-medium text-foreground">🔍 检测到信号</div>
             <div className="text-muted-foreground">

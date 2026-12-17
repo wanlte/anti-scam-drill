@@ -36,8 +36,8 @@ describe('getDifficultyLabel', () => {
   });
 
   it('对无效等级返回默认值', () => {
-    expect(getDifficultyLabel(0 as any)).toBe('新手');
-    expect(getDifficultyLabel(6 as any)).toBe('新手');
+    expect(getDifficultyLabel(0 as unknown as DifficultyLevel)).toBe('新手');
+    expect(getDifficultyLabel(6 as unknown as DifficultyLevel)).toBe('新手');
   });
 });
 

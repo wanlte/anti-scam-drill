@@ -29,7 +29,7 @@ export function RiskHintBanner({ band, text, reasons }: Props) {
   return (
     <div
       role="status"
-      className={`mx-1 my-2 rounded-control border px-3 py-2 text-[12px] leading-[1.7] ${BAND_STYLE[band]}`}
+      className={`mx-1 my-2 rounded-night border px-3 py-2 text-[12px] leading-[1.7] ${BAND_STYLE[band]}`}
     >
       <div className="flex items-start gap-2">
         <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
@@ -37,7 +37,7 @@ export function RiskHintBanner({ band, text, reasons }: Props) {
           <span className="mr-1.5 font-medium">{BAND_LABEL[band]}</span>
           <span className="text-foreground/85">{text}</span>
           {reasons.length > 0 && (
-            <span className="mt-0.5 block text-[11px] text-muted-foreground">
+            <span className="mt-0.5 block text-xs text-muted-foreground">
               触发：{reasons.join(' · ')}
             </span>
           )}

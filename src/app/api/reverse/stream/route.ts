@@ -133,9 +133,11 @@ export async function POST(req: NextRequest) {
         );
 
         controller.close();
-      } catch (e: any) {
+      } catch (e: unknown) {
         controller.enqueue(
-          new TextEncoder().encode(serializeSSE('error', { message: e?.message ?? 'unknown' })),
+          new TextEncoder().encode(
+            serializeSSE('error', { message: e instanceof Error ? e.message : 'unknown' }),
+          ),
         );
         try { controller.close(); } catch { /* already closed */ }
       }

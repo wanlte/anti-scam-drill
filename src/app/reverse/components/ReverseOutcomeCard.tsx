@@ -29,12 +29,12 @@ export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements,
   const exitPoint = brief?.analysis.chain.find(s => s.id === 'request')?.exit;
 
   return (
-    <div className="reveal overflow-hidden rounded-card border border-border bg-card">
+    <div className="reveal overflow-hidden rounded-night border border-border bg-card">
       {/* 结论区：印章 + 宋体大字 */}
       <div className="border-b border-border p-6 md:p-7">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span className="stamp">{won ? '诱导完成' : '被识破'}</span>
-          <span className="font-mono text-[10.5px] tracking-wide text-neutral-500">
+          <span className="font-mono text-xs tracking-wide text-[var(--moon-faint)]">
             {won ? '链路演练完成 · 普通人未通过核实' : '防御成功 · 话术链被打断'}
           </span>
         </div>
@@ -65,7 +65,7 @@ export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements,
               className="group mt-4 inline-flex items-start gap-1.5 border-l-2 border-accent/50 pl-3 text-[12.5px] leading-[1.7] text-foreground/80 transition-colors hover:text-accent"
             >
               <span>
-                <span className="font-mono text-[10px] tracking-wider text-neutral-500">
+                <span className="font-mono text-xs tracking-wider text-[var(--moon-faint)]">
                   本局真实案卷
                 </span>
                 <br />
@@ -87,7 +87,7 @@ export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements,
                 {(newAchievements ?? []).map(a => (
                   <div
                     key={a.id}
-                    className="flex items-center gap-2 rounded-tag border border-border bg-background px-3 py-1.5 text-[12.5px]"
+                    className="flex items-center gap-2 rounded-night border border-border bg-background px-3 py-1.5 text-[12.5px]"
                   >
                     <span className="text-[15px] leading-none">{a.icon}</span>
                     <span className="font-medium text-foreground">{a.name}</span>
@@ -102,26 +102,26 @@ export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements,
             <div>
               <div className="type-eyebrow">累计战绩</div>
               <div className="mt-2.5 grid grid-cols-3 gap-2">
-                <div className="rounded-control border border-border p-3 text-center">
+                <div className="rounded-night border border-border p-3 text-center">
                   <div className="font-serif text-lg text-foreground">{statistics.totalGames}</div>
-                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">总局数</div>
+                  <div className="mt-0.5 font-mono text-xs tracking-wider text-[var(--moon-faint)]">总局数</div>
                 </div>
-                <div className="rounded-control border border-border p-3 text-center">
+                <div className="rounded-night border border-border p-3 text-center">
                   <div className="font-serif text-lg text-accent">
                     {statistics.totalGames > 0
                       ? Math.round((statistics.wins / statistics.totalGames) * 100)
                       : 0}
                     %
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">胜率</div>
+                  <div className="mt-0.5 font-mono text-xs tracking-wider text-[var(--moon-faint)]">胜率</div>
                 </div>
-                <div className="rounded-control border border-border p-3 text-center">
+                <div className="rounded-night border border-border p-3 text-center">
                   <div className="font-serif text-lg text-foreground">
                     {statistics.totalGames > 0
                       ? (statistics.totalTurns / statistics.totalGames).toFixed(1)
                       : '0'}
                   </div>
-                  <div className="mt-0.5 font-mono text-[10px] tracking-wider text-neutral-500">平均轮次</div>
+                  <div className="mt-0.5 font-mono text-xs tracking-wider text-[var(--moon-faint)]">平均轮次</div>
                 </div>
               </div>
             </div>
@@ -134,12 +134,12 @@ export function ReverseOutcomeCard({ session, brief, onRestart, newAchievements,
         <button
           type="button"
           onClick={onRestart}
-          className="inline-flex h-11 items-center gap-1.5 rounded-control bg-primary px-5 text-[13px] font-medium text-primary-foreground shadow-primary transition hover:bg-primary-dark active:translate-y-px"
+          className="inline-flex h-11 items-center gap-1.5 rounded-night bg-[var(--gold)] px-5 text-[13px] font-medium text-[var(--night-0)] transition hover:bg-[var(--gold)] active:translate-y-px"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           再来一局
         </button>
-        <span className="font-mono text-[10.5px] leading-relaxed tracking-wide text-neutral-500">
+        <span className="font-mono text-xs leading-relaxed tracking-wide text-[var(--moon-faint)]">
           结果已存本地 · 可在历史里回看
         </span>
       </div>

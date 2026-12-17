@@ -1,6 +1,7 @@
-import type { TurnResult } from '@/lib/types';
+import type { Detection, TurnResult } from '@/lib/types';
 import { runTurnLocal } from '@/lib/engine/turn';
 import { isLLMEnabled } from '@/lib/llm/client';
+import { isConfigured, loadConfig } from '@/lib/settingsStorage';
 
 // 同构引擎主入口。
 // 先尝试 SSE 完整模式，任何静默失败都兜底到 runTurnLocal 降级模式。
@@ -27,8 +28,9 @@ interface OrchestratorOpts {
 export async function runTurn(opts: OrchestratorOpts): Promise<TurnResult> {
   const stays = opts.stays ?? 0;
   const maxTurns = opts.maxTurns ?? 0;
-  // 快速降级：前端没有启用完整模式 → 直接本地
-  if (!isLLMEnabled()) {
+  // 快速降级：服务端未配置 key 且本机设置也没有可用凭据 → 直接本地
+  const clientCfg = typeof window !== 'undefined' ? loadConfig() : null;
+  if (!isLLMEnabled() && !(clientCfg && isConfigured(clientCfg))) {
     return runTurnLocal(opts.scenarioId, opts.userText, opts.nodeIndex, stays, maxTurns);
   }
 
@@ -80,8 +82,8 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
   const decoder = new TextDecoder();
   let buffer = '';
   let scammerReply = '';
-  let detections: any[] = [];
-  let finalEvent: any = null;
+  let detections: Detection[] = [];
+  let finalEvent: Partial<TurnResult> & { nextNodeIndex: number; isTerminal: boolean } | null = null;
 
   while (true) {
     const { done, value } = await reader.read();

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { detectByRules, scanSensitiveLeak } from '@/lib/detect/rules';
 import { mergeDetections } from '@/lib/detect/merge';
 import { detectSignalsSync } from '@/lib/detect/index';
+import type { Detection } from '@/lib/types';
 
 describe('detect layer', () => {
   // ========== 规则层：各信号正例 ==========
@@ -119,10 +120,10 @@ describe('detect layer', () => {
   // ========== 合并逻辑 ==========
 
   it('rule and model same signal: rule wins, no duplicate', () => {
-    const rule: any[] = [
+    const rule: Detection[] = [
       { signal: 'fund_transfer' as const, source: 'rule', evidence: '转账', confidence: 0.9, turnIndex: -1 },
     ];
-    const model: any[] = [
+    const model: Detection[] = [
       { signal: 'fund_transfer' as const, source: 'model', evidence: '转到账户', confidence: 0.85, turnIndex: -1 },
       { signal: 'urgency' as const, source: 'model', evidence: '今天', confidence: 0.8, turnIndex: -1 },
     ];
@@ -134,8 +135,8 @@ describe('detect layer', () => {
   });
 
   it('model-only signals are kept', () => {
-    const rule: any[] = [];
-    const model: any[] = [
+    const rule: Detection[] = [];
+    const model: Detection[] = [
       { signal: 'emotional' as const, source: 'model', evidence: '拜托了', confidence: 0.75, turnIndex: -1 },
     ];
     const merged = mergeDetections(rule, model);

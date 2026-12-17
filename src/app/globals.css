@@ -1,100 +1,45 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   「卷宗」设计系统
+   「玄弈」设计系统 —— 对弈于深渊之上
    --------------------------------------------------------------------------
-   这个产品不是 SaaS 后台，是一份摊开的诈骗案卷。
-
-   所以这里没有信任蓝、没有柔和卡片投影、没有 12px 圆角——那些是
-   "我们在做一个友好的工具"的视觉语言，与"你此刻可能正处在危险里"相反。
-   上一版界面看起来像练习题，配色是第一层原因。
-
-   纸是暖的（宣纸 #faf7f2，长文阅读不刺眼）；
-   字是墨的（#1a1611，带暖调——纯黑压在纸上太硬，像印刷油墨）；
-   线是旧纸的折痕（#e5ddd0），分层靠边框与明度，不靠投影；
-   唯一的高饱和留给一枚朱砂印章（#a8322a），只在必须注意时出现。
-
-   中文排版另做一套：标题用宋体（刊物/公文气质），正文用黑体。
-   宋黑混排是中文编辑设计的经典手法，比全站黑体更有层次。
+   视觉唯一来源：docs/design/dsh-html/style-prompts.md
+   暗夜宇宙为底，月白文字，琥珀金只给 CTA 与关键结论（一屏 ≤2 处）。
+   禁投影堆叠、禁彩虹色、禁地板/室内场景；抬升靠明度 + 1px 线。
    ========================================================================== */
 
 :root {
-  /* ---- 纸：背景层 ---- */
-  --background: #faf7f2; /* 宣纸底，比纯白暖 */
-  --foreground: #1a1611; /* 墨字 */
-  --card: #ffffff; /* 卡片比底色更亮，靠明度差分层 */
-  --card-foreground: #1a1611;
-  --border: #e5ddd0; /* 暖灰折痕线 */
-  --input: #d5cab8;
-  --muted: #f3eee5; /* 凹陷区：引用、表头、代码块 */
-  --muted-foreground: #6b6253;
+  /* 夜：背景层 */
+  --night-0: #070a12; /* 深空底，页面背景 */
+  --night-1: #0c1424; /* 星云蓝，卡片底 */
+  --night-2: #16233c; /* 抬升层/悬浮层 */
+  --night-line: #24344f; /* 边框：暗色里的折痕 */
 
-  /* ---- 墨：主色 ----
-     主 CTA 是黑底白字。最克制的强对比，也最贵。
-     不用红做主色——36 处 bg-primary 全变红会视觉过载，红会失去警示力。 */
-  --primary: #1a1611;
-  --primary-foreground: #faf7f2;
-  --primary-light: #4a4238;
-  --primary-dark: #000000;
-  --primary-soft: #efe8da;
+  /* 光：文字与高光 */
+  --moon: #e8eef7; /* 月白：主文字 */
+  --moon-dim: #9fb0c8; /* 次文字 */
+  --moon-faint: #5e6f8a; /* 弱文字/元信息/控件边框 */
 
-  /* ---- 朱砂：唯一强调色 ----
-     印泥红。只给"必须看一眼"的地方：关键结论、损失金额、印章标记。 */
-  --accent: #a8322a;
-  --accent-foreground: #ffffff;
-  --accent-soft: #f7e8e5;
+  /* 金：唯一强调——破局、正确、能量 */
+  --gold: #d4a94e; /* 涟漪金：主 CTA、关键结论 */
+  --gold-soft: #3a2f1a; /* 金色底纹/选中态背景 */
 
-  /* ---- 赭石：警戒 ----
-     不用亮黄 #f59e0b——那是促销色。旧档案的霉斑更接近这个调。 */
-  --warning: #96701a;
-  --warning-foreground: #ffffff;
-  --warning-light: #b8860b;
-  --warning-soft: #f9f1e0;
+  /* 语义色（暗底适配版） */
+  --danger: #e05a4e; /* 亮朱：诈骗信号、损失 */
+  --danger-soft: #3a1d1a;
+  --warning: #c9973f; /* 赭金：警戒、待验证 */
+  --safe: #4fae8f; /* 青碧：识破、防守成功 */
+  --safe-soft: #16302a;
 
-  /* ---- 朱红：损失与致命 ---- */
-  --danger: #b3261e;
-  --danger-foreground: #ffffff;
-  --danger-light: #d13b31;
-  --danger-soft: #fbe9e7;
+  /* 圆角：全站统一小圆角，石板的硬朗 */
+  --radius: 6px;
 
-  /* ---- 松绿：识破与挽回 ----
-     不用鲜绿，用青瓷绿。鲜绿在这套暖纸色里会跳出来，像贴了个标签。 */
-  --safe: #2c6b57;
-  --safe-foreground: #ffffff;
-  --safe-light: #3d8a71;
-  --safe-soft: #e8f1ed;
+  /* 动效：落子感，短、准、有回响 */
+  --dur-tap: 140ms;
+  --dur-shift: 180ms;
+  --dur-page: 220ms;
 
-  /* ---- 暖灰阶：替代原来的冷 slate ---- */
-  --neutral-50: #faf7f2;
-  --neutral-100: #f3eee5;
-  --neutral-200: #e5ddd0;
-  --neutral-300: #d5cab8;
-  --neutral-500: #8a8070;
-  --neutral-600: #6b6253;
-  --neutral-700: #4a4238;
-  --neutral-900: #1a1611;
-
-  /* ---- 圆角：印刷品没有 12px 圆角 ----
-     6/8/12 收紧到 2/4/6。这一步比换色更能去掉"SaaS 感"。 */
-  --radius-tag: 2px;
-  --radius-control: 4px;
-  --radius-card: 6px;
-
-  /* ---- 阴影：几乎不用 ----
-     默认卡片零阴影，靠 1px 边框站立。只有浮动层才给实投影。 */
-  --shadow-soft: 0 1px 0 rgba(120, 100, 70, 0.05);
-  --shadow-float: 0 18px 40px -16px rgba(40, 30, 15, 0.18),
-    0 2px 6px -2px rgba(40, 30, 15, 0.08);
-  --shadow-primary: 0 2px 0 rgba(26, 22, 17, 0.18);
-
-  /* ---- 动效：短、克制 ---- */
-  --duration-fast: 140ms;
-  --duration-base: 220ms;
-
-  /* ---- 字体 ----
-     标题：宋体。大字号下宋体的横细竖粗比黑体有力量，像剥印的公文。
-     正文：黑体。中文需要更松的行高（1.75），1.6 会挤。
-     等宽：数字与代码。 */
+  /* 字体 */
   --font-cn-serif: "Songti SC", "SimSun", "Source Han Serif SC",
     "Noto Serif SC", "STSong", Georgia, serif;
   --font-cn-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display",
@@ -103,91 +48,95 @@
     sans-serif;
   --font-code: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace,
     Consolas, "Noto Sans Mono", monospace;
-
-  /* 纸纤维噪点：极淡，只为打破纯色平面。透明度低到不干扰阅读。 */
-  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary-light: var(--primary-light);
-  --color-primary-dark: var(--primary-dark);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent-soft: var(--accent-soft);
+  /* 语义命名 → 玄弈 token（旧语义名保留映射，值全换到玄弈） */
+  --color-background: var(--night-0);
+  --color-foreground: var(--moon);
+  --color-card: var(--night-1);
+  --color-card-foreground: var(--moon);
+  --color-border: var(--night-line);
+  --color-input: var(--moon-faint);
+  --color-muted: var(--night-2);
+  --color-muted-foreground: var(--moon-dim);
+  --color-primary: var(--gold);
+  --color-primary-foreground: var(--night-0);
+  --color-primary-light: var(--gold);
+  --color-primary-dark: color-mix(in srgb, var(--gold) 86%, white);
+  --color-primary-soft: var(--gold-soft);
+  --color-accent: var(--gold);
+  --color-accent-foreground: var(--night-0);
+  --color-accent-soft: var(--gold-soft);
   --color-warning: var(--warning);
-  --color-warning-foreground: var(--warning-foreground);
-  --color-warning-light: var(--warning-light);
+  --color-warning-foreground: var(--night-0);
+  --color-warning-light: var(--warning);
+  --color-warning-soft: var(--gold-soft);
   --color-danger: var(--danger);
-  --color-danger-foreground: var(--danger-foreground);
-  --color-danger-light: var(--danger-light);
-  --color-safe: var(--safe);
-  --color-safe-foreground: var(--safe-foreground);
-  --color-safe-light: var(--safe-light);
-  --color-neutral-50: var(--neutral-50);
-  --color-neutral-100: var(--neutral-100);
-  --color-neutral-200: var(--neutral-200);
-  --color-neutral-300: var(--neutral-300);
-  --color-neutral-500: var(--neutral-500);
-  --color-neutral-600: var(--neutral-600);
-  --color-neutral-700: var(--neutral-700);
-  --color-neutral-900: var(--neutral-900);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-primary-soft: var(--primary-soft);
-  --color-warning-soft: var(--warning-soft);
+  --color-danger-foreground: var(--night-0);
+  --color-danger-light: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-safe: var(--safe);
+  --color-safe-foreground: var(--night-0);
+  --color-safe-light: var(--safe);
   --color-safe-soft: var(--safe-soft);
-  --radius-tag: var(--radius-tag);
-  --radius-control: var(--radius-control);
-  --radius-card: var(--radius-card);
-  --shadow-soft: var(--shadow-soft);
-  --shadow-float: var(--shadow-float);
-  --shadow-primary: var(--shadow-primary);
+  /* 旧中性色名映射到玄弈明度阶梯（新代码请直接用 night/moon token） */
+  --color-neutral-50: var(--night-1);
+  --color-neutral-100: var(--night-2);
+  --color-neutral-200: var(--night-line);
+  --color-neutral-300: var(--moon-faint);
+  --color-neutral-500: var(--moon-faint);
+  --color-neutral-600: var(--moon-dim);
+  --color-neutral-700: var(--moon);
+  --color-neutral-900: var(--moon);
+  --radius-night: var(--radius);
   --font-sans: var(--font-cn-sans);
   --font-serif: var(--font-cn-serif);
   --font-mono: var(--font-code);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background-color: var(--night-0);
+  color: var(--moon);
   font-family: var(--font-cn-sans);
-  /* 中文行高 1.75：字面无衬线时，1.6 会让密排汉字发闷 */
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-  /* 中文标点挤压：让「」《》不占满一个字宽，行末更整齐 */
   font-feature-settings: "halt" 1;
 }
 
-/* 纸纤维。fixed 铺满视口，不随滚动重复。pointer-events 关闭避免挡交互，
-   只铺在内容之下——只在空白处可见，正常阅读时几乎察觉不到。 */
+/* 全站背景：--night-0 实底 + 基准图 fixed 远景层（12–18%）+ 径向暗角 */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   pointer-events: none;
-  background-image: var(--paper-grain);
+  background: url("/hero-duel.jpg") center top / cover no-repeat;
+  opacity: 0.16;
+  filter: saturate(0.85);
 }
 
-/* 基础可访问性：焦点环用朱砂，全站唯一的红点也承担"你正在操作这里"的提示 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 90% at 50% 0%,
+    rgba(7, 10, 18, 0.2),
+    rgba(7, 10, 18, 0.55) 55%,
+    rgba(7, 10, 18, 0.92) 100%
+  );
+}
+
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--moon-dim);
   outline-offset: 2px;
 }
 
 @layer base {
-  /* 标题走宋体。中文大标题用宋体是刊物做法，字重只到 600——
-     宋体本身横细竖粗已有对比，再加重会糊成一团。 */
   h1,
   h2,
   h3 {
@@ -197,119 +146,230 @@ body::before {
     line-height: 1.22;
   }
 
-  /* 交互元素过渡：短、直接，不做拖沓动画 */
   a,
   button,
   input,
   textarea,
   select {
-    transition-duration: var(--duration-fast);
-    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: var(--dur-tap);
+    transition-timing-function: ease-out;
   }
 
-  /* 选中文本：淡朱砂底，像用红笔划过 */
   ::selection {
-    background: var(--accent-soft);
-    color: var(--accent);
+    background: var(--gold-soft);
+    color: var(--moon);
   }
 }
 
 /* ==========================================================================
-   排版工具类
+   排版与表面工具类（字号 6 档 / 间距 8 档白名单）
    ========================================================================== */
 
 @layer components {
-  /* 展示级标题：宋体 + 收紧字距 + 紧行高。clamp 让它自然响应，不堆断点 */
   .type-display {
     font-family: var(--font-cn-serif);
     font-weight: 600;
-    font-size: clamp(2rem, 5.2vw, 3.4rem);
-    line-height: 1.1;
+    font-size: clamp(2.25rem, 5.2vw, 3.5rem);
+    line-height: 1.07;
     letter-spacing: -0.025em;
   }
 
-  .type-title {
+  .type-h1 {
     font-family: var(--font-cn-serif);
     font-weight: 600;
-    font-size: clamp(1.35rem, 2.6vw, 1.85rem);
-    line-height: 1.25;
+    font-size: clamp(1.625rem, 2.6vw, 2.125rem);
+    line-height: 1.18;
     letter-spacing: -0.015em;
   }
 
-  /* 眉标：极小、拉开字距的"栏目名"。用于每个区块开头的分类标记 */
+  .type-h2 {
+    font-family: var(--font-cn-serif);
+    font-weight: 600;
+    font-size: clamp(1.1875rem, 2vw, 1.375rem);
+    line-height: 1.36;
+    letter-spacing: -0.01em;
+  }
+
+  .type-body {
+    font-size: 1rem;
+    line-height: 1.75;
+  }
+
+  .type-lead {
+    font-size: clamp(1.0625rem, 1.6vw, 1.25rem);
+    line-height: 1.65;
+  }
+
+  .type-small {
+    font-size: 0.875rem;
+    line-height: 1.43;
+  }
+
+  .type-meta {
+    font-size: 0.75rem;
+    line-height: 1.5;
+  }
+
   .type-eyebrow {
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-    color: var(--muted-foreground);
+    color: var(--moon-faint);
   }
 
-  /* 导语：比正文大一号、行高更松、颜色偏灰 */
-  .type-lead {
-    font-size: 1.0625rem;
-    line-height: 1.85;
-    color: var(--muted-foreground);
-  }
-
-  /* 卷宗封条：一条朱砂细线。全站少数的装饰，标记"这一块是重点" */
+  /* 金色细线：标记"这一块是重点" */
   .rule-accent {
     height: 2px;
     width: 2.5rem;
-    background: var(--accent);
+    background: var(--gold);
   }
 
-  /* 印章：朱砂方框 + 字距。给"已识破""已验证"这类结论用 */
+  /* 金色光纹章：描边 + 涟漪底纹（原 .stamp 宣纸印章换玄弈载体） */
   .stamp {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
     padding: 0.125rem 0.4375rem;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-tag);
-    color: var(--accent);
-    font-size: 0.6875rem;
+    border: 1px solid var(--gold);
+    border-radius: var(--radius);
+    color: var(--gold);
+    background: var(--gold-soft);
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.08em;
     line-height: 1.5;
   }
 
-  /* 卡片：白纸 + 1px 折痕，零投影。hover 只加深边框，不做位移——
-     卷宗不会自己飘起来。 */
-  .paper-card {
-    background: var(--card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-card);
-    transition: border-color var(--duration-fast) ease;
+  /* 卡片：--night-1 底 + --night-line 1px + 顶缘微光（禁投影） */
+  .night-card {
+    background: var(--night-1);
+    border: 1px solid var(--night-line);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 rgba(232, 238, 247, 0.06);
+    transition: border-color var(--dur-shift) ease;
   }
 
-  .paper-card:hover {
-    border-color: var(--neutral-300);
+  .night-card:hover {
+    border-color: var(--moon-faint);
   }
 
-  /* 凹陷区：引用、原文摘录。用内阴影而不是边框，像压进纸里 */
-  .paper-sunk {
-    background: var(--muted);
-    border-radius: var(--radius-control);
-    box-shadow: inset 0 1px 2px rgba(120, 100, 70, 0.06);
+  /* 凹陷区：玄弈抬升层（--night-2） */
+  .night-sunk {
+    background: var(--night-2);
+    border-radius: var(--radius);
   }
 
-  /* 数字统一等宽：报告里的分数、金额、轮次对齐才不跳 */
   .tabular {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
+
+  /* 求助页三卡入口：扇形错位，悬停/聚焦抬升置顶并展开信息 */
+  .entry-card-stack {
+    position: relative;
+    width: min(100%, 360px);
+    height: 340px;
+    margin-inline: auto;
+  }
+
+  .entry-card {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: 200px;
+    height: 300px;
+    margin-left: -100px;
+    display: flex;
+    flex-direction: column;
+    padding: 1rem;
+    overflow: hidden;
+    color: var(--moon);
+    background: var(--night-1);
+    border: 1px solid var(--night-line);
+    border-radius: var(--radius);
+    box-shadow: inset 0 1px 0 rgba(232, 238, 247, 0.08);
+    transform: translateX(var(--card-x, 0px)) translateY(var(--card-y, 0px)) rotate(var(--card-rot, 0deg)) scale(0.97);
+    transform-origin: 50% 100%;
+    transition:
+      transform var(--dur-page) ease-out,
+      opacity var(--dur-shift) ease-out,
+      border-color var(--dur-shift) ease-out,
+      background-color var(--dur-shift) ease-out;
+    z-index: var(--card-z, 1);
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .entry-card[data-pos="left"] { --card-x: -52px; --card-y: 34px; --card-rot: -9deg; --card-z: 1; }
+  .entry-card[data-pos="center"] { --card-x: 0px; --card-y: 6px; --card-rot: -1deg; --card-z: 2; }
+  .entry-card[data-pos="right"] { --card-x: 52px; --card-y: 30px; --card-rot: 8deg; --card-z: 3; }
+
+  .entry-card-stack:hover .entry-card,
+  .entry-card-stack:focus-within .entry-card {
+    opacity: 0.58;
+  }
+
+  .entry-card-stack .entry-card:hover,
+  .entry-card-stack .entry-card:focus-visible,
+  .entry-card-stack .entry-card[data-pressed="true"] {
+    opacity: 1;
+    z-index: 10;
+    border-color: var(--gold);
+    background: var(--night-2);
+    transform: translateX(0px) translateY(-18px) rotate(0deg) scale(1.04);
+  }
+
+  .entry-card[data-tone="danger"]:hover,
+  .entry-card[data-tone="danger"]:focus-visible,
+  .entry-card[data-tone="danger"][data-pressed="true"] {
+    border-color: var(--danger);
+  }
+
+  .entry-card:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+
+  .entry-card-reveal {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--dur-shift) ease-out,
+      opacity var(--dur-shift) ease-out;
+  }
+
+  .entry-card-reveal > span {
+    overflow: hidden;
+  }
+
+  .entry-card:hover .entry-card-reveal,
+  .entry-card:focus-visible .entry-card-reveal,
+  .entry-card[data-pressed="true"] .entry-card-reveal {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+
+  @media (max-width: 400px) {
+    .entry-card-stack { height: 320px; }
+    .entry-card { width: 176px; height: 286px; margin-left: -88px; padding: 0.875rem; }
+    .entry-card[data-pos="left"] { --card-x: -36px; }
+    .entry-card[data-pos="right"] { --card-x: 36px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .entry-card,
+    .entry-card-reveal { transition: none; }
+  }
 }
 
-/* ==========================================================================
-   入场动效：淡入
-   只做一次，不做循环。诈骗演练的界面不该有"活泼"的律动。
-   ========================================================================== */
-
+/* 落子淡入：短、准、不循环；默认静态可见，动画只负责入场 */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -317,18 +377,11 @@ body::before {
   }
 }
 
-/* 关键：不用 animation-fill-mode: both。
-   若用 both，浏览器在后台标签页或未获焦时会暂停动画，元素就永久停在
-   opacity:0 的第一帧——整页白屏。基态就是可见的，动画只负责"入场"。
-   这样即使动画完全不执行，内容也照常呈现。
-
-   同理不做 nth-child 交错延迟：延迟期间元素已可见，动画一启动又跳回
-   透明，会造成闪烁。入场动画只该有"淡入"这一个动作。 */
 .reveal {
-  animation: rise 480ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: rise var(--dur-page) ease-out;
 }
 
-/* 尊重系统"减弱动态效果"设置 */
+/* 尊重系统"减弱动态效果"设置：clamp 到 0.01ms（非 0，保证 transitionend 仍触发） */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

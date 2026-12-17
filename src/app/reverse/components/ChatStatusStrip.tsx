@@ -17,27 +17,27 @@ export function ChatStatusStrip({ dangerScore, threshold, turns, maxTurns }: Pro
   return (
     <div className="flex items-center gap-3 border-b border-border bg-muted/40 px-4 py-2">
       <span
-        className={`shrink-0 font-mono text-[10.5px] tracking-[0.12em] ${
-          critical ? 'text-danger' : 'text-neutral-500'
+        className={`shrink-0 font-mono text-xs tracking-[0.12em] ${
+          critical ? 'text-danger' : 'text-[var(--moon-faint)]'
         }`}
       >
         警惕值
       </span>
-      <div className="h-[3px] flex-1 overflow-hidden rounded-tag bg-neutral-300">
+      <div className="h-[3px] flex-1 overflow-hidden rounded-night bg-[var(--moon-faint)]">
         <div
           className={`h-full transition-all duration-300 ${barColor}`}
           style={{ width: `${pct}%` }}
         />
       </div>
       <span
-        className={`tabular shrink-0 font-mono text-[10.5px] ${
+        className={`tabular shrink-0 font-mono text-xs ${
           critical ? 'font-medium text-danger' : 'text-muted-foreground'
         }`}
       >
         {dangerScore.toFixed(1)}/{threshold}
       </span>
       <span className="h-3 w-px shrink-0 bg-border" aria-hidden />
-      <span className="tabular shrink-0 font-mono text-[10.5px] text-muted-foreground">
+      <span className="tabular shrink-0 font-mono text-xs text-muted-foreground">
         {turns}/{maxTurns} 轮
       </span>
     </div>

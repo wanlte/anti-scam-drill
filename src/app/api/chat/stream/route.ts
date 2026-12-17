@@ -124,8 +124,10 @@ export async function POST(req: NextRequest) {
         let fullText = '';
         const gen = streamChat(opts);
         for await (const chunk of gen) {
-          if (typeof chunk === 'object' && chunk !== null && 'kind' in chunk) {
-            controller.enqueue(encoder.encode(serializeSSE('error', { message: (chunk as any).kind })));
+          const piece: unknown = chunk;
+          if (typeof piece === 'object' && piece !== null && 'kind' in piece) {
+            const kind = (piece as { kind?: unknown }).kind;
+            controller.enqueue(encoder.encode(serializeSSE('error', { message: String(kind ?? 'llm error') })));
             controller.close();
             return;
           }
@@ -145,9 +147,9 @@ export async function POST(req: NextRequest) {
         );
 
         controller.close();
-      } catch (e: any) {
+      } catch (e: unknown) {
         controller.enqueue(
-          encoder.encode(serializeSSE('error', { message: e?.message ?? 'unknown' })),
+          encoder.encode(serializeSSE('error', { message: e instanceof Error ? e.message : 'unknown' })),
         );
         try { controller.close(); } catch { /* already closed */ }
       }

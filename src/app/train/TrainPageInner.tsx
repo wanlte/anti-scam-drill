@@ -38,6 +38,7 @@ function TrainRoute() {
     learnerId: params.learner,
     personaId: params.persona && params.persona !== RANDOM_SENTINEL ? params.persona : undefined,
     maxTurns: params.turns ? parseInt(params.turns, 10) : 0,
+    openPersonaPicker: params.setup === 'persona',
   };
 
   return <TrainSetup initial={initial} />;

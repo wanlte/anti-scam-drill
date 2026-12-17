@@ -5,7 +5,7 @@ import type { DifficultyLevel } from './difficulty';
 const DYNAMIC_DIFFICULTY_KEY = 'anti-scam-drill/dynamic-difficulty';
 
 export interface DifficultyHistory {
-  results: Array<{ won: boolean; accuracy: number }>;
+  results: Array<{ won: boolean; accuracy: number; source?: 'practice' | 'drill' }>;
   currentLevel: DifficultyLevel;
 }
 
@@ -78,10 +78,11 @@ export function recordGameResult(
   won: boolean,
   signalsDetected: number,
   totalSignals: number,
+  source: 'practice' | 'drill' = 'drill',
 ): { newLevel: DifficultyLevel; history: DifficultyHistory } {
   const history = loadDifficultyHistory();
   const accuracy = totalSignals > 0 ? signalsDetected / totalSignals : 0;
-  history.results.push({ won, accuracy });
+  history.results.push({ won, accuracy, source });
   // 只保留最近 20 局
   if (history.results.length > 20) {
     history.results = history.results.slice(-20);
