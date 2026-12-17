@@ -46,7 +46,7 @@ export function QuizClient() {
             </p>
           )}
           <div className="mt-5 flex flex-wrap gap-3">
-            <Link href="/#wall" className={buttonClass({ variant: 'primary', size: 'md' })}>
+            <Link href="/train" className={buttonClass({ variant: 'primary', size: 'md' })}>
               打这一剂
             </Link>
             <Link href="/scorecard" className={buttonClass({ variant: 'outline', size: 'md' })}>
@@ -129,7 +129,7 @@ export function QuizClient() {
             <Link href="/scorecard" className={buttonClass({ variant: 'primary', size: 'md' })}>
               看我的复盘
             </Link>
-            <Link href="/#wall" className={buttonClass({ variant: 'outline', size: 'md' })}>
+            <Link href="/train" className={buttonClass({ variant: 'outline', size: 'md' })}>
               直接开练
             </Link>
           </div>

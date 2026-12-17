@@ -156,8 +156,8 @@ export function CasesGallery({ groups }: { groups: CaseGroup[] }) {
 
       <p className="text-sm text-[var(--moon-dim)]">
         处理完了，想把对应那一格练熟？{' '}
-        <Link href="/#wall" className="text-[var(--moon)] underline decoration-[var(--night-line)] underline-offset-4">
-          回演练场挑一剂
+        <Link href="/train" className="text-[var(--moon)] underline decoration-[var(--night-line)] underline-offset-4">
+          回演练场开练
         </Link>
         。
       </p>

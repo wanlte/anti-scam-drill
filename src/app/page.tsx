@@ -1,42 +1,14 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { SCENARIOS } from '@/data/scenarios';
-import { SIGNALS } from '@/data/signals';
-import { dominantSignal } from '@/lib/scenarioSignals';
-import { HomeRecommendation } from '@/components/home/HomeRecommendation';
-import { SignalWall, type WallGroup } from '@/components/home/SignalWall';
 import { Disclosure } from '@/components/ui/disclosure';
 import { NightCard } from '@/components/ui/night-card';
 import { SlideToDefense } from '@/components/home/SlideToDefense';
 import { CaseCarousel } from '@/components/home/CaseCarousel';
 import { TipsSearch } from '@/components/home/TipsSearch';
-import type { SignalId } from '@/lib/types';
 import './home-interactive.css';
 
 // 批次 4：P1 首页（演练场）。6+1 路由收敛后，旧的营销长页全部收进这一页。
 export default function HomePage() {
-  const groups: WallGroup[] = SIGNALS.map(sig => ({
-    signal: {
-      id: sig.id,
-      label: sig.label,
-      layer: sig.layer,
-      severity: sig.severity,
-      plainMeaning: sig.plainMeaning,
-      correctAction: sig.correctAction,
-    },
-    scenarios: SCENARIOS.filter(s => dominantSignal(s) === sig.id).map(s => ({
-      id: s.id,
-      title: s.title,
-      goal: s.goal,
-    })),
-  }));
-
-  const recBySignal: Record<string, string> = {};
-  for (const s of SCENARIOS) {
-    const key: SignalId = dominantSignal(s);
-    if (!recBySignal[key]) recBySignal[key] = s.id;
-  }
-
   return (
     <div className="pb-8 hd">
       <section className="relative overflow-hidden border-b border-[var(--night-line)]">
@@ -64,8 +36,6 @@ export default function HomePage() {
       </section>
 
       <div className="mx-auto max-w-5xl px-5">
-        <HomeRecommendation recBySignal={recBySignal} />
-
         <section id="cases" className="scroll-mt-20 pt-16">
           <p className="type-eyebrow">案例库 · 信息库</p>
           <h2 className="type-h2 mt-2 text-[var(--moon)]">真实通报，认得清手法</h2>
@@ -84,17 +54,6 @@ export default function HomePage() {
             情绪层 7 条、资产层 3 条。输入关键词即时筛选，点开看命中这一格时该怎么做。
           </p>
           <TipsSearch />
-        </section>
-
-        <section id="wall" className="scroll-mt-20 pt-16">
-          <p className="type-eyebrow">十信号墙</p>
-          <h2 className="type-h2 mt-2 text-[var(--moon)]">先认话术，再练反应</h2>
-          <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-[var(--moon-dim)]">
-            情绪层 7 条、资产层 3 条。每个场景按它最常出现的话术归入一组；展开就能看到场景和两种剂型——自己当受骗者练「挨一轮打」，或者反过来当骗子练「我当骗子」。
-          </p>
-          <div className="mt-6">
-            <SignalWall groups={groups} />
-          </div>
         </section>
 
         <section id="about" className="scroll-mt-20 pt-16">

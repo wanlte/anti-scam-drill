@@ -145,8 +145,8 @@ export function SafecallClient() {
           <Button variant="outline" size="md" onClick={startGuided}>
             从头再看一遍
           </Button>
-          <Link href="/#wall" className={buttonClass({ variant: 'text', size: 'md' })}>
-            去演练场挑一剂
+          <Link href="/train" className={buttonClass({ variant: 'text', size: 'md' })}>
+            去演练场开练
           </Link>
         </div>
       </div>
