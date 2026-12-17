@@ -43,3 +43,13 @@ next-env.d.ts
 
 # worktrees
 .worktrees/
+
+# 设计推演文档（能力清单/执行约束/回答结构/S0-S2 等），仅本地留存，不入库
+/docs/design/
+
+# 本地临时产物与工具缓存（一次性迁移脚本 / 参考稿 / skill 安装锁与缓存 / 备份文件）
+temp-migrate.mjs
+temp-reference.html
+skills-lock.json
+.agents/
+*.bak
