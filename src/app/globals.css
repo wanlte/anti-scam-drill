@@ -50,7 +50,43 @@
     Consolas, "Noto Sans Mono", monospace;
 }
 
-@theme inline {
+/* #339 浅色作用域：覆盖玄弈暗夜 token，使 NightCard/Disclosure 等既有组件自动转浅色。
+   只作用于 .lv 容器与 scoped 浅色 header，不污染其他路由。 */
+.lv,
+header[data-header-theme='light'] {
+  --night-0: #F4F2EE;          /* 页面底 */
+  --night-1: #FFFFFF;          /* 卡片底 */
+  --night-2: #F5F3EF;          /* 抬升层 */
+  --night-line: rgba(22, 21, 27, .14);
+  --moon: #16151B;             /* 主文字：字重 600–800 + 高明度 */
+  --moon-dim: #57535F;         /* 次文字：对比度 ≥4.5:1 */
+  --moon-faint: #6B6773;       /* 元信息：对比度 ≥4.85:1 */
+  --gold: #8A6314;             /* 浅底上的链接色（CTA 在浅色区用 --ux-accent） */
+  --gold-soft: #FBF3DE;
+  --danger: #C4263F;
+  --danger-soft: #FDECEF;
+  --safe: #0E7A5F;
+  --safe-soft: #E7F6F0;
+}
+.lv {
+  color-scheme: light;
+  background: var(--night-0);
+  /* 中文标题不加负字距：覆盖 globals.css h1/h2/h3 与 .type-* 的 -0.01em 起 */
+  letter-spacing: normal;
+}
+.lv :is(h1, h2, h3),
+.lv :where(.type-display, .type-h1, .type-h2) {
+  letter-spacing: normal;
+}
+/* 仅拉丁文标题允许负字距；中文节点不要挂这个类 */
+.lv .lv-latin {
+  letter-spacing: -0.015em;
+}
+/* #339：数字用等宽数字；层级用字重+明度双通道；长文本单行省略；图标文字基线对齐 */
+.lv .lv-num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+.lv .lv-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv .lv-row { display: flex; align-items: baseline; gap: 8px; }
+
   /* 语义命名 → 玄弈 token（旧语义名保留映射，值全换到玄弈） */
   --color-background: var(--night-0);
   --color-foreground: var(--moon);
