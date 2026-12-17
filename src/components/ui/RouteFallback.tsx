@@ -4,12 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import './route-fallback.css';
 
-/** 加载兜底卡片：路由加载慢或加载不出来时显示，提示刷新一下试试。
+/** 加载兜底卡片：跳转后先显示 #090「插头正在连接」动画，超过 2s 还没出来就提示刷新。
  *  视觉参照 Lucian UX/UI Prompt #090（MIT, seokwoooo），文字与配色适配本项目暖白体系。
- *  - mode='loading'（app/loading.tsx）：先显示「正在打开」，超过 SLOW_MS 自动升级为「有点慢 → 刷新」。
- *  - mode='error'（app/error.tsx）：直接呈失败态，主按钮刷新，详情里给不刷新的重试。 */
+ *  - mode='loading'（app/loading.tsx）：connecting（0–2s 连接动画）→ slow（提示刷新）。
+ *  - mode='error'（app/error.tsx）：直接失败态，主按钮刷新，详情里给不刷新的重试。 */
 export function RouteFallback({ mode, reset }: { mode: 'loading' | 'error'; reset?: () => void }) {
-  const SLOW_MS = 4500;
+  const SLOW_MS = 2000;
   const pathname = usePathname();
   const [elapsed, setElapsed] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -22,25 +22,30 @@ export function RouteFallback({ mode, reset }: { mode: 'loading' | 'error'; rese
       const ms = performance.now() - t0;
       setElapsed(Math.floor(ms / 1000));
       if (ms >= SLOW_MS) setSlow(true);
-    }, 400);
+    }, 200);
     return () => window.clearInterval(id);
   }, [mode, SLOW_MS]);
 
-  const state = mode === 'error' ? 'error' : slow ? 'slow' : 'loading';
-  const badge = state === 'error' ? '没能打开' : state === 'slow' ? '有点慢' : '加载中';
+  const state = mode === 'error' ? 'error' : slow ? 'slow' : 'connecting';
+  const badge = state === 'error' ? '没能打开' : state === 'slow' ? '连接超时' : '连接中';
   const badgeColor =
-    state === 'error' ? 'var(--ux-danger)' : state === 'slow' ? 'var(--ux-warn)' : 'var(--ux-accent-2)';
+    state === 'connecting' ? 'var(--ux-warn)' : 'var(--ux-danger)';
   const title =
-    state === 'error' ? '这一页没能打开' : state === 'slow' ? '这一页加载得有点慢' : '正在打开这一页';
+    state === 'error'
+      ? '这一页没能打开'
+      : state === 'slow'
+        ? '场景还没连上'
+        : '正在接入演练场景';
   const subtitle =
     state === 'error'
       ? '页面暂时没响应，刷新一下通常就好了。'
       : state === 'slow'
-        ? '网络可能卡住了，刷新一下通常就好了。'
-        : '演练场正在就位，稍等一下。';
+        ? '超过 2 秒还没显示，刷新一下试试。'
+        : '正在连接演练引擎，稍等一下…';
   const status =
-    state === 'error' ? '加载未完成' : state === 'slow' ? `已等待 ${elapsed} 秒，仍在尝试` : '等待页面就绪…';
-  const btnLabel = state === 'error' ? '刷新页面重试' : state === 'slow' ? '刷新页面' : '正在加载…';
+    state === 'error' ? '连接失败' : state === 'slow' ? `已等待 ${elapsed} 秒` : '正在连接…';
+  const btnLabel =
+    state === 'error' ? '刷新页面重试' : state === 'slow' ? '刷新页面' : '正在连接…';
 
   const refresh = useCallback(() => {
     try {
@@ -51,8 +56,9 @@ export function RouteFallback({ mode, reset }: { mode: 'loading' | 'error'; rese
   }, []);
 
   const detailCode =
-    (state === 'error' ? '渲染异常 / 资源加载失败' : `GET ${pathname}\n页面资源加载超时`) +
-    '\n刷新会重新拉取当前页面';
+    (state === 'connecting'
+      ? `GET ${pathname}\n正在连接演练引擎…`
+      : `GET ${pathname}\n2 秒内未完成加载`) + '\n刷新会重新拉取当前页面';
 
   return (
     <div className="rf-wrap hd lv">
@@ -91,8 +97,8 @@ export function RouteFallback({ mode, reset }: { mode: 'loading' | 'error'; rese
           <p className="rf-s">{subtitle}</p>
           <div className="rf-at">
             <span className="rf-dots" aria-hidden="true">
-              <i className={state === 'loading' ? 'cur' : 'f'} />
-              <i className={state === 'loading' ? '' : state === 'slow' ? 'cur' : 'f'} />
+              <i className={state === 'connecting' ? 'cur' : 'f'} />
+              <i className={state === 'connecting' ? '' : 'f'} />
               <i className={state === 'error' ? 'f' : ''} />
             </span>
             <span className="rf-cd" aria-live="polite">{status}</span>
@@ -120,8 +126,13 @@ export function RouteFallback({ mode, reset }: { mode: 'loading' | 'error'; rese
           </div>
         </div>
 
-        <button className="rf-go" type="button" onClick={refresh}>
-          {state === 'loading' ? (
+        <button
+          className="rf-go"
+          type="button"
+          onClick={refresh}
+          aria-disabled={state === 'connecting'}
+        >
+          {state === 'connecting' ? (
             <svg className="rf-ring" viewBox="0 0 20 20" aria-hidden="true">
               <circle cx="10" cy="10" r="8" />
               <circle cx="10" cy="10" r="8" pathLength="100" />

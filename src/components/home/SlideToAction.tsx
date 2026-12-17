@@ -179,12 +179,8 @@ export function SlideToAction({
     const next = raw < 0 ? raw * 0.25 : raw > MAX.current ? MAX.current + (raw - MAX.current) * 0.15 : raw;
     x.current = next;
     paint(next);
-    if (raw >= MAX.current) {
-      drag.current = null;
-      thumbRef.current?.classList.remove('is-drag');
-      dest.current = next;
-      go(MAX.current);
-    }
+    // 拖动过程中绝不触发跳转：只有松手（onPointerUp）且滑块真正停在轨道尽头才跳。
+    // 这样「拉到底再跳」对鼠标/触摸完全一致，避免位移一过阈值就提前跳转。
   };
 
   const onPointerUp = () => {

@@ -1,6 +1,6 @@
 /* 加载兜底卡片：视觉参照 Lucian UX/UI Prompt #090（MIT），品牌化适配。
    配色只用 .hd 已定义的 --ux-* 暖白 token，不引入新变量，融入全站浅色体系。
-   状态由 .rf[data-s] 驱动：loading（加载中）/ slow（有点慢）/ error（没能打开）。 */
+   状态由 .rf[data-s] 驱动：connecting（插头正在连接）/ slow（2s未就绪）/ error（没能打开）。 */
 
 .rf-wrap {
   /* .hd 未定义 warn，此处就近补一个（Lucian #090 原生 token） */
@@ -25,11 +25,10 @@
   box-shadow: 0 0 0 1px var(--ux-line), 0 30px 60px -36px var(--ux-shadow-strong);
   overflow: hidden;
   color: var(--ux-ink);
-  /* 快速导航时不闪：延迟淡入，只有加载真正持续一会儿才看得见 */
-  opacity: 0;
-  animation: rf-in .32s var(--ux-ease) .45s forwards;
+  /* 跳转后直接显示连接效果：短促淡入、无延迟 */
+  animation: rf-in .2s var(--ux-ease) both;
 }
-@keyframes rf-in { to { opacity: 1; } }
+@keyframes rf-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 
 .rf-h { display: flex; align-items: center; gap: 10px; height: 38px; }
 .rf-h i {
@@ -55,22 +54,25 @@
 .rf-pr { stroke: var(--ux-ink-2); stroke-width: 4.5; stroke-linecap: round; }
 .rf-bd { fill: var(--ux-ink); }
 .rf-hole { stroke: var(--ux-surface); stroke-width: 3; stroke-linecap: round; }
-.rf-led { fill: var(--ux-mint); transition: fill .3s; }
+.rf-led { fill: var(--ux-warn); transition: fill .3s; }
 .rf-L, .rf-R { transition: transform .55s var(--ux-spring); }
-.rf-L { transform: translateX(16px); }
-.rf-R { transform: translateX(-4px); }
 
-/* 慢/失败：插头断开、红灯闪、火花 */
-.rf[data-s="slow"] .rf-L { transform: translateX(9px); animation: rf-jig .28s .5s ease-in-out infinite; }
-.rf[data-s="slow"] .rf-R { transform: translateX(-2px); }
-.rf[data-s="slow"] .rf-led { fill: var(--ux-warn); animation: rf-blink .5s steps(1) infinite; }
+/* connecting（#090 try 态）：插头正在对接——左头伸入并轻抖、LED 黄灯闪、火花 */
+.rf[data-s="connecting"] .rf-L { transform: translateX(9px); animation: rf-jig .28s .5s ease-in-out infinite; }
+.rf[data-s="connecting"] .rf-R { transform: translateX(-2px); }
+.rf[data-s="connecting"] .rf-led { fill: var(--ux-warn); animation: rf-blink .5s steps(1) infinite; }
+/* slow / error：插头断开、红灯、火花 */
+.rf[data-s="slow"] .rf-L,
 .rf[data-s="error"] .rf-L { transform: translateX(-10px); }
+.rf[data-s="slow"] .rf-R,
 .rf[data-s="error"] .rf-R { transform: translateX(8px); }
+.rf[data-s="slow"] .rf-led,
 .rf[data-s="error"] .rf-led { fill: var(--ux-danger); }
 @keyframes rf-jig { 50% { transform: translateX(6px); } }
 @keyframes rf-blink { 50% { fill: var(--ux-surface-3); } }
 
 .rf-spark { stroke: var(--ux-warn); stroke-width: 2.6; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.rf[data-s="connecting"] .rf-spark { animation: rf-zap .9s var(--ux-ease) infinite; }
 .rf[data-s="error"] .rf-spark,
 .rf[data-s="slow"] .rf-spark { animation: rf-zap .55s var(--ux-ease); }
 @keyframes rf-zap { 0% { opacity: 1; transform: scale(.4); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
@@ -124,7 +126,10 @@
 @keyframes rf-spin { to { transform: rotate(270deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rf { opacity: 1; animation: none; }
+  .rf { opacity: 1; animation: none; transform: none; }
   .rf-L, .rf-R, .rf-spark, .rf-ring, .rf-dots i.cur { animation: none !important; }
+  /* 减弱动效时插头用静态「已对接」位置表达连接意图 */
+  .rf[data-s="connecting"] .rf-L { transform: translateX(12px); }
+  .rf[data-s="connecting"] .rf-R { transform: translateX(-3px); }
   .rf-go, .rf-pill { transition: none; }
 }

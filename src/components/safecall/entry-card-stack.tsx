@@ -230,6 +230,8 @@ export function SafecallEntryStack({ onStartGuided }: { onStartGuided: () => voi
           ))}
         </div>
 
+        <p className="sc328-foot">先停手 · 不转账 · 不共享屏幕</p>
+
         <div ref={dtRef} className="sc328-dt" role="dialog" aria-modal="false">
           <div ref={heroRef} className="sc328-hero" aria-hidden />
           <div ref={ttlRef} className="sc328-ttl">

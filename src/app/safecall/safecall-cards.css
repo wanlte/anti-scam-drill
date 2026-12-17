@@ -6,6 +6,18 @@
   display: flex;
   justify-content: center;
   width: 100%;
+  /* 卡片整体放大 1.14×：rectOf 用 offsetWidth/rect.width 换算缩放，FLIP 坐标自动适配，
+     无需改 U328_STAGE；上下留白补足放大后的溢出，避免在页面中显空。 */
+  padding: 34px 0 10px;
+}
+
+/* 桌面适度放大；窄屏回落到原尺寸，避免溢出 */
+@media (min-width: 420px) {
+  .ux.sc328 {
+    transform: scale(1.14);
+    transform-origin: top center;
+    margin-bottom: -64px; /* 抵消 scale 后视觉多出的高度，保持布局紧凑 */
+  }
 }
 
 .ux.sc328 {
@@ -137,6 +149,16 @@
   line-height: 1.35;
   opacity: 0.92;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* 卡片列表下方的安心提示，填充放大后多出的留白 */
+.sc328-foot {
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--ux-ink-3);
 }
 
 /* ===== 展开详情层 ===== */
