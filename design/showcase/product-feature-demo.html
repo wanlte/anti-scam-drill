@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>玄弈 · 反诈演练场 — 把那一秒，练成本能</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Serif+SC:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   玄弈 · 反诈演练场 — 人物对弈交互首页
+   Phase 1 视觉：玄弈手册 night/moon/gold token
+   Phase 2 体验：人物热区 hover 预览 / click 跳转 / 动态数字
+   全部动效仅用 transform / opacity，IntersectionObserver 触发
+   ============================================================ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --night-0:#070a12;--night-1:#0c1424;--night-2:#16233c;--night-line:#24344f;
+  --moon:#e8eef7;--moon-dim:#9fb0c8;--moon-faint:#5e6f8a;
+  --gold:#d4a94e;--danger:#e05a4e;--safe:#4fae8f;
+  --danger-soft:rgba(224,90,78,.12);--safe-soft:rgba(79,174,143,.12);--gold-soft:rgba(212,169,78,.10);
+  --font:"Inter","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --mono:"JetBrains Mono","SF Mono",Consolas,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--night-0);color:var(--moon);line-height:1.65;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(70% 50% at 50% -10%,rgba(36,52,79,.55),transparent 62%),
+    radial-gradient(45% 40% at 90% 30%,rgba(36,52,79,.24),transparent 72%),
+    radial-gradient(50% 40% at 5% 75%,rgba(212,169,78,.045),transparent 70%),
+    var(--night-0)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.32;
+  background-image:linear-gradient(rgba(232,238,247,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(232,238,247,.022) 1px,transparent 1px);
+  background-size:64px 64px;
+  mask-image:linear-gradient(to bottom,#000,transparent 85%)}
+::selection{background:rgba(212,169,78,.3);color:#fff}
+a{color:inherit;text-decoration:none}
+section{position:relative}
+:focus-visible{outline:2px solid var(--moon);outline-offset:3px}
+
+/* ============ 静态品牌标识（非链接，随滚动滚走） ============ */
+.brand-mini{position:absolute;top:clamp(18px,4vh,42px);left:clamp(20px,5vw,64px);z-index:7;
+  display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--moon-faint)}
+.brand-mini .mark{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;
+  font-family:var(--serif);font-size:14px;color:var(--moon-dim);border:1px solid var(--night-line);background:var(--night-1)}
+.brand-mini .sub{font-weight:400;color:var(--moon-faint);opacity:.75}
+
+/* ============ 右侧区块指示器 ============ */
+.indicators{position:fixed;right:26px;top:50%;transform:translateY(-50%);z-index:90;display:flex;flex-direction:column;gap:14px}
+.indicator{width:6px;height:6px;border:0;padding:0;border-radius:50%;background:rgba(232,238,247,.22);cursor:pointer;
+  position:relative;transition:width .3s var(--ease),height .3s var(--ease),background .3s var(--ease),box-shadow .3s var(--ease)}
+.indicator.active{width:4px;height:22px;border-radius:2px;background:var(--moon);box-shadow:0 0 12px rgba(232,238,247,.35)}
+.indicator::after{content:attr(data-label);position:absolute;right:20px;top:50%;white-space:nowrap;
+  transform:translateY(-50%) translateX(6px);opacity:0;pointer-events:none;transition:opacity .3s var(--ease),transform .3s var(--ease);
+  font-size:11px;color:var(--moon-dim);background:rgba(12,20,36,.92);border:1px solid var(--night-line);
+  padding:4px 10px;border-radius:6px}
+.indicator:hover::after,.indicator:focus-visible::after{opacity:1;transform:translateY(-50%) translateX(0)}
+
+/* ============ 通用 reveal ============ */
+.reveal{opacity:0;transform:translateY(44px);transition:opacity .86s var(--ease),transform .86s var(--ease)}
+.reveal.in{opacity:1;transform:translateY(0)}
+.d1{transition-delay:.08s}.d2{transition-delay:.16s}.d3{transition-delay:.24s}
+.d4{transition-delay:.32s}.d5{transition-delay:.40s}.dv{transition-delay:.30s}
+
+/* ============ HERO ============ */
+.hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+  padding:0 clamp(20px,4vw,56px) 48px;overflow:hidden}
+.hero-copy{position:absolute;top:clamp(24px,5vh,64px);left:50%;transform:translateX(-50%);
+  width:min(720px,88vw);text-align:center;z-index:6;pointer-events:none}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:11px;font-weight:600;letter-spacing:.18em;
+  color:var(--gold);border:1px solid rgba(212,169,78,.28);background:rgba(212,169,78,.06);padding:6px 14px;border-radius:100px}
+.eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(212,169,78,.7)}
+.hero-copy h1{font-family:var(--serif);font-size:clamp(32px,4.4vw,54px);font-weight:700;letter-spacing:.02em;
+  line-height:1.2;margin-top:10px;color:var(--moon);white-space:nowrap}
+.hero-copy .lead{font-size:clamp(13px,1.4vw,16px);color:var(--moon-dim);max-width:56ch;margin:10px auto 0;line-height:1.7}
+.hero-copy .lead b{color:var(--moon);font-weight:600}
+
+/* --- 对弈舞台 --- */
+.duel-stage{--tagw:176px;position:relative;width:min(1100px,92vw,calc(67vh * 1920 / 1081));
+  aspect-ratio:1920/1081;overflow:hidden;margin:clamp(120px,16vh,190px) auto 0;isolation:isolate}
+.duel-bg{position:absolute;inset:0;z-index:0;background:url('hero-bg.webp') center/100% 100% no-repeat}
+.stage-dim{position:absolute;inset:0;z-index:1;background:rgba(7,10,18,.35);opacity:0;transition:opacity .26s var(--ease);pointer-events:none}
+.duel-stage.focus-black .stage-dim,.duel-stage.focus-white .stage-dim{opacity:1}
+.figure{position:absolute;z-index:2;background-size:100% 100%;background-repeat:no-repeat;cursor:pointer;border-radius:6px;
+  transition:filter .26s var(--ease),transform .26s var(--ease),opacity .26s var(--ease),border-color .26s var(--ease),border-width .26s var(--ease);
+  -webkit-tap-highlight-color:transparent;image-rendering:auto}
+.figure--black{left:4.69%;top:13.88%;width:32.81%;height:61.98%;
+  background-image:url('hero-black.webp');border:1px solid rgba(224,90,78,.45)}
+.figure--white{left:63.54%;top:11.56%;width:33.33%;height:67.07%;
+  background-image:url('hero-white.webp');border:1px solid rgba(79,174,143,.45)}
+.duel-stage.focus-black .figure--white,.duel-stage.focus-white .figure--black{filter:brightness(.42) saturate(.6);opacity:.82;
+  pointer-events:none}
+.duel-stage.focus-black .figure--black,.duel-stage.focus-white .figure--white{z-index:4;
+  filter:brightness(1.14) contrast(1.04);transform:translateY(-6px) scale(1.025)}
+.duel-stage.focus-black .figure--black{border:2px solid rgba(224,90,78,.85)}
+.duel-stage.focus-white .figure--white{border:2px solid rgba(79,174,143,.85)}
+.duel-stage.is-clicking .figure.pressed{transform:translateY(-2px) scale(.99)}
+
+/* 脚下能量场 / 语义呼吸 / 涟漪：同一位置，按百分比定位与背景严格对齐 */
+.foot{position:absolute;z-index:3;bottom:16%;width:20.9%;height:8.4%;pointer-events:none}
+.foot--black{left:calc(21.10% - 10.45%)}
+.foot--white{left:calc(80.20% - 10.45%)}
+/* 语义色呼吸只作用于 aura 层，文字不参与，禁多层 box-shadow */
+.aura{position:absolute;inset:0;border-radius:50%;filter:blur(16px);opacity:.18;animation:breath 3s ease-in-out infinite;
+  transition:opacity .26s var(--ease)}
+.aura--black{background:radial-gradient(ellipse,rgba(224,90,78,.24),transparent 70%)}
+.aura--white{background:radial-gradient(ellipse,rgba(79,174,143,.24),transparent 70%)}
+@keyframes breath{0%,100%{opacity:.18}50%{opacity:.32}}
+/* 金色能量场：聚焦时接管语义色光晕 */
+.gold-field{position:absolute;inset:0;border-radius:50%;filter:blur(16px);opacity:0;transition:opacity .26s var(--ease);
+  background:radial-gradient(ellipse,rgba(212,169,78,.24),transparent 70%)}
+.ripple-wrap{position:absolute;inset:0;opacity:1;transition:opacity .24s ease-in}
+.ripple{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(212,169,78,.55);opacity:0}
+@keyframes ripple{0%{transform:scaleX(.45);opacity:.75}100%{transform:scaleX(1.75);opacity:0}}
+@keyframes rippleOnce{0%{transform:scaleX(.45);opacity:.85}100%{transform:scaleX(1.75);opacity:0}}
+/* S1：两枚语义 aura 归零，给金色能量场让位；金色强强调最多 2 处 */
+.duel-stage.focus-black .aura,.duel-stage.focus-white .aura{animation:none;opacity:0}
+.duel-stage.focus-black .foot--black .gold-field,.duel-stage.focus-white .foot--white .gold-field{opacity:1}
+.duel-stage.focus-black .foot--black .ripple,.duel-stage.focus-white .foot--white .ripple{animation:ripple 1.6s ease-out infinite}
+/* S2：hover 涟漪立刻让位给 420ms 单次点击涟漪；180ms 起随渐隐幕自然衰减 */
+.duel-stage.is-clicking.focus-black .foot--black .ripple,
+.duel-stage.is-clicking.focus-white .foot--white .ripple{animation:rippleOnce .42s ease-out 1!important}
+.duel-stage.is-veiling .ripple-wrap{opacity:0}
+.duel-stage.is-veiling .gold-field{opacity:0!important}
+
+/* 页面间渐隐幕：z 高于包括指示点在内的所有常驻层，深空色不占金色预算 */
+.veil{position:fixed;inset:0;z-index:200;pointer-events:none;opacity:0;
+  background:linear-gradient(to bottom,rgba(7,10,18,0),rgba(7,10,18,.94));
+  transition:opacity .24s ease-in}
+.veil.show{opacity:1}
+
+/* 静态预览兜底目标页模拟层：纯 --night-0 实底，与 veil 尾色无缝 */
+.demo-page{position:fixed;inset:0;z-index:210;background:var(--night-0);text-align:center;padding:24px;
+  display:grid;place-items:center;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .24s ease-in,visibility 0s linear .24s}
+.demo-page.show{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .24s ease-in,visibility 0s}
+.demo-corner{position:absolute;top:24px;right:26px;font-family:var(--mono);font-size:10px;color:var(--moon-faint);
+  border:1px solid var(--night-line);padding:5px 10px;border-radius:6px}
+.demo-inner{max-width:640px}
+.demo-mark{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;margin:0 auto 26px;
+  font-family:var(--serif);font-size:24px;color:var(--moon);border:1px solid var(--night-line);background:var(--night-1)}
+.demo-kicker{font-size:12px;letter-spacing:.18em;color:var(--safe)}
+.demo-page.reverse .demo-kicker{color:var(--danger)}
+.demo-inner h2{font-family:var(--serif);font-size:clamp(32px,5.6vw,56px);font-weight:700;line-height:1.2;margin-top:14px;color:var(--moon)}
+.demo-inner p{color:var(--moon-dim);font-size:15px;line-height:1.85;margin-top:16px}
+.demo-route{display:inline-block;font-family:var(--mono);font-size:12px;color:var(--moon-dim);margin-top:24px;
+  border:1px solid var(--night-line);border-radius:6px;padding:6px 14px;background:var(--night-1)}
+.demo-back{margin-top:32px}
+.demo-back.btn{background:transparent;border:1px solid var(--night-line);color:var(--moon-dim);box-shadow:none}
+.demo-back.btn:hover{color:var(--moon);border-color:var(--moon-faint);transform:translateY(-1px);box-shadow:none}
+
+/* --- 语义标注（pointer-events:none，常驻半显） --- */
+.tag{position:absolute;top:70%;z-index:5;width:var(--tagw);padding:9px 13px;pointer-events:none;
+  background:rgba(12,20,36,.88);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--night-line);border-radius:6px;opacity:.66;transition:opacity .26s var(--ease)}
+.tag--black{left:5%;border-right:2px solid var(--danger)}
+.tag--white{right:5%;text-align:right;border-left:2px solid var(--safe)}
+.duel-stage.focus-black .tag--black,.duel-stage.focus-white .tag--white{opacity:1}
+.duel-stage.focus-black .tag--white,.duel-stage.focus-white .tag--black{opacity:.3}
+.tag .main{display:block;font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--moon);line-height:1.35}
+.tag .en{display:block;font-family:var(--mono);font-size:9px;letter-spacing:.06em;margin-top:2px}
+.tag--black .en{color:var(--danger)}.tag--white .en{color:var(--safe)}
+.tag .sub{display:block;font-size:12px;color:var(--moon-dim);margin-top:3px;line-height:1.4}
+.tag-line{position:absolute;top:calc(70% + 16px);z-index:5;width:28px;height:1px;pointer-events:none;opacity:0;
+  transform:scaleX(0);transform-origin:left center;transition:opacity .26s var(--ease)}
+.tag-line--black{left:calc(5% + var(--tagw));background:var(--danger)}
+.tag-line--white{left:calc(95% - var(--tagw) - 28px);background:var(--safe);transform-origin:right center}
+.duel-stage.focus-black .tag-line--black,.duel-stage.focus-white .tag-line--white{animation:lineGrow .26s var(--ease) forwards}
+@keyframes lineGrow{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+
+.stage-hint{margin-top:14px;font-size:13px;letter-spacing:.14em;color:var(--moon-dim);text-align:center}
+.stage-hint::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gold);
+  margin-right:10px;vertical-align:3px;box-shadow:0 0 9px rgba(212,169,78,.6)}
+.entry-links{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 30px;margin-top:16px}
+.entry-links a{font-size:12px;color:var(--moon-faint);border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
+.entry-links a:hover,.entry-links a:focus-visible{color:var(--moon-dim);border-bottom-color:var(--night-line)}
+
+/* 数据条 */
+.metrics-strip{display:flex;gap:1px;margin-top:28px;max-width:760px;width:100%;border:1px solid var(--night-line);
+  border-radius:12px;overflow:hidden;background:var(--night-line)}
+.metrics-strip .m{flex:1;background:rgba(12,20,36,.82);padding:16px 12px;text-align:center}
+.metrics-strip .m .n{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--moon)}
+.metrics-strip .m .n em{font-style:normal;font-size:12px;color:var(--gold)}
+.metrics-strip .m .l{font-size:11px;color:var(--moon-faint);margin-top:2px}
+
+/* ============ 功能区通用 ============ */
+.feature-wrap{max-width:1160px;margin:0 auto;padding:0 clamp(20px,5vw,56px)}
+.feature{min-height:100svh;display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,100px);align-items:center;padding:100px 0}
+.feature.reverse .f-text{order:2}
+.f-badge{display:inline-flex;align-items:center;gap:9px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--gold);border:1px solid rgba(212,169,78,.28);background:rgba(212,169,78,.06);padding:6px 13px;border-radius:100px;width:fit-content}
+.f-badge .num{font-family:var(--mono);color:var(--moon-faint)}
+.f-text h2{font-size:clamp(30px,4.2vw,48px);font-weight:700;letter-spacing:-.02em;line-height:1.18;margin-top:22px}
+.f-text h2 span{background:linear-gradient(100deg,var(--moon),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.f-text p{color:var(--moon-dim);font-size:15.5px;line-height:1.85;margin-top:18px;max-width:48ch}
+.f-points{list-style:none;margin-top:24px;display:flex;flex-direction:column;gap:11px}
+.f-points li{display:flex;align-items:flex-start;gap:11px;font-size:13.5px;color:var(--moon-dim)}
+.f-points li svg{flex:none;width:16px;height:16px;margin-top:3px;color:var(--gold)}
+.f-points li b{color:var(--moon);font-weight:600}
+.f-visual{position:relative;border-radius:16px;background:linear-gradient(160deg,rgba(22,35,60,.85),rgba(12,20,36,.95));
+  border:1px solid var(--night-line);box-shadow:0 24px 60px rgba(0,0,0,.4);min-height:360px;overflow:hidden}
+.f-visual .glow{position:absolute;width:260px;height:260px;border-radius:50%;filter:blur(70px);opacity:0;top:-80px;right:-60px;pointer-events:none;
+  transform:scale(.9);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.feature.lit .f-visual .glow{opacity:.16;transform:scale(1)}
+.f-visual .glow.g{background:var(--gold)}.f-visual .glow.d{background:var(--danger)}
+.f-visual .glow.s{background:var(--safe)}.f-visual .glow.b{background:var(--moon-dim)}
+.vlabel{position:absolute;top:14px;left:16px;font-family:var(--mono);font-size:10px;color:var(--moon-faint);letter-spacing:.05em;z-index:2}
+
+/* --- 智能回复：聊天气泡 --- */
+.chat{padding:52px 22px 22px;display:flex;flex-direction:column;gap:14px;min-height:360px}
+.bubble{max-width:82%;padding:12px 16px;border-radius:15px;font-size:13.5px;line-height:1.6;opacity:0;transform:translateY(16px);
+  transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.bubble.show{opacity:1;transform:translateY(0)}
+.bubble.scam{align-self:flex-start;background:var(--danger-soft);border:1px solid rgba(224,90,78,.28);border-bottom-left-radius:4px;color:#f2c6c2}
+.bubble.ai{align-self:flex-end;background:rgba(159,176,200,.14);border:1px solid rgba(159,176,200,.3);border-bottom-right-radius:4px;color:var(--moon)}
+.bubble .who{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:5px;opacity:.8}
+.bubble.scam .who{color:var(--danger)}.bubble.ai .who{color:var(--moon-dim)}
+.typing{align-self:flex-end;display:flex;gap:5px;padding:12px 16px;border-radius:15px;border-bottom-right-radius:4px;
+  background:rgba(159,176,200,.12);border:1px solid rgba(159,176,200,.22);opacity:0;transition:opacity .3s}
+.typing.show{opacity:1}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--moon-dim);animation:bounce 1.3s infinite}
+.typing span:nth-child(2){animation-delay:.18s}.typing span:nth-child(3){animation-delay:.36s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.verdict{margin-top:4px;align-self:flex-end;display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--safe);
+  background:var(--safe-soft);border:1px solid rgba(79,174,143,.3);padding:7px 12px;border-radius:8px;opacity:0;transform:translateY(8px);transition:all .5s}
+.verdict.show{opacity:1;transform:translateY(0)}
+
+/* --- 文档分析：文档变形 + 节点 --- */
+.doc-stage{padding:52px 22px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;min-height:360px}
+.doc-icon{width:74px;height:94px;border-radius:9px;background:var(--night-2);border:1px solid var(--night-line);position:relative;
+  display:grid;place-items:center;color:var(--moon-dim);transition:width .7s var(--ease),height .7s var(--ease),border-color .7s,background .7s;
+  box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.doc-icon::before{content:"";position:absolute;top:0;right:0;border-width:0 18px 18px 0;border-style:solid;border-color:transparent var(--night-1) transparent transparent;border-radius:0 8px 0 0}
+.doc-icon svg{width:32px;height:32px;transition:transform .7s var(--ease)}
+.doc-icon.morph{width:100%;height:auto;min-height:52px;padding:12px 16px;border-color:rgba(212,169,78,.5);
+  background:linear-gradient(90deg,rgba(212,169,78,.12),rgba(159,176,200,.08));display:flex;gap:12px;align-items:center;justify-content:flex-start}
+.doc-icon.morph svg{transform:scale(.8);color:var(--gold)}
+.doc-icon .morph-txt{font-size:12.5px;color:var(--moon);opacity:0;transition:opacity .5s .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-icon.morph .morph-txt{opacity:1}
+.doc-nodes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;opacity:0;transform:translateY(16px);transition:opacity .6s .4s,transform .6s .4s}
+.doc-nodes.show{opacity:1;transform:translateY(0)}
+.doc-node{padding:12px 8px;text-align:center;border-radius:9px;font-size:11.5px;color:var(--moon-dim);
+  background:rgba(159,176,200,.08);border:1px solid rgba(159,176,200,.2)}
+.doc-node b{display:block;font-family:var(--mono);font-size:15px;color:var(--moon);margin-bottom:3px}
+.doc-node.warn{color:#f3c6c2;background:var(--danger-soft);border-color:rgba(224,90,78,.25)}
+.doc-node.warn b{color:var(--danger)}
+.doc-node.ok{color:#b9ecd8;background:var(--safe-soft);border-color:rgba(79,174,143,.25)}
+.doc-node.ok b{color:var(--safe)}
+
+/* --- 代码审查：打字机 + 行内标注 --- */
+.code-visual{padding:0;font-family:var(--mono)}
+.code-head{height:44px;display:flex;align-items:center;gap:9px;padding:0 16px;border-bottom:1px solid var(--night-line);background:rgba(255,255,255,.02)}
+.code-head svg{width:15px;height:15px;color:var(--moon-faint)}
+.code-head .file{font-size:12px;color:var(--moon-dim)}
+.code-head .branch{margin-left:auto;font-size:10px;color:var(--safe);background:var(--safe-soft);border:1px solid rgba(79,174,143,.25);padding:3px 9px;border-radius:100px}
+.code-body{padding:16px 0;font-size:12.5px;line-height:2.05;min-height:312px}
+.code-row{display:flex;white-space:pre;opacity:0;transform:translateX(-8px);transition:opacity .35s,transform .35s}
+.code-row.typed{opacity:1;transform:translateX(0)}
+.code-num{width:44px;flex:none;text-align:right;padding-right:16px;color:var(--moon-faint);user-select:none}
+.code-src{color:#b8c4dc}
+.code-src .kw{color:#d7e0f0}.code-src .fn{color:#8fa9cc}.code-src .str{color:#7fd7a8}.code-src .cm{color:var(--moon-faint);font-style:italic}
+.code-src .bad{color:#f08a80;border-bottom:1px wavy var(--danger)}
+.code-note{margin:6px 16px 6px 44px;padding:9px 12px;border-radius:8px;font-size:11.5px;font-family:var(--font);display:flex;align-items:flex-start;gap:9px;
+  opacity:0;transform:translateY(-6px);transition:all .5s var(--ease)}
+.code-note.show{opacity:1;transform:translateY(0)}
+.code-note .tag{flex:none;font-family:var(--mono);font-size:9px;font-weight:600;padding:2px 6px;border-radius:4px;letter-spacing:.05em}
+.code-note.warn{color:#f3c6c2;background:var(--danger-soft);border:1px solid rgba(224,90,78,.25)}
+.code-note.warn .tag{color:var(--danger);background:rgba(224,90,78,.18)}
+.code-note.tip{color:var(--moon);background:rgba(212,169,78,.10);border:1px solid rgba(212,169,78,.28)}
+.code-note.tip .tag{color:var(--gold);background:rgba(212,169,78,.18)}
+.cursor{display:inline-block;width:7px;height:14px;background:var(--gold);vertical-align:-2px;margin-left:2px;opacity:0}
+.code-row.typing .cursor{opacity:1;animation:blink .7s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* --- 团队洞察：仪表盘计数 + 图表 --- */
+.dash{padding:46px 20px 20px;display:grid;grid-template-columns:1fr 1fr;gap:14px;min-height:360px;align-content:center}
+.metric{padding:16px 16px 14px;border-radius:12px;background:rgba(232,238,247,.025);border:1px solid var(--night-line)}
+.metric .lab{font-size:11px;color:var(--moon-dim);display:flex;align-items:center;gap:7px}
+.metric .lab .sq{width:7px;height:7px;border-radius:2px;background:var(--moon-dim)}
+.metric:nth-child(2) .lab .sq{background:var(--gold)}
+.metric:nth-child(3) .lab .sq{background:var(--safe)}
+.metric:nth-child(4) .lab .sq{background:var(--moon-faint)}
+.metric .val{display:inline-block;min-width:4.2ch;font-family:var(--serif);font-size:29px;font-weight:700;margin-top:6px;line-height:1;
+  background:linear-gradient(100deg,var(--moon),var(--moon-dim));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  font-variant-numeric:tabular-nums}
+.metric.core .val{background:linear-gradient(100deg,#fff,var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.metric.core .val.growing{text-shadow:0 0 16px rgba(212,169,78,.28)}
+.metric .val.settled{animation:settle .28s var(--ease)}
+@keyframes settle{0%{transform:scale(1.06)}100%{transform:scale(1)}}
+.metric:nth-child(3) .val{background:linear-gradient(100deg,#fff,var(--safe));-webkit-background-clip:text;background-clip:text}
+.metric:nth-child(4) .val{background:linear-gradient(100deg,#fff,var(--moon-dim));-webkit-background-clip:text;background-clip:text}
+.metric .delta{font-size:10px;color:var(--safe);margin-top:6px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:44px;margin-top:13px}
+.bar{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,var(--moon-dim),rgba(159,176,200,.12));transform:scaleY(0);transform-origin:bottom;transition:transform .6s var(--ease)}
+.metric:nth-child(2) .bar{background:linear-gradient(180deg,var(--gold),rgba(212,169,78,.12))}
+.metric:nth-child(3) .bar{background:linear-gradient(180deg,var(--safe),rgba(79,174,143,.12))}
+.metric:nth-child(4) .bar{background:linear-gradient(180deg,var(--moon-faint),rgba(94,111,138,.12))}
+.sparkline{position:absolute;bottom:16px;left:20px;right:20px;height:1px;background:var(--night-line)}
+
+/* ============ 结尾 CTA ============ */
+.cta{min-height:70svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:100px 24px;overflow:hidden}
+.cta-orb{position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(212,169,78,.14),transparent 65%);filter:blur(20px);pointer-events:none}
+.cta h2{font-size:clamp(34px,5.5vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1.12;max-width:16ch}
+.cta h2 span{background:linear-gradient(100deg,var(--moon),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.cta p{color:var(--moon-dim);margin-top:20px;font-size:16px}
+.btn{font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:9px;
+  height:48px;padding:0 26px;border-radius:11px;transition:transform .2s,box-shadow .2s,background .2s}
+.btn svg{width:16px;height:16px}
+.btn-primary{color:#fff;background:linear-gradient(135deg,rgba(212,169,78,.9),rgba(160,120,52,.9));
+  border:1px solid rgba(212,169,78,.5);box-shadow:0 8px 30px rgba(212,169,78,.18)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(212,169,78,.28)}
+.hero-note{margin-top:22px;font-size:12px;color:var(--moon-faint);display:flex;align-items:center;gap:8px}
+.hero-note .pulse{width:7px;height:7px;border-radius:50%;background:var(--safe);box-shadow:0 0 0 0 var(--safe);animation:pulse 2.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(79,174,143,.5)}70%{box-shadow:0 0 0 10px rgba(79,174,143,0)}100%{box-shadow:0 0 0 0 rgba(79,174,143,0)}}
+
+footer{border-top:1px solid var(--night-line);padding:30px clamp(20px,5vw,64px);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;
+  font-size:12px;color:var(--moon-faint)}
+footer .fl{display:flex;align-items:center;gap:10px}
+footer .fl b{color:var(--moon-dim);font-weight:600}
+
+/* ============ 响应式 ============ */
+@media(max-width:900px){
+  .indicators{display:none}
+  .feature{grid-template-columns:1fr;gap:36px;min-height:auto;padding:90px 0}
+  .feature.reverse .f-text{order:0}
+  .f-visual{min-height:320px}
+  .metrics-strip{flex-wrap:wrap}
+  .metrics-strip .m{min-width:50%}
+  .duel-stage{width:min(1100px,92vw)}
+}
+@media(max-width:600px){
+  .brand-mini{display:none}
+  .duel-stage{--tagw:132px}
+  .tag{top:auto;bottom:6%;padding:7px 9px}.tag .main{font-size:12px}.tag .sub{font-size:10px}.tag .en{font-size:8px}
+  .tag-line{display:none}
+  .entry-links{flex-direction:column;align-items:center;gap:8px}
+  .hero-copy h1{white-space:normal}
+  .dash{grid-template-columns:1fr}
+  .doc-nodes{grid-template-columns:repeat(2,1fr)}
+  .metrics-strip .m{min-width:100%}
+}
+/* 短视口：标题上移并收起副标题，留出标题—人物头顶安全间隙 */
+@media(max-height:760px){
+  .hero-copy{top:20px}
+  .hero-copy .lead{display:none}
+  .hero-copy h1{font-size:clamp(24px,3.2vw,36px)}
+  .duel-stage{width:min(900px,92vw,calc(56vh * 1920 / 1081));margin-top:88px}
+  .hero{padding-bottom:32px}
+}
+/* 触屏无 hover：标注全显，禁用 hover 预览，点击直接跳转 */
+@media(hover:none){
+  .tag{opacity:1}
+  .tag-line{opacity:1}
+  .figure:active{transform:scale(.985);filter:brightness(1.1)}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .aura{animation:none;opacity:.25}
+  .ripple,.veil{display:none}
+  .stage-dim{opacity:1}
+  .tag{opacity:1}
+  .figure--black,.figure--white{border-width:2px}
+  .reveal{opacity:1;transform:none}
+  .f-visual .glow{opacity:.12;transform:none}
+  .bubble,.verdict,.doc-nodes,.code-row,.code-note{opacity:1;transform:none}
+  .bar{transform:scaleY(1)}
+  .demo-page.show{opacity:1;visibility:visible;pointer-events:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- 右侧 section 指示器 -->
+<div class="indicators" id="indicators">
+  <button class="indicator active" type="button" data-sec="hero" data-label="序章" aria-label="跳到序章"></button>
+  <button class="indicator" type="button" data-sec="smart-reply" data-label="智能回复" aria-label="跳到智能回复"></button>
+  <button class="indicator" type="button" data-sec="doc-analysis" data-label="文档分析" aria-label="跳到文档分析"></button>
+  <button class="indicator" type="button" data-sec="code-review" data-label="代码审查" aria-label="跳到代码审查"></button>
+  <button class="indicator" type="button" data-sec="insights" data-label="团队洞察" aria-label="跳到团队洞察"></button>
+  <button class="indicator" type="button" data-sec="cta" data-label="开局" aria-label="跳到开局"></button>
+</div>
+
+<!-- ===== HERO ===== -->
+<section class="hero" id="hero">
+  <div class="brand-mini" aria-hidden="true">
+    <span class="mark">弈</span><span>玄弈 <span class="sub">/ 反诈演练场</span></span>
+  </div>
+
+  <div class="hero-copy">
+    <span class="eyebrow"><span class="dot"></span>反诈演练场 · AI 攻防对弈</span>
+    <h1>那一秒，手比脑子快。</h1>
+    <p class="lead">骗子不考你懂不懂，只考你<b>那一秒会不会动</b>。把一场骗局压缩成一盘攻防对弈——在黑子与白子之间，练出那个正确的动作。</p>
+  </div>
+
+  <div class="duel-stage" id="duel-stage">
+    <div class="duel-bg" aria-hidden="true"></div>
+    <div class="stage-dim" aria-hidden="true"></div>
+
+    <span class="foot foot--black" aria-hidden="true">
+      <span class="aura aura--black"></span><span class="gold-field"></span>
+      <span class="ripple-wrap"><span class="ripple"></span></span>
+    </span>
+    <span class="foot foot--white" aria-hidden="true">
+      <span class="aura aura--white"></span><span class="gold-field"></span>
+      <span class="ripple-wrap"><span class="ripple"></span></span>
+    </span>
+
+    <a href="/reverse" class="figure figure--black" id="figure-black" aria-label="我是诈骗者：进入反转挑战，用话术诱导 AI 上钩"></a>
+    <a href="/train" class="figure figure--white" id="figure-white" aria-label="我是被诈骗者：进入防守演练，练习识破骗局话术并做出正确动作"></a>
+
+    <span class="tag tag--black" aria-hidden="true">
+      <span class="main">诈骗者</span>
+      <span class="en">ATTACKER · 诱骗方</span>
+      <span class="sub">点击进入 · 模拟诈骗场景</span>
+    </span>
+    <span class="tag tag--white" aria-hidden="true">
+      <span class="main">被诈骗者</span>
+      <span class="en">DEFENDER · 防守方</span>
+      <span class="sub">点击进入 · 识破演练</span>
+    </span>
+    <span class="tag-line tag-line--black" aria-hidden="true"></span>
+    <span class="tag-line tag-line--white" aria-hidden="true"></span>
+  </div>
+
+  <p class="stage-hint">选择你的身份，落子开局</p>
+  <div class="entry-links">
+    <a href="/train">以被诈骗者身份进入演练 →</a>
+    <a href="/reverse">以诈骗者身份发起挑战 →</a>
+  </div>
+
+  <div class="metrics-strip">
+    <div class="m"><div class="n">25.8<em>万起</em></div><div class="l">2025 全国侦破电诈案件</div></div>
+    <div class="m"><div class="n">45.86<em>%</em></div><div class="l">青年受骗占比最高</div></div>
+    <div class="m"><div class="n">85<em>%</em></div><div class="l">十大高发类型占比</div></div>
+    <div class="m"><div class="n">3–5<em>分钟</em></div><div class="l">一局攻防对弈时长</div></div>
+  </div>
+</section>
+
+<!-- ===== 功能 1：智能回复 ===== -->
+<div class="feature-wrap">
+<section class="feature" id="smart-reply">
+  <div class="f-text">
+    <span class="f-badge reveal"><span class="num">01</span> Smart Reply · 智能回复</span>
+    <h2 class="reveal d1">话术压过来时，<br><span>先替你想好怎么接。</span></h2>
+    <p class="reveal d2">AI 扮演真实的骗子，一轮一轮地施压。每一次对话，系统都在实时识别话术里的信号，并给出你应该做的那个动作——不是背答案，是当场能反应的应对。</p>
+    <ul class="f-points">
+      <li class="reveal d3"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>实时信号识别</b>：紧迫感、冒充权威、索要验证码，出现即标注。</span></li>
+      <li class="reveal d4"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>应对动作建议</b>：告诉你这一轮该挂断、该核实，还是该反问。</span></li>
+      <li class="reveal d5"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>多轮压力测试</b>：骗子会换话术反复诱导，练的是持续清醒。</span></li>
+    </ul>
+  </div>
+  <div class="f-visual reveal dv" id="chat-visual">
+    <div class="glow d"></div>
+    <span class="vlabel">live_transcript.txt</span>
+    <div class="chat">
+      <div class="bubble scam"><span class="who">对方 · 冒充客服</span>您的账号存在异常，需要立刻把钱转到"安全账户"，否则一小时后就会被冻结！</div>
+      <div class="typing" id="chat-typing"><span></span><span></span><span></span></div>
+      <div class="bubble ai" id="chat-ai1"><span class="who">玄弈 · 实时提示</span>检测到两个高危信号：制造紧迫感 + 引导转账。别急着操作，先核实身份。</div>
+      <div class="bubble ai" id="chat-ai2"><span class="who">玄弈 · 应对建议</span>直接挂断，通过官方 App 或客服电话自行核对。任何"安全账户"都是骗局。</div>
+      <div class="verdict" id="chat-verdict"><svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> 防守成功 · 你识破了这次话术</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 功能 2：文档分析 ===== -->
+<section class="feature reverse" id="doc-analysis">
+  <div class="f-text">
+    <span class="f-badge reveal"><span class="num">02</span> Document Analysis · 文档分析</span>
+    <h2 class="reveal d1">把一段混乱的话术，<br><span>拆成看得懂的信号。</span></h2>
+    <p class="reveal d2">把聊天记录、转账凭证、陌生链接丢进来。系统像拆一纸案卷那样，把非结构化的信息拆成关键话术、行为信号、资金路径和下一步动作——一眼看清局是怎么布下来的。</p>
+    <ul class="f-points">
+      <li class="reveal d3"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>话术链还原</b>：按五阶段把诱导过程逐条拆开。</span></li>
+      <li class="reveal d4"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>关键实体抽取</b>：账号、链接、身份、时间自动归集。</span></li>
+      <li class="reveal d5"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>可溯源标注</b>：每条结论都指向原文与来源。</span></li>
+    </ul>
+  </div>
+  <div class="f-visual reveal dv" id="doc-visual">
+    <div class="glow b"></div>
+    <span class="vlabel">case_file_analyzer</span>
+    <div class="doc-stage">
+      <div class="doc-icon" id="doc-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke-linecap="round" stroke-linejoin="round"/><polyline points="14,2 14,8 20,8" stroke-linecap="round" stroke-linejoin="round"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+        <span class="morph-txt">chat_record_0917.txt · 已解析 47 条消息</span>
+      </div>
+      <div class="doc-nodes" id="doc-nodes">
+        <div class="doc-node warn"><b>05</b>高危话术</div>
+        <div class="doc-node warn"><b>02</b>转账引导</div>
+        <div class="doc-node"><b>08</b>关键实体</div>
+        <div class="doc-node"><b>3</b>可疑链接</div>
+        <div class="doc-node ok"><b>01</b>资金路径</div>
+        <div class="doc-node ok"><b>→</b>建议动作</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== 功能 3：代码审查 ===== -->
+<section class="feature" id="code-review">
+  <div class="f-text">
+    <span class="f-badge reveal"><span class="num">03</span> Code Review · 代码审查</span>
+    <h2 class="reveal d1">像资深工程师一样，<br><span>逐行替你把关。</span></h2>
+    <p class="reveal d2">不只是"能不能跑"。实时分析每一行的风险、给出优化建议、强制最佳实践——把漏洞挡在上线之前，就像把骗局挡在转账之前，是同一种清醒。</p>
+    <ul class="f-points">
+      <li class="reveal d3"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>行内风险标注</b>：定位到具体行，说明为什么危险。</span></li>
+      <li class="reveal d4"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>修复建议</b>：不止指出问题，还给出改法。</span></li>
+      <li class="reveal d5"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>打字机式演示</b>：代码边写边审，过程一目了然。</span></li>
+    </ul>
+  </div>
+  <div class="f-visual code-visual reveal dv" id="code-visual">
+    <div class="glow b"></div>
+    <div class="code-head">
+      <svg viewBox="0 0 16 16" fill="none"><path d="M5.9 4.3a.5.5 0 1 0-.7-.7l-3.5 3.5a.5.5 0 0 0 0 .7l3.5 3.5a.5.5 0 0 0 .7-.7L2.7 8l3.2-3.7zm4.2 0a.5.5 0 0 1 .7-.7l3.5 3.5a.5.5 0 0 1 0 .7l-3.5 3.5a.5.5 0 0 1-.7-.7L13.3 8l-3.2-3.7z" fill="currentColor"/></svg>
+      <span class="file">risk-guard.ts</span>
+      <span class="branch">● live review</span>
+    </div>
+    <div class="code-body" id="code-body">
+      <!-- 代码行由脚本逐行“打字”注入 -->
+    </div>
+  </div>
+</section>
+
+<!-- ===== 功能 4：团队洞察 ===== -->
+<section class="feature reverse" id="insights">
+  <div class="f-text">
+    <span class="f-badge reveal"><span class="num">04</span> Team Insights · 团队洞察</span>
+    <h2 class="reveal d1">每一次演练，<br><span>都变成看得见的进步。</span></h2>
+    <p class="reveal d2">实时仪表盘把散落的演练记录变成可读的趋势：识破率、反应速度、最钝的那一格信号。个人看清短板，团队看清整体——把数据变成下一次做对动作的依据。</p>
+    <ul class="f-points">
+      <li class="reveal d3"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>能力雷达</b>：十信号逐项评分，找到最薄弱环节。</span></li>
+      <li class="reveal d4"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>前后测对照</b>：练之前与练之后，分数自己说话。</span></li>
+      <li class="reveal d5"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8l3 3 7-7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>留存追踪</b>：7 天后再测，看能力是否真的留住。</span></li>
+    </ul>
+  </div>
+  <div class="f-visual reveal dv" id="insights-visual">
+    <div class="glow g"></div>
+    <span class="vlabel">team_dashboard · last 7 days</span>
+    <div class="dash">
+      <div class="metric core"><div class="lab"><span class="sq"></span>平均识破率</div><div class="val" data-target="99.4" data-suffix="%">0%</div><div class="bars" data-bars="60,45,70,55,80,90,96"></div></div>
+      <div class="metric"><div class="lab"><span class="sq"></span>完成演练</div><div class="val" data-target="847" data-suffix="">0</div><div class="bars" data-bars="40,55,50,75,65,85,95"></div></div>
+      <div class="metric"><div class="lab"><span class="sq"></span>平均反应</div><div class="val" data-target="1.2" data-suffix="s">0s</div><div class="bars" data-bars="85,82,80,88,90,95,97"></div></div>
+      <div class="metric"><div class="lab"><span class="sq"></span>能力提升</div><div class="val" data-target="3.8" data-suffix="×">0×</div><div class="bars" data-bars="30,45,55,60,70,82,95"></div></div>
+    </div>
+    <div class="sparkline"></div>
+  </div>
+</section>
+</div>
+
+<!-- ===== 结尾 CTA ===== -->
+<section class="cta" id="cta">
+  <div class="cta-orb"></div>
+  <h2 class="reveal">被骗不是因为笨。<br>是那一刻，<span>没人提醒他停下来。</span></h2>
+  <p class="reveal d1">把那个"停下来"的瞬间，提前练成肌肉记忆。</p>
+  <div class="cta-row reveal d2">
+    <a class="btn btn-primary" href="/train">开始第一局对弈 <svg viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+  <div class="hero-note reveal d3"><span class="pulse"></span> 免费 · 无需注册 · 全程约 5 分钟</div>
+</section>
+
+<footer>
+  <div class="fl"><span class="mark" style="width:24px;height:24px;font-size:12px;border-radius:7px;display:grid;place-items:center;border:1px solid var(--night-line);color:var(--moon-dim);font-family:var(--serif)">弈</span><b>玄弈 · 反诈演练场</b> <span>把识别练成动作</span></div>
+  <span>话术与信号依据公开反诈通报整理 · 所有演练数据仅存于本地浏览器</span>
+</footer>
+
+<div class="veil" id="veil" aria-hidden="true"></div>
+
+<!-- 静态预览兜底：目标页模拟层（真实项目环境不会出现） -->
+<div class="demo-page" id="demo-page" aria-hidden="true">
+  <span class="demo-corner">此页为交互演示</span>
+  <div class="demo-inner">
+    <div class="demo-mark">弈</div>
+    <div class="demo-kicker" id="demo-kicker">进入防守演练</div>
+    <h2 id="demo-title">练那一秒的正确动作</h2>
+    <p id="demo-desc">你扮演被诈骗者。AI 会层层施压，你需要在高压话术里识别信号，做出挂断、核实或反问的正确动作。</p>
+    <code class="demo-route" id="demo-route">/train</code>
+    <div><button class="btn demo-back" id="demo-back" type="button">← 返回首页</button></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canHover = window.matchMedia('(hover: hover)').matches;
+
+  /* ---------- 通用 reveal：进视口一次 ---------- */
+  var revealObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('in'); revealObserver.unobserve(e.target); }
+    });
+  },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  document.querySelectorAll('.reveal:not(.in)').forEach(function(el){ revealObserver.observe(el); });
+  if(reduce){ document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); }); }
+
+  /* ---------- 功能区背景光晕随滚动渐入 ---------- */
+  var featureObserver = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if(e.isIntersecting){ e.target.classList.add('lit'); featureObserver.unobserve(e.target); }
+    });
+  },{threshold:.12});
+  document.querySelectorAll('.feature').forEach(function(el){ featureObserver.observe(el); });
+
+  /* ---------- 右侧指示器（无顶部条） ---------- */
+  var sections = ['hero','smart-reply','doc-analysis','code-review','insights','cta'];
+  var indicators = Array.prototype.slice.call(document.querySelectorAll('.indicator'));
+  function onScroll(){
+    var cur = sections[0], best = Infinity;
+    sections.forEach(function(id){
+      var el = document.getElementById(id); if(!el) return;
+      var d = Math.abs(el.getBoundingClientRect().top - window.innerHeight*0.35);
+      if(d < best){ best = d; cur = id; }
+    });
+    indicators.forEach(function(ind){ ind.classList.toggle('active', ind.getAttribute('data-sec')===cur); });
+  }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  onScroll();
+  indicators.forEach(function(ind){
+    ind.addEventListener('click', function(){
+      var el = document.getElementById(ind.getAttribute('data-sec'));
+      if(el) el.scrollIntoView({behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+
+  /* ---------- 人物热区：hover 预览、click 渐隐转场 ---------- */
+  var stage = document.getElementById('duel-stage');
+  var black = document.getElementById('figure-black');
+  var white = document.getElementById('figure-white');
+  var veil = document.getElementById('veil');
+  var demoPage = document.getElementById('demo-page');
+  var demoBack = document.getElementById('demo-back');
+  var hovered = null, focused = null, locked = false;
+
+  /* 静态预览判定：file:// 双击打开 / 路径含 static-html / 本地服务上的独立 .html */
+  function isStaticPreview(){
+    var path = location.pathname || '';
+    var host = location.hostname || '';
+    if(location.protocol === 'file:') return true;
+    if(path.indexOf('static-html') !== -1) return true;
+    if(/\.html?$/i.test(path) && (host === '127.0.0.1' || host === 'localhost' || host === '')) return true;
+    return false;
+  }
+  var staticPreview = isStaticPreview();
+
+  function syncFocus(){
+    if(locked) return;
+    var which = hovered || focused;
+    stage.classList.toggle('focus-black', which === 'black');
+    stage.classList.toggle('focus-white', which === 'white');
+  }
+  /* 舞台级命中检测：被压暗方 pointer-events:none，但仍可 hover 从 A 直接切到 B */
+  function figureAt(x,y){
+    var found = null;
+    [['black',black],['white',white]].forEach(function(pair){
+      var r = pair[1].getBoundingClientRect();
+      if(x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = pair[0];
+    });
+    return found;
+  }
+  function resetTransition(){
+    veil.classList.remove('show');
+    stage.classList.remove('is-clicking','is-veiling','focus-black','focus-white');
+    black.classList.remove('pressed'); white.classList.remove('pressed');
+    demoPage.classList.remove('show');
+    demoPage.setAttribute('aria-hidden','true');
+    hovered = null; focused = null; locked = false;
+  }
+  function prepareDemo(href){
+    var rev = href.indexOf('reverse') !== -1;
+    demoPage.classList.toggle('reverse', rev);
+    document.getElementById('demo-kicker').textContent = rev ? '进入反转挑战' : '进入防守演练';
+    document.getElementById('demo-title').textContent = rev ? '用话术，让 AI 上钩' : '练那一秒的正确动作';
+    document.getElementById('demo-desc').textContent = rev
+      ? '你扮演诈骗者。用层层递进的话术诱导 AI 上钩，在反转里看清骗局是怎么被拆穿的。'
+      : '你扮演被诈骗者。AI 会层层施压，你需要在高压话术里识别信号，做出挂断、核实或反问的正确动作。';
+    document.getElementById('demo-route').textContent = href;
+    demoPage.setAttribute('aria-hidden','false');
+  }
+  function beginTransition(which){
+    var href = which === 'black' ? black.getAttribute('href') : white.getAttribute('href');
+    var fig = which === 'black' ? black : white;
+    locked = true;
+    if(staticPreview) prepareDemo(href);
+    if(reduce){
+      if(staticPreview){ demoPage.classList.add('show'); try{demoBack.focus({preventScroll:true});}catch(err){demoBack.focus();} }
+      else { try{ window.location.assign(href); }catch(err){ resetTransition(); } }
+      return;
+    }
+    /* t=0：涟漪 420ms 单次 + 下沉回弹，S2 锁定后屏蔽一切 hover 回退 */
+    stage.classList.add('is-clicking');
+    fig.classList.add('pressed');
+    window.setTimeout(function(){
+      /* t=180：深空渐隐幕 240ms 接管，涟漪随幕自然衰减 */
+      veil.classList.add('show');
+      stage.classList.add('is-veiling');
+      if(staticPreview) demoPage.classList.add('show');
+    },180);
+    window.setTimeout(function(){
+      /* t=420：幕全覆盖、涟漪恰好结束，再导航或浮出模拟层 */
+      if(staticPreview){ try{demoBack.focus({preventScroll:true});}catch(err){demoBack.focus();} }
+      else { try{ window.location.assign(href); }catch(err){ resetTransition(); } }
+    },420);
+  }
+
+  stage.addEventListener('mousemove', function(e){
+    if(!canHover || locked) return;
+    var w = figureAt(e.clientX, e.clientY);
+    if(w !== hovered){ hovered = w; syncFocus(); }
+  });
+  stage.addEventListener('mouseleave', function(){ if(locked) return; hovered = null; syncFocus(); });
+  stage.addEventListener('click', function(e){
+    if(locked){ e.preventDefault(); return; }
+    var which;
+    if(e.detail === 0){
+      which = e.target === white ? 'white' : (e.target === black ? 'black' : null);
+    }else{
+      which = figureAt(e.clientX, e.clientY);
+    }
+    if(!which) return;
+    /* 必须阻止 <a> 原生导航，否则真实鼠标点击会抢在 t420 兜底之前跳 404 */
+    e.preventDefault();
+    var current = hovered || focused;
+    if(current && current !== which){ hovered = which; syncFocus(); return; }
+    beginTransition(which);
+  });
+  [['black',black],['white',white]].forEach(function(pair){
+    var which = pair[0], fig = pair[1];
+    fig.addEventListener('focus', function(){ if(locked) return; focused = which; syncFocus(); });
+    fig.addEventListener('blur', function(){ if(locked) return; if(focused === which){ focused = null; syncFocus(); } });
+    fig.addEventListener('keydown', function(e){
+      if(e.key === ' ' || e.key === 'Spacebar'){ e.preventDefault(); fig.click(); }
+    });
+  });
+  demoBack.addEventListener('click', function(){
+    resetTransition();
+    window.scrollTo({top:0, behavior: reduce ? 'auto' : 'smooth'});
+  });
+  /* bfcache 返回兜底：复位解锁，避免永久锁死 */
+  window.addEventListener('pageshow', function(e){ if(e.persisted) resetTransition(); });
+
+  /* ---------- 智能回复：聊天气泡序列 ---------- */
+  var chatDone = false;
+  var chatObs = new IntersectionObserver(function(entries){
+    if(entries[0].isIntersecting && !chatDone){
+      chatDone = true; chatObs.unobserve(entries[0].target);
+      var scam = document.querySelector('#chat-visual .bubble.scam');
+      var typing = document.getElementById('chat-typing');
+      var ai1 = document.getElementById('chat-ai1'), ai2 = document.getElementById('chat-ai2');
+      var verdict = document.getElementById('chat-verdict');
+      if(reduce){
+        scam.classList.add('show'); ai1.classList.add('show'); ai2.classList.add('show'); verdict.classList.add('show');
+        return;
+      }
+      window.setTimeout(function(){ scam.classList.add('show'); }, 300);
+      window.setTimeout(function(){ typing.classList.add('show'); }, 1200);
+      window.setTimeout(function(){ typing.classList.remove('show'); ai1.classList.add('show'); }, 2600);
+      window.setTimeout(function(){ ai2.classList.add('show'); }, 3900);
+      window.setTimeout(function(){ verdict.classList.add('show'); }, 5100);
+    }
+  },{threshold:.35});
+  var chatV = document.getElementById('chat-visual'); if(chatV) chatObs.observe(chatV);
+
+  /* ---------- 文档分析：变形 + 节点 ---------- */
+  var docDone = false;
+  var docObs = new IntersectionObserver(function(entries){
+    if(entries[0].isIntersecting && !docDone){
+      docDone = true; docObs.unobserve(entries[0].target);
+      var icon = document.getElementById('doc-icon'), nodes = document.getElementById('doc-nodes');
+      if(reduce){ icon.classList.add('morph'); nodes.classList.add('show'); return; }
+      window.setTimeout(function(){ icon.classList.add('morph'); }, 350);
+      window.setTimeout(function(){ nodes.classList.add('show'); }, 1000);
+    }
+  },{threshold:.35});
+  var docV = document.getElementById('doc-visual'); if(docV) docObs.observe(docV);
+
+  /* ---------- 代码审查：打字机 + 行内标注 ---------- */
+  var codeLines = [
+    {n:1, s:'<span class="kw">async function</span> <span class="fn">guardTransfer</span>(req) {'},
+    {n:2, s:'  <span class="kw">const</span> user = <span class="kw">await</span> <span class="fn">verify</span>(req.token)'},
+    {note:'warn', tag:'RISK', txt:'verify() 未捕获异常：无效 token 会直接抛错中断流程', after:2},
+    {n:3, s:'  <span class="kw">if</span> (!user) <span class="kw">return</span> { ok: <span class="kw">false</span> }'},
+    {n:4, s:'  <span class="kw">if</span> (<span class="bad">req.amount &gt; user.limit</span>) {'},
+    {note:'warn', tag:'RISK', txt:'超限额转账未触发二次核验——正是转账类话术的突破口', after:4},
+    {n:5, s:'    <span class="kw">return</span> <span class="fn">requireStepUp</span>(req)'},
+    {n:6, s:'  }'},
+    {n:7, s:'  <span class="kw">return</span> <span class="fn">execute</span>(req)'},
+    {note:'tip', tag:'TIP', txt:'建议缓存 verify 结果，减少一次数据库往返', after:7},
+    {n:8, s:'}'}
+  ];
+  var codeBody = document.getElementById('code-body');
+  if(codeBody){
+    codeLines.forEach(function(item){
+      var el = document.createElement('div');
+      if(item.n !== undefined){
+        el.className = 'code-row';
+        el.innerHTML = '<span class="code-num">'+item.n+'</span><span class="code-src">'+item.s+'</span><span class="cursor"></span>';
+      }else{
+        el.className = 'code-note ' + item.note;
+        el.innerHTML = '<span class="tag">'+item.tag+'</span><span>'+item.txt+'</span>';
+        el.setAttribute('data-after', item.after);
+      }
+      codeBody.appendChild(el);
+    });
+  }
+  var codeDone = false;
+  var codeObs = new IntersectionObserver(function(entries){
+    if(entries[0].isIntersecting && !codeDone){
+      codeDone = true; codeObs.unobserve(entries[0].target);
+      var rows = Array.prototype.slice.call(codeBody.querySelectorAll('.code-row'));
+      var notes = Array.prototype.slice.call(codeBody.querySelectorAll('.code-note'));
+      if(reduce){
+        rows.forEach(function(row){ row.classList.add('typed'); });
+        notes.forEach(function(note){ note.classList.add('show'); });
+        return;
+      }
+      rows.forEach(function(row, i){
+        window.setTimeout(function(){ row.classList.add('typed'); }, 200 + i*230);
+      });
+      notes.forEach(function(note){
+        var after = parseInt(note.getAttribute('data-after'), 10);
+        window.setTimeout(function(){ note.classList.add('show'); }, 200 + after*230 + 420);
+      });
+    }
+  },{threshold:.3});
+  var codeV = document.getElementById('code-visual'); if(codeV) codeObs.observe(codeV);
+
+  /* ---------- 团队洞察：数字计数 + 柱状图 ---------- */
+  function buildBars(container, csv){
+    csv.split(',').forEach(function(v){
+      var b = document.createElement('div'); b.className = 'bar'; b.style.height = v + '%'; container.appendChild(b);
+    });
+  }
+  document.querySelectorAll('.bars').forEach(function(c){ buildBars(c, c.getAttribute('data-bars')); });
+
+  var insDone = false;
+  var insObs = new IntersectionObserver(function(entries){
+    if(entries[0].isIntersecting && !insDone){
+      insDone = true; insObs.unobserve(entries[0].target);
+      var visual = document.getElementById('insights-visual');
+      var bars = Array.prototype.slice.call(visual.querySelectorAll('.bar'));
+      var vals = Array.prototype.slice.call(visual.querySelectorAll('.val'));
+      if(reduce){
+        bars.forEach(function(bar){ bar.style.transform = 'scaleY(1)'; });
+        vals.forEach(function(val){
+          var t = parseFloat(val.getAttribute('data-target'));
+          var sf = val.getAttribute('data-suffix') || '';
+          val.textContent = ((t % 1) !== 0 ? t.toFixed(1) : Math.floor(t)) + sf;
+        });
+        return;
+      }
+      bars.forEach(function(bar, i){
+        window.setTimeout(function(){ bar.style.transform = 'scaleY(1)'; }, 150 + i*55);
+      });
+      vals.forEach(function(val, i){
+        var target = parseFloat(val.getAttribute('data-target'));
+        var suffix = val.getAttribute('data-suffix') || '';
+        var isFloat = (target % 1) !== 0;
+        window.setTimeout(function(){
+          val.classList.add('growing');
+          var dur = 1400, start = performance.now();
+          function frame(now){
+            var p = Math.min((now - start)/dur, 1);
+            var e = 1 - Math.pow(1 - p, 3);
+            var cur = target * e;
+            val.textContent = (isFloat ? cur.toFixed(1) : Math.floor(cur)) + suffix;
+            if(p < 1){ requestAnimationFrame(frame); }
+            else { val.classList.remove('growing'); val.classList.add('settled'); }
+          }
+          requestAnimationFrame(frame);
+        }, 320 + i*120);
+      });
+    }
+  },{threshold:.3});
+  var insV = document.getElementById('insights-visual'); if(insV) insObs.observe(insV);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反诈演练场 · 界面轮廓线框（卷宗组件版）</title>
+<style>
+/* ================================================================
+   本文件直接复用项目「卷宗」设计系统的 token 与工具类
+   （src/app/globals.css + docs/design-system.md）
+   线框层只额外提供：占位文本条 .ph 与屏框 .sheet
+   ================================================================ */
+:root{
+  --background:#faf7f2; --foreground:#1a1611;
+  --card:#ffffff; --border:#e5ddd0; --input:#d5cab8;
+  --muted:#f3eee5; --muted-foreground:#6b6253;
+  --primary:#1a1611; --primary-foreground:#faf7f2; --primary-dark:#000; --primary-soft:#efe8da;
+  --accent:#a8322a; --accent-soft:#f7e8e5;
+  --warning:#96701a; --warning-soft:#f9f1e0;
+  --danger:#b3261e; --danger-soft:#fbe9e7;
+  --safe:#2c6b57; --safe-soft:#e8f1ed;
+  --neutral-300:#d5cab8; --neutral-500:#8a8070; --neutral-600:#6b6253; --neutral-700:#4a4238;
+  --radius-tag:2px; --radius-control:4px; --radius-card:6px;
+  --shadow-float:0 18px 40px -16px rgba(40,30,15,.18),0 2px 6px -2px rgba(40,30,15,.08);
+  --font-cn-serif:"Songti SC","SimSun","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  --font-cn-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-code:"JetBrains Mono",ui-monospace,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--background);color:var(--foreground);font-family:var(--font-cn-sans);line-height:1.75;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:0 auto;padding:40px 20px 90px}
+.mono{font-family:var(--font-code)} .tabular{font-variant-numeric:tabular-nums}
+.serif{font-family:var(--font-cn-serif);font-weight:600;letter-spacing:-.01em;line-height:1.25}
+
+/* 设计系统组件类（与项目同名同参） */
+.paper-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
+.paper-sunk{background:var(--muted);border-radius:var(--radius-control);box-shadow:inset 0 1px 2px rgba(120,100,70,.06)}
+.type-eyebrow{font-size:.6875rem;font-weight:600;letter-spacing:.18em;color:var(--muted-foreground)}
+.type-title{font-family:var(--font-cn-serif);font-weight:600;font-size:1.35rem;line-height:1.25}
+.type-lead{font-size:1.0625rem;line-height:1.85;color:var(--muted-foreground)}
+.rule-accent{height:2px;width:2.5rem;background:var(--accent)}
+.stamp{display:inline-flex;align-items:center;gap:.375rem;padding:.125rem .4375rem;border:1px solid var(--accent);border-radius:var(--radius-tag);color:var(--accent);font-size:.6875rem;font-weight:600;letter-spacing:.08em;line-height:1.5}
+/* ---- 按钮：配方逐一取自组件源码 ----
+   .btn-primary  = SettingsClient/TrainSetup 主按钮：
+                   h-11 rounded-control bg-primary px-5 text-sm font-medium
+                   text-primary-foreground shadow-primary hover:bg-primary-dark */
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.75rem;padding:0 1.5rem;background:var(--primary);color:var(--primary-foreground);border-radius:var(--radius-control);font-size:.875rem;font-weight:500;border:none;box-shadow:0 2px 0 rgba(26,22,17,.18);white-space:nowrap}
+.btn-primary:hover{background:#000}
+.btn-primary:active{transform:translateY(1px)}
+/* disabled 态两种：Settings 用灰底，Picker 用半透明 */
+.btn-primary.dis{background:var(--neutral-300);color:var(--neutral-600);box-shadow:none}
+/* .btn-outline = SettingsClient 次按钮：h-11 rounded-control border border-border bg-card px-5 */
+.btn-ghost,.btn-outline{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.75rem;padding:0 1.25rem;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:var(--radius-control);font-size:.875rem;font-weight:500;white-space:nowrap}
+.btn-outline:hover,.btn-ghost:hover{border-color:var(--neutral-300)}
+/* .btn-danger = SettingsClient「清除密钥」：border-danger/40 text-danger hover:bg-danger-soft */
+.btn-danger{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;height:2.75rem;padding:0 1.25rem;background:transparent;color:var(--danger);border:1px solid rgba(179,38,30,.4);border-radius:var(--radius-control);font-size:.875rem;white-space:nowrap}
+.btn-danger:hover{background:var(--danger-soft)}
+/* .btn-link = QuizClient 文字按钮：rounded-control px-3 text-[13px] text-muted-foreground */
+.btn-link{display:inline-flex;align-items:center;gap:.375rem;height:2.75rem;padding:0 .75rem;border-radius:var(--radius-control);font-size:.8125rem;color:var(--muted-foreground);white-space:nowrap}
+.btn-link:hover{color:var(--foreground)}
+/* 小号变体 = PersonaPicker 底栏：h-10 px-4 text-[13px] */
+.btn-primary.sm{height:2.5rem;padding:0 1rem;font-size:.8125rem}
+.btn-ghost.sm{height:2.25rem;padding:0 .9rem;font-size:.8rem}
+/* ---- 表单控件：SettingsClient 密钥输入框 / PersonaPicker 画像表单 ----
+   h-11 w-full rounded-control border border-input bg-card px-3 font-mono focus:border-primary */
+.input-line{display:flex;align-items:center;gap:.5rem;min-height:2.75rem;width:100%;border-radius:var(--radius-control);border:1px solid var(--input);background:var(--card);padding:0 .75rem;font-family:var(--font-code);font-size:.8125rem;color:var(--foreground)}
+.input-line.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.input-line .ph{background:transparent;border:none;height:.8rem}
+.input-line .caret{width:1px;height:1.1rem;background:var(--primary)}
+.textarea-line{display:block;width:100%;border-radius:var(--radius-control);border:1px solid var(--input);background:var(--card);padding:.625rem .75rem;font-size:.8125rem;line-height:1.8;min-height:4.6rem}
+.textarea-line.on{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+/* ---- 分段页签 = PersonaPicker：flex gap-px overflow-hidden rounded-control border border-border bg-border ---- */
+.seg{display:flex;gap:1px;border:1px solid var(--border);background:var(--border);border-radius:var(--radius-control);overflow:hidden}
+.seg>span{flex:1;background:var(--card);text-align:center;padding:.5rem;font-size:.8rem;color:var(--muted-foreground)}
+.seg>span.on{background:var(--primary-soft);font-weight:500;color:var(--foreground)}
+/* ---- 筛选 chip = CasesClient 行为族过滤：h-9 shrink-0 rounded-tag border px-3 text-[12.5px] ---- */
+.chip{display:inline-flex;align-items:center;gap:.375rem;height:2.25rem;padding:0 .75rem;border:1px solid var(--border);border-radius:var(--radius-tag);background:var(--card);font-size:.78rem;color:var(--muted-foreground);white-space:nowrap}
+.chip.on{border-color:var(--primary);background:var(--primary-soft);font-weight:500;color:var(--foreground)}
+/* ---- HelpPanel 选项徽章：h-7 w-7 rounded-control border，按类型三色 ---- */
+.opt-badge{display:inline-flex;align-items:center;justify-content:center;width:1.75rem;height:1.75rem;border-radius:var(--radius-control);border:1px solid;font-size:.85rem;flex:none}
+.opt-badge.defensive{border-color:rgba(26,22,17,.25);background:var(--primary-soft);color:var(--foreground)}
+.opt-badge.verify{border-color:rgba(150,112,26,.3);background:var(--warning-soft);color:var(--warning)}
+.opt-badge.hangup{border-color:rgba(179,38,30,.3);background:var(--danger-soft);color:var(--danger)}
+/* ---- SettingsClient 开关：h-6 w-11 rounded-full bg-primary / bg-neutral-300 ---- */
+.switch{position:relative;display:inline-block;width:2.75rem;height:1.5rem;border-radius:999px;background:var(--primary);flex:none}
+.switch i{position:absolute;top:2px;right:2px;width:1.25rem;height:1.25rem;border-radius:999px;background:var(--card)}
+.switch.off{background:var(--neutral-300)}
+.switch.off i{right:auto;left:2px}
+/* ---- 弹窗遮罩：HelpPanel＝bg-foreground/35 z-40；Cases＝bg-black/45 z-50（源码原值） ---- */
+.dialog-scrim-w{background:rgba(26,22,17,.35)}
+.dialog-scrim-k{background:rgba(0,0,0,.45)}
+.dialog-panel{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:0 18px 40px -16px rgba(40,30,15,.18),0 2px 6px -2px rgba(40,30,15,.08)}
+.tag{display:inline-block;padding:0 .4rem;border:1px solid var(--border);background:var(--muted);border-radius:var(--radius-tag);font-family:var(--font-code);font-size:.62rem;color:var(--muted-foreground);line-height:1.5;white-space:nowrap}
+.tag-red{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.tag-warn{border-color:var(--warning);color:var(--warning);background:var(--warning-soft)}
+.tag-safe{border-color:var(--safe);color:var(--safe);background:var(--safe-soft)}
+.tag-danger{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+.divider{border-bottom:1px solid var(--border)}
+.ul-accent{border-left:2px solid var(--accent);padding-left:1rem}
+
+/* 线框占位 */
+.ph{display:block;height:.75rem;background:var(--muted);border:1px solid var(--border);border-radius:var(--radius-tag)}
+.ph.tall{height:2.6rem}
+.sheet{margin:0 0 44px}
+.sheet-hd{display:flex;align-items:baseline;gap:.8rem;flex-wrap:wrap;border-bottom:1px solid var(--foreground);padding-bottom:.5rem;margin-bottom:1.1rem}
+.sheet-hd .no{font-family:var(--font-cn-serif);font-size:1.05rem;font-weight:600;color:var(--accent)}
+.sheet-hd h2{font-family:var(--font-cn-serif);font-size:1.15rem;font-weight:600}
+.sheet-hd .rt{font-family:var(--font-code);font-size:.66rem;color:var(--neutral-500)}
+.sheet-hd .cap{font-size:.72rem;color:var(--muted-foreground)}
+.body-pad{padding:1.2rem}
+.note{margin-top:.7rem;font-size:.72rem;color:var(--muted-foreground)}
+.note b{color:var(--foreground)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden}
+.grid3>div{background:var(--card);padding:.9rem}
+.flex{display:flex} .between{justify-content:space-between} .items-c{align-items:center} .gap6{gap:.4rem}.gap10{gap:.65rem}.gap16{gap:1rem}
+.mt6{margin-top:.4rem}.mt10{margin-top:.7rem}.mt16{margin-top:1.1rem}.mb6{margin-bottom:.4rem}
+.sp{flex:1}
+
+/* 手机壳 */
+.phone{width:230px;border:1px solid var(--neutral-300);border-radius:var(--radius-card);background:var(--card);overflow:hidden;flex:none}
+.phone .ps{display:flex;justify-content:space-between;padding:.4rem 1rem .1rem;font-family:var(--font-code);font-size:.55rem;color:var(--neutral-300)}
+.phone .pn{display:flex;gap:.5rem;align-items:center;border-bottom:1px solid var(--border);padding:.5rem .7rem;font-size:.75rem}
+.phone .pc{background:var(--muted);padding:.7rem;display:flex;flex-direction:column;gap:.5rem;min-height:200px}
+.phone .pi{border-top:1px solid var(--border);padding:.55rem .7rem;background:var(--card)}
+.bub{max-width:82%;font-size:.68rem;line-height:1.6;padding:.4rem .55rem;border-radius:var(--radius-control);background:var(--card);border:1px solid var(--border);align-self:flex-start;color:var(--neutral-700)}
+.bub.me{align-self:flex-end;background:var(--primary-soft);border-color:var(--neutral-300)}
+.bub.typing{border-style:dashed;color:var(--neutral-500)}
+.prog{height:3px;background:var(--muted);border-radius:var(--radius-tag);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.tbd{display:inline-block;border:1px dashed var(--warning);color:var(--warning);border-radius:var(--radius-tag);font-size:.62rem;padding:0 .4rem;white-space:nowrap}
+.juan{display:flex;align-items:center;gap:1rem;margin:52px 0 24px}
+.juan b{font-family:var(--font-cn-serif);font-size:1.05rem;letter-spacing:.2em}
+.juan .rule-accent{width:3.2rem}
+.juan .sp{border-top:1px solid var(--border)}
+#toc{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;font-size:.72rem}
+#toc a{background:var(--card);padding:.35rem .6rem;color:var(--muted-foreground);text-decoration:none}
+#toc a:hover{color:var(--accent)}
+#toc a .mono{color:var(--neutral-300);font-size:.6rem;margin-right:.3rem}
+/* 图例：组件配方来源 */
+.legend{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;font-size:.74rem;margin-top:1.2rem}
+.legend>div{background:var(--card);padding:.55rem .8rem;display:flex;gap:.6rem;align-items:center}
+.legend .mono{font-size:.58rem;color:var(--neutral-500);min-width:5.6rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header style="border-bottom:2px solid var(--foreground);padding-bottom:1.2rem;margin-bottom:1.4rem">
+  <div class="flex items-c gap10"><span class="rule-accent"></span><span class="type-eyebrow">卷宗 · 界面轮廓</span></div>
+  <h1 class="serif" style="font-size:1.8rem;margin-top:.4rem">反诈演练场 · 全界面线框（组件库版）</h1>
+  <p class="type-lead" style="max-width:62rem;margin-top:.4rem">低保真轮廓：所有屏框直接使用「卷宗」设计系统的组件与 token（paper-card / paper-sunk / stamp / type-* / 朱砂·赭石·青瓷 / 圆角 2-4-6 / 零投影 / 折痕线分层）。文字以占位条表示，标签取自代码真实文案。信息不足处标 <span class="tbd">待确认</span>。</p>
+  <p class="note mono">来源：README · specs/2026-12-04 · design-system.md · globals.css · src/app + src/components 逐路由核对 · 共 28 屏</p>
+</header>
+
+<nav id="toc" class="mb6">
+  <a href="#s1"><span class="mono">01</span>顶导航·桌面</a><a href="#s2"><span class="mono">02</span>顶导航·移动展开</a><a href="#s3"><span class="mono">03</span>全局页脚</a><a href="#s4"><span class="mono">04</span>首页 /</a>
+  <a href="#s5"><span class="mono">05</span>场景库 /scenarios</a><a href="#s6"><span class="mono">06</span>画像 /personas</a><a href="#s7"><span class="mono">07</span>画像·新建自定义</a><a href="#s8"><span class="mono">08</span>演练配置 /train</a>
+  <a href="#s9"><span class="mono">09</span>盲抽加载态</a><a href="#s10"><span class="mono">10</span>演练中·手机对话</a><a href="#s11"><span class="mono">11</span>红线拦截条</a><a href="#s12"><span class="mono">12</span>求助面板(弹窗)</a>
+  <a href="#s13"><span class="mono">13</span>手机介质×5</a><a href="#s14"><span class="mono">14</span>复盘报告 /report</a><a href="#s15"><span class="mono">15</span>报告·空卷宗</a><a href="#s16"><span class="mono">16</span>报告·错误态</a>
+  <a href="#s17"><span class="mono">17</span>反转配置 /reverse</a><a href="#s18"><span class="mono">18</span>反转·对战中</a><a href="#s19"><span class="mono">19</span>反转·历史抽屉</a><a href="#s20"><span class="mono">20</span>反转·结局卡</a>
+  <a href="#s21"><span class="mono">21</span>测验·说明</a><a href="#s22"><span class="mono">22</span>测验·答题</a><a href="#s23"><span class="mono">23</span>测验·结果</a><a href="#s24"><span class="mono">24</span>案卷库 /cases</a>
+  <a href="#s25"><span class="mono">25</span>案卷详情(弹窗)</a><a href="#s26"><span class="mono">26</span>案卷·空态</a><a href="#s27"><span class="mono">27</span>API设置 /settings</a><a href="#s28"><span class="mono">28</span>关于 /about</a>
+</nav>
+
+<p class="type-eyebrow" style="margin-top:1.2rem">组件配方速查（全部取自真实组件源码，正文各屏即按此还原）</p>
+<div class="legend">
+  <div><span class="btn-primary sm">主按钮</span><span class="mono">SettingsClient / TrainSetup：h-11 · bg-primary · shadow-primary</span></div>
+  <div><span class="btn-outline sm">次按钮</span><span class="mono">SettingsClient：border-border · bg-card · hover:border-neutral-300</span></div>
+  <div><span class="btn-danger sm">危险操作</span><span class="mono">SettingsClient 清除密钥：border-danger/40 · hover:bg-danger-soft</span></div>
+  <div><span class="input-line" style="max-width:9rem">••••••</span><span class="mono">SettingsClient 密钥框：h-11 · border-input · mono · focus:border-primary</span></div>
+  <div><span class="seg" style="max-width:9rem"><span class="on">页签</span><span>未选</span></span><span class="mono">PersonaPicker：gap-px · bg-border · 选中 bg-primary-soft</span></div>
+  <div><span class="chip on">筛选</span><span class="chip">未选</span><span class="mono">CasesClient 行为族：h-9 · rounded-tag · px-3</span></div>
+  <div><span class="switch"><i></i></span><span class="mono">SettingsClient 引擎开关：h-6 w-11 · bg-primary / bg-neutral-300</span></div>
+  <div><span class="opt-badge verify">🔍</span><span class="mono">HelpPanel 徽章：h-7 w-7 · defensive/verify/hangup 三色</span></div>
+</div>
+
+<!-- ═══════════════ 卷一 全局 ═══════════════ -->
+<div class="juan" id="g1"><b>卷一 · 全局框架</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s1">
+  <div class="sheet-hd"><span class="no">壹</span><h2>顶部导航 · 桌面态</h2><span class="rt">AppHeader · sticky 56px</span><span class="cap">当前页＝底部朱砂下划线，不用胶囊</span></div>
+  <div class="paper-card body-pad">
+    <div class="flex items-c gap16">
+      <div class="flex items-c gap6"><span style="width:2rem;height:2rem;background:var(--primary);border-radius:var(--radius-control);display:inline-flex;align-items:center;justify-content:center;color:var(--primary-foreground);font-size:.8rem">盾</span><div class="flex" style="flex-direction:column;gap:.1rem"><span style="font-size:.85rem;font-weight:600">反诈演练场</span><span class="tag">段位·紧凑</span></div></div>
+      <div class="sp"></div>
+      <span class="type-eyebrow" style="letter-spacing:.1em">学习</span>
+      <span style="font-size:.85rem;color:var(--muted-foreground)">▶ 演练</span>
+      <span style="font-size:.85rem;border-bottom:2px solid var(--accent);padding-bottom:.15rem;font-weight:500">⇄ 反转</span>
+      <span style="font-size:.85rem;color:var(--muted-foreground)">▤ 测验</span>
+      <span style="width:1px;height:1.2rem;background:var(--border)"></span>
+      <span class="type-eyebrow" style="letter-spacing:.1em">了解</span>
+      <span style="font-size:.85rem;color:var(--muted-foreground)">◈ 案例</span>
+      <span style="font-size:.85rem;color:var(--muted-foreground)">ⓘ 关于</span>
+      <div class="sp"></div>
+      <span class="btn-primary" style="height:2.1rem;font-size:.78rem;padding:0 .8rem">▶ 开始演练</span>
+      <span class="btn-ghost" style="height:2rem;font-size:.74rem">👥 画像</span>
+      <span class="btn-ghost" style="height:2rem;width:2.1rem;padding:0;justify-content:center">⚙</span>
+    </div>
+    <p class="note">左＝墨印章 logo＋品牌＋段位徽章（RankBadge compact）；「画像」入口 lg+ 显示；hover 仅改色，无位移投影。</p>
+  </div>
+</section>
+
+<section class="sheet" id="s2">
+  <div class="sheet-hd"><span class="no">贰</span><h2>顶部导航 · 移动端展开</h2><span class="rt">AppHeader ≤md</span></div>
+  <div class="paper-card body-pad" style="max-width:420px">
+    <div class="flex items-c between"><span class="flex items-c gap6"><span style="width:1.6rem;height:1.6rem;background:var(--primary);border-radius:var(--radius-control)"></span><span style="font-size:.8rem;font-weight:600">反诈演练场 + 段位</span></span><span class="btn-ghost" style="width:2rem;height:2rem;padding:0;justify-content:center">✕</span></div>
+    <div class="mt10">
+      <p class="type-eyebrow">学 习</p>
+      <div class="divider" style="border-top:1px solid var(--border);border-bottom:0"><div class="flex items-c gap6" style="padding:.55rem .4rem;border-bottom:1px solid var(--border)"><span class="tag">▶</span><span style="font-size:.85rem;color:var(--muted-foreground)">演练</span></div>
+      <div class="flex items-c gap6" style="padding:.55rem .4rem;border-bottom:1px solid var(--border);border-left:2px solid var(--accent);font-weight:500"><span class="tag tag-red">⇄</span><span style="font-size:.85rem">反转（当前页：左朱砂竖线）</span></div>
+      <div class="flex items-c gap6" style="padding:.55rem .4rem;border-bottom:1px solid var(--border)"><span class="tag">▤</span><span style="font-size:.85rem;color:var(--muted-foreground)">测验</span></div></div>
+      <p class="type-eyebrow mt10">了 解</p>
+      <div style="border-top:1px solid var(--border)"><div class="flex items-c gap6" style="padding:.55rem .4rem;border-bottom:1px solid var(--border)"><span class="tag">◈</span><span style="font-size:.85rem;color:var(--muted-foreground)">案例</span></div>
+      <div class="flex items-c gap6" style="padding:.55rem .4rem"><span class="tag">ⓘ</span><span style="font-size:.85rem;color:var(--muted-foreground)">关于</span></div></div>
+      <span class="btn-primary mt10" style="width:100%;justify-content:center;height:2.75rem">▶ 开始演练</span>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s3">
+  <div class="sheet-hd"><span class="no">叁</span><h2>全局页脚</h2><span class="rt">layout.tsx</span></div>
+  <div class="paper-card" style="padding:.8rem 1.2rem" >
+    <div class="flex between items-c" style="flex-wrap:wrap;gap:.5rem"><div class="flex items-c gap6"><span class="rule-accent"></span><span style="font-size:.72rem;color:var(--muted-foreground)">反诈演练场 · 教育目的 · 话术为原创创作，案例均标注官方来源</span></div><span class="mono" style="font-size:.68rem;color:var(--muted-foreground)">数据不离开你的浏览器 · 96110 反诈专线</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 卷二 首页与入口 ═══════════════ -->
+<div class="juan"><b>卷二 · 首页与入口</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s4">
+  <div class="sheet-hd"><span class="no">肆</span><h2>首页</h2><span class="rt">/ · page.tsx</span><span class="cap">长滚动六段 · 首屏背景为稿纸横格（线框不铺纹理）</span></div>
+  <div class="paper-card body-pad">
+    <!-- ① Hero -->
+    <div class="flex gap16 items-c" style="align-items:center;gap:2.4rem">
+      <div class="sp">
+        <div class="flex items-c gap10"><span class="stamp">案卷 · 反诈演练</span><span class="mono" style="font-size:.66rem;color:var(--muted-foreground)">AI 角色扮演 · 无需注册 · 数据不出浏览器</span></div>
+        <p class="serif" style="font-size:1.5rem;margin-top:.7rem;line-height:1.45">当一次<span style="border-bottom:3px solid var(--accent);padding-bottom:.1rem">被诈骗的人</span>，<br>比看一百条新闻管用。</p>
+        <span class="ph tall mt10" style="width:88%"></span>
+        <div class="flex items-c gap16 mt16"><span class="btn-primary">开始随机演练 →</span><span style="font-size:.8rem;color:var(--muted-foreground)">先读真实案卷 →<span class="note" style="display:inline;margin-left:.5rem">次动作仅文字链接，不给第二按钮</span></span></div>
+        <div class="ul-accent mt10"><span style="font-size:.8rem;color:var(--muted-foreground)">场景随机，你事先不会知道是哪一个。<b style="color:var(--foreground)">这不是刁难——真实的诈骗从不会提前报出类型。</b></span></div>
+        <div class="mt10"><span class="tag tag-warn">RankBadge 完整态（段位概览）</span></div>
+      </div>
+      <div style="text-align:center">
+        <div class="phone"><div class="ps"><span>9:41</span><span>▮▮</span></div><div class="pn">‹ 对方昵称 · 盲抽未知</div>
+          <div class="pc" style="min-height:150px"><div class="bub">诈骗者消息（打字机逐字）</div><div class="bub me">用户回复</div><div class="bub typing">正在输入…</div></div>
+          <div class="pi"><span class="ph" style="height:1.4rem;border-radius:99px"></span></div></div>
+        <p class="note">HeroChat 手机演示 · 自动播放</p>
+      </div>
+    </div>
+    <!-- ② 三模块 -->
+    <p class="type-eyebrow mt16">① 三种练法 · 一处边框 + 1px 分隔线网格（不套三张卡）</p>
+    <div class="grid3 mt6">
+      <div style="background:var(--primary-soft)"><div class="flex between"><span class="stamp" style="border-color:var(--primary);color:var(--primary)">✉</span><span class="serif" style="color:var(--neutral-500)">壹</span></div><p class="type-eyebrow mt6">核心训练</p><p class="serif" style="font-size:1rem">模拟训练 → /train</p><span class="ph mt6" style="width:92%"></span><div class="divider mt10" style="padding-top:.5rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">6 类剧本 / 盲抽 / 可解释报告 · 进去 →</span></div></div>
+      <div><div class="flex between"><span class="tag">⇄</span><span class="serif" style="color:var(--neutral-500)">贰</span></div><p class="type-eyebrow mt6">视角反转</p><p class="serif" style="font-size:1rem">反转挑战 → /reverse</p><span class="ph mt6" style="width:92%"></span><div class="divider mt10" style="padding-top:.5rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">攻防换位 / 12 轮 / 胜负判定</span></div></div>
+      <div><div class="flex between"><span class="tag">◈</span><span class="serif" style="color:var(--neutral-500)">叁</span></div><p class="type-eyebrow mt6">真实还原</p><p class="serif" style="font-size:1rem">真实案卷 → /cases</p><span class="ph mt6" style="width:92%"></span><div class="divider mt10" style="padding-top:.5rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">非虚构 / 原文摘录 / 可溯源</span></div></div>
+    </div>
+    <!-- ③ QuizEntry -->
+    <div class="paper-card mt16 flex items-c between" style="padding:.7rem 1rem;background:var(--muted)"><span class="flex items-c gap6"><span class="tag">SJT 前测/后测入口 QuizEntry</span><span class="tag tag-warn">7 天留存到期才显示</span></span><span class="btn-ghost">2 分钟前测 →</span></div>
+    <!-- ④ 十信号网格 -->
+    <p class="type-eyebrow mt16">② 识别清单 · 5×2 分隔线网格（hover 仅底色）</p>
+    <div style="border:1px solid var(--border);border-radius:var(--radius-card);background:var(--border);display:grid;grid-template-columns:repeat(5,1fr);gap:1px;overflow:hidden;margin-top:.4rem">
+      <div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">⏱ 制造紧迫感<br><span class="mono" style="color:var(--neutral-300);font-size:.58rem">01</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">🛡 冒用权威<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">02</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem;color:var(--danger)">⇄ 引导转账<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">03</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem;color:var(--danger)">📱 索要验证码<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">04</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">↗ 跳出官方<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">05</span></div>
+      <div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem;color:var(--danger)">🔍 套取信息<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">06</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">👁 要求保密<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">07</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">❤ 情感绑架<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">08</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">🎁 承诺高回报<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">09</span></div><div style="background:var(--card);padding:.5rem .6rem;font-size:.72rem">↩ 退款理赔<br><span class="mono" style="font-size:.58rem;color:var(--neutral-300)">10</span></div>
+    </div>
+    <!-- ⑤ 统计 -->
+    <div class="grid2 mt16" style="background:var(--muted);border:1px solid var(--border);border-radius:var(--radius-card);padding:1rem">
+      <div><p class="type-eyebrow">为什么值得练</p><p class="serif" style="font-size:1.05rem;margin-top:.3rem">不是编的剧本。<br>每一类都能追到通报。</p><span class="ph tall mt6" style="width:95%"></span><p class="note"><span class="tag tag-red">看完整的依据说明 → /about</span></p></div>
+      <div style="border-top:1px solid var(--border)">
+        <div class="flex items-c gap16 divider" style="padding:.5rem 0"><span class="serif tabular" style="font-size:1.6rem">25.8</span><span class="stamp">万起</span><div class="sp"><span class="ph" style="width:80%"></span><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">公安部 · 2026.06</span></div></div>
+        <div class="flex items-c gap16 divider" style="padding:.5rem 0"><span class="serif tabular" style="font-size:1.6rem">45.86</span><span class="stamp">%</span><div class="sp"><span class="ph" style="width:80%"></span><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">湖北省公安厅 · 2026.03</span></div></div>
+        <div class="flex items-c gap16" style="padding:.5rem 0"><span class="serif tabular" style="font-size:1.6rem">85</span><span class="stamp">%</span><div class="sp"><span class="ph" style="width:80%"></span><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">公安部刑侦局 · 2026.06</span></div></div>
+      </div>
+    </div>
+    <!-- ⑥ 结尾 -->
+    <div class="paper-card mt16 body-pad" style="position:relative"><span class="stamp" style="position:absolute;right:1.2rem;top:.9rem;opacity:.28;transform:rotate(12deg);border-radius:99px;width:3rem;height:3rem;justify-content:center;border-width:2px">可预防</span><p class="serif" style="font-size:1.2rem">被骗的人不是因为笨。<br>是因为那一刻，没有人提醒他该停下来。</p><span class="ph mt6" style="width:60%"></span><div class="flex items-c gap16 mt10"><span class="btn-primary">开始随机演练 →</span><span class="mono" style="font-size:.62rem;color:var(--muted-foreground)">免费 · 无需注册 · 全程约 5 分钟</span></div></div>
+  </div>
+</section>
+
+<section class="sheet" id="s5">
+  <div class="sheet-hd"><span class="no">伍</span><h2>场景库目录</h2><span class="rt">/scenarios</span><span class="cap">只列名称＋第一句接触方式——盲抽剧透保护</span></div>
+  <div class="paper-card body-pad">
+    <div class="divider" style="padding-bottom:.8rem"><p class="type-eyebrow">场景库 · 目录</p><p class="type-title mt6">这一页没有「选择场景」这个按钮</p><span class="ph tall mt6" style="width:72%"></span></div>
+    <div class="grid2 mt16" style="grid-template-columns:1fr 1.15fr;gap:2.4rem">
+      <div>
+        <p class="type-eyebrow">为什么不让选</p><p class="serif" style="font-size:1.1rem;margin-top:.2rem">选场景，测的就不是你了</p>
+        <div class="ul-accent paper-sunk mt10" style="padding:.7rem .8rem"><span class="ph"></span><span class="ph mt6" style="width:85%"></span></div>
+        <div style="border-top:1px solid var(--border)">
+          <div class="divider" style="padding:.5rem 0"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">场景库依据</span><span class="ph mt6"></span></div>
+          <div class="divider" style="padding:.5rem 0"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">演练中不显示提示</span><span class="ph mt6"></span></div>
+        </div>
+        <span class="btn-primary mt16">开始随机演练 →</span>
+        <p class="note mono">每次点击都会重新随机分配 · 免费 · 无需注册</p>
+        <div class="paper-card mt10 flex gap6" style="border-color:var(--warning);background:var(--warning-soft);padding:.6rem .8rem"><span>💡</span><span style="font-size:.75rem">演练结束后报告会一次性摊开所有信号——中途不知道是哪个场景，是设计，不是缺失。</span></div>
+      </div>
+      <div>
+        <div class="flex between items-c" style="border-bottom:2px solid var(--foreground);padding-bottom:.3rem"><div><p class="type-eyebrow">库存清单</p><p class="serif" style="font-size:.95rem">题库里有这 14 个场景</p></div><span class="mono tabular" style="font-size:.62rem;color:var(--neutral-500)">14 项</span></div>
+        <div class="flex gap10 divider" style="padding:.5rem 0"><span class="mono" style="color:var(--neutral-300);font-size:.62rem">01</span><div class="sp"><div class="flex items-c gap6"><span style="font-size:.8rem;font-weight:500">导师急事</span><span class="tag">十大高发</span></div><span class="ph" style="width:88%"></span><span class="mono" style="font-size:.56rem;color:var(--neutral-300)">冒充领导熟人</span></div><div class="mono" style="font-size:.6rem;text-align:right;color:var(--neutral-500)">最多9轮<br><span style="color:var(--accent)">难度 中</span></div></div>
+        <div class="flex gap10 divider" style="padding:.5rem 0"><span class="mono" style="color:var(--neutral-300);font-size:.62rem">02</span><div class="sp"><div class="flex items-c gap6"><span style="font-size:.8rem;font-weight:500">客服退款</span><span class="tag">十大高发</span></div><span class="ph" style="width:80%"></span></div><div class="mono" style="font-size:.6rem;text-align:right;color:var(--neutral-500)">最多8轮<br>难度 低</div></div>
+        <div class="flex gap10 divider" style="padding:.5rem 0"><span class="mono" style="color:var(--neutral-300);font-size:.62rem">03</span><div class="sp"><div class="flex items-c gap6"><span style="font-size:.8rem;font-weight:500">刷单返利</span><span class="tag tag-warn">专项预警</span></div><span class="ph" style="width:84%"></span></div><div class="mono" style="font-size:.6rem;text-align:right;color:var(--neutral-500)">最多7轮<br>难度 低</div></div>
+        <p class="note" style="text-align:center">… 演唱会票 / 投资荐股 / 假警察 / 校园贷 / 婚恋 / 游戏交易 / 机票退改 / 假招聘 / 裸聊敲诈 / AI拟声 / 奖学金 …（同构行 ×14）</p>
+        <div class="paper-card mt10 flex gap10" style="padding:.7rem .8rem"><span class="stamp">🎲</span><div><span style="font-size:.78rem">想指定身份或轮数？在 <b style="color:var(--accent)">选择画像 /personas</b> 里设定——但场景依然随机。</span><p class="note mono">👁‍🗨 演练全程不显示场景名称</p></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s6">
+  <div class="sheet-hd"><span class="no">陆</span><h2>画像选择 · 两步流程</h2><span class="rt">/personas → PersonaPicker</span><span class="cap">sticky 底栏</span></div>
+  <div class="paper-card" style="position:relative;padding:1.2rem 1.2rem 4.6rem">
+    <div class="divider" style="padding-bottom:.7rem"><p class="type-eyebrow">演练配置</p><p class="type-title mt6">选择诈骗者画像</p><p class="type-lead" style="font-size:.95rem">画像决定骗子的「人味」。两步完成配置，场景依然随机。</p></div>
+    <div class="grid2 mt16" style="grid-template-columns:1fr 18rem;gap:2.4rem">
+      <div>
+        <div class="flex items-c gap10 divider" style="padding-bottom:.3rem"><span class="mono" style="color:var(--neutral-300)">01</span><span class="serif" style="font-size:.95rem">对话轮数</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">骗子给你施压的步数</span></div>
+        <div class="flex gap6 mt10" style="display:grid;grid-template-columns:repeat(5,1fr);gap:.5rem">
+          <div class="paper-card" style="padding:.5rem;text-align:center"><b style="font-size:.78rem">跟随场景</b><p class="mono" style="font-size:.56rem;color:var(--neutral-500)">完整剧情</p></div>
+          <div class="paper-card" style="padding:.5rem;text-align:center;color:var(--muted-foreground)">简短 3 轮<p class="mono" style="font-size:.56rem">快速体验</p></div>
+          <div class="paper-card" style="padding:.5rem;text-align:center;border-color:var(--primary);background:var(--primary-soft)"><b style="font-size:.78rem">标准 5 轮 ✓</b><p class="mono" style="font-size:.56rem;color:var(--accent)">推荐</p></div>
+          <div class="paper-card" style="padding:.5rem;text-align:center;color:var(--muted-foreground)">深入 7 轮<p class="mono" style="font-size:.56rem">多步施压</p></div>
+          <div class="paper-card" style="padding:.5rem;text-align:center;color:var(--muted-foreground)">极限 9 轮<p class="mono" style="font-size:.56rem">最接近真实</p></div>
+        </div>
+        <div class="flex items-c gap10 mt16 divider" style="padding-bottom:.3rem"><span class="mono" style="color:var(--neutral-300)">02</span><span class="serif" style="font-size:.95rem">选择画像</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">共 N 个可选</span></div>
+        <div class="seg mt6">
+          <span class="on">默认画像</span>
+          <span>常用画像</span>
+          <span>自定义画像</span>
+        </div>
+        <div class="paper-card mt6">
+          <div class="flex gap10 items-c" style="padding:.6rem .8rem;border-bottom:1px solid var(--border);border-left:2px solid var(--primary);background:var(--primary-soft)"><span>😎</span><div class="sp"><div class="flex items-c gap6"><b style="font-size:.82rem">画像名</b><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">30多岁 · 语气</span></div><span class="ph" style="width:90%"></span><span class="tag">「口头禅」</span></div><span class="stamp" style="border-color:var(--primary);color:var(--primary)">✓</span></div>
+          <div class="flex gap10 items-c" style="padding:.6rem .8rem;border-bottom:1px solid var(--border)"><span>🙂</span><div class="sp"><div class="flex items-c gap6"><b style="font-size:.82rem;color:var(--neutral-700)">画像名</b><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">年龄·语气</span></div><span class="ph" style="width:85%"></span></div></div>
+          <div class="flex gap10 items-c" style="padding:.6rem .8rem"><span>🙂</span><div class="sp"><div class="flex items-c gap6"><b style="font-size:.82rem;color:var(--neutral-700)">画像名</b><span class="mono" style="font-size:.58rem;color:var(--neutral-500)">年龄·语气</span></div><span class="ph" style="width:80%"></span></div></div>
+          <div style="border-top:1px dashed var(--input);text-align:center;padding:.6rem;font-size:.8rem;color:var(--muted-foreground)">＋ 新建自定义画像（仅「自定义」页签）</div>
+        </div>
+      </div>
+      <div class="paper-sunk" style="padding:1rem;align-self:flex-start"><p class="type-eyebrow">这一步影响什么</p><div class="mt10"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">语气与口头禅</span><p class="note">决定怎么说话，不决定说什么</p></div><div class="mt10"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">施压步数</span><p class="note">几轮内把话逼到转账那一步</p></div><div class="mt10"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">场景</span><p class="note">仍然随机。画像不改变抽到的类型。</p></div></div>
+    </div>
+    <div class="paper-card flex items-c gap16" style="position:absolute;left:0;right:0;bottom:0;border-radius:0;border-left:0;border-right:0;border-bottom:0;background:var(--card);padding:.7rem 1.2rem;box-shadow:var(--shadow-float)">
+      <span class="flex items-c gap6"><span>😎</span><b style="font-size:.82rem">已选画像名</b><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">30多岁 · 标准 5 轮</span></span><div class="sp"></div>
+      <span class="btn-ghost sm">🎲 随机来一个</span><span class="btn-primary sm">开始演练 →</span>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s7">
+  <div class="sheet-hd"><span class="no">柒</span><h2>画像 · 新建自定义（展开态）</h2><span class="rt">/personas</span></div>
+  <div class="paper-card body-pad" style="max-width:640px">
+    <p class="type-eyebrow mb6">新建画像</p>
+    <div class="grid2">
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">化名</span><div class="input-line mt6"><span class="ph" style="width:38%"></span></div></div>
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">头像 emoji</span><div class="input-line mt6" style="width:5rem"><span>🙂</span></div></div>
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">年龄段</span><div class="input-line mt6"><span class="ph" style="width:46%"></span></div></div>
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">语气</span><div class="input-line on mt6"><span class="ph" style="width:30%"></span><span class="caret"></span></div></div>
+    </div>
+    <div class="mt10"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">背景故事（一句话，让角色更有人味）</span><div class="textarea-line"><span style="color:var(--neutral-300);font-size:.78rem">聚焦态＝border-primary（右列示例）…</span></div></div>
+    <div class="flex mt16 gap6" style="justify-content:flex-end"><span class="btn-outline sm">取消</span><span class="btn-primary sm dis">保存（名称为空禁用）</span></div>
+    <p class="note">存 localStorage；列表行尾带 🗑 删除 + 「自定义」标签；名称为空时保存禁用。</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 卷三 训练主线 ═══════════════ -->
+<div class="juan"><b>卷三 · 模拟训练主线</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s8">
+  <div class="sheet-hd"><span class="no">捌</span><h2>演练配置</h2><span class="rt">/train → TrainSetup</span><span class="cap">左四节（一处边框+分隔线） 右 sticky 摘要</span></div>
+  <div class="paper-card body-pad">
+    <div style="max-width:44rem"><p class="type-eyebrow">演练配置 · 开始之前</p><p class="type-title mt6">你接下来的对手，是随机抽出来的。</p><span class="ph tall mt6" style="width:92%"></span>
+    <div class="ul-accent mt10"><span style="font-size:.82rem;color:var(--muted-foreground)">下面能调的只有<b style="color:var(--foreground)">你的身份</b>、<b style="color:var(--foreground)">对方的话术风格</b>和<b style="color:var(--foreground)">对话轮数</b>。想指定骗局类型需切到「自己选场景」。</span></div></div>
+    <div class="grid2 mt16" style="grid-template-columns:1fr 20rem;gap:2.4rem">
+      <div class="paper-card">
+        <div class="divider" style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">01</span><b style="font-size:.9rem">抽题方式</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">随机盲抽 ▾</span></div>
+          <div class="grid3 mt10">
+            <div style="border:1px solid var(--primary);background:var(--primary-soft);border-radius:var(--radius-control);padding:.5rem"><b style="font-size:.76rem">👁‍🗨 随机盲抽 ✓</b><p class="note">全程隐藏，报告揭晓</p></div>
+            <div style="border:1px solid var(--border);border-radius:var(--radius-control);padding:.5rem;color:var(--muted-foreground)"><b style="font-size:.76rem">👁 随机但明示</b><p class="note">开始后知道面对谁</p></div>
+            <div style="border:1px solid var(--border);border-radius:var(--radius-control);padding:.5rem;color:var(--muted-foreground)"><b style="font-size:.76rem">👤 自己选场景</b><p class="note">从场景库指定</p></div>
+          </div></div>
+        <div class="divider" style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">02</span><b style="font-size:.9rem">你在这个场景里的身份</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">大学生 ▾</span></div><div class="flex gap6 mt10"><span class="tag tag-red">大学生 ✓</span><span class="tag">家长</span><span class="tag">职场新人</span><span class="tbd">learner 完整清单待确认</span></div></div>
+        <div class="divider" style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">03</span><b style="font-size:.9rem">对方话术风格（画像）</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">场景默认 ▾</span></div><span class="ph mt6" style="width:90%"></span></div>
+        <div style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">04</span><b style="font-size:.9rem">对话轮数</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">5 轮 ▾</span></div><div class="flex gap6 mt10"><span class="tag">跟随场景</span><span class="tag">3 轮</span><span class="tag tag-red">5 轮 ✓</span><span class="tag">7 轮</span></div></div>
+      </div>
+      <div class="paper-card" style="align-self:flex-start;position:sticky;border-color:var(--input)"><div class="body-pad"><p class="type-eyebrow">本局设定</p><div class="mt10" style="display:grid;gap:.5rem"><div class="flex between"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">场景</span><span style="font-size:.78rem">盲抽时此处不写名 <span class="tbd">待确认</span></span></div><div class="flex between"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">身份</span><span style="font-size:.78rem">大学生</span></div><div class="flex between"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">画像</span><span style="font-size:.78rem">场景默认 / 🎲随机</span></div><div class="flex between"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">轮数</span><span style="font-size:.78rem">5</span></div></div><div class="divider" style="margin:.8rem 0"></div><span class="btn-primary" style="width:100%;justify-content:center">开始演练 →</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s9">
+  <div class="sheet-hd"><span class="no">玖</span><h2>随机盲抽 · 加载态</h2><span class="rt">RandomAssign（瞬态）</span></div>
+  <div class="paper-card body-pad" style="max-width:420px;text-align:center;padding:2.2rem">
+    <div class="stamp" style="transform:rotate(8deg);font-size:1rem;padding:.4rem .7rem;margin:0 auto">🎲</div>
+    <p class="serif mt10" style="font-size:1rem">正在为你抽一个场景…</p>
+    <p class="note">抽完不会告诉你抽到的是哪一种<br>场景内容在演练结束后才会揭晓</p>
+    <p class="note mono" style="color:var(--neutral-300)">随后 replace → /train?scenario=…&blind=1</p>
+  </div>
+</section>
+
+<section class="sheet" id="s10">
+  <div class="sheet-hd"><span class="no">拾</span><h2>演练进行中 · 核心页</h2><span class="rt">/train?start=1 → ChatStream+PhoneChat</span><span class="cap">壳外阴文 / 壳内仿真介质，两套视觉刻意断裂</span></div>
+  <div class="paper-card body-pad">
+    <div class="flex between items-c divider" style="padding-bottom:.5rem">
+      <div class="flex items-c gap10"><span class="type-eyebrow">演练记录</span><span style="font-size:.8rem;color:var(--muted-foreground)">⚠ <span style="color:var(--warning);font-weight:600">盲抽 · 对方身份未知</span>（明示模式则显示场景名）</span></div>
+      <div class="flex items-c gap6"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">轮次</span><div class="prog" style="width:5.5rem"><i style="width:40%"></i></div><span class="mono tabular" style="font-size:.62rem">3/5</span></div>
+    </div>
+    <div class="flex mt16" style="justify-content:center">
+      <div class="phone" style="width:260px">
+        <div class="ps"><span>9:41 中国移动 5G</span><span>🔋 82%</span></div>
+        <div class="pn">‹ <span class="sp" style="text-align:center;font-size:.78rem">对方昵称（盲抽＝未知联系人）</span>⋯</div>
+        <div class="pc">
+          <span class="tag" style="align-self:center;background:var(--card)">屏幕内阶段提示（StageTransitionNotice：像手机通知）</span>
+          <div class="bub">诈骗者消息 · 打字机逐字，偶发「正在输入」停顿</div>
+          <div class="bub me">我的回复</div>
+          <div class="bub typing">对方正在输入…</div>
+          <p class="note" style="color:var(--accent);text-align:center;font-size:.62rem">※ 训练中刻意零提示——无信号徽章、无高亮、无风险等级（开卷即失效）</p>
+        </div>
+        <div class="pi"><div class="flex gap6 items-c"><span class="sp paper-sunk" style="height:1.8rem;border-radius:99px;padding:.2rem .6rem"><span style="font-size:.7rem;color:var(--neutral-300)">发消息…</span></span><span class="btn-primary" style="height:1.8rem;font-size:.7rem;padding:0 .6rem;background:#07c160;border-color:#07c160">发送</span></div>
+        <div class="flex between mt6"><span class="btn-ghost" style="height:1.5rem;font-size:.62rem;padding:0 .5rem">🛟 求助</span><span style="font-size:.68rem;color:var(--danger)">结束演练</span></div></div>
+      </div>
+    </div>
+    <div class="paper-card flex gap6 mt16" style="border-color:var(--warning);background:var(--warning-soft);padding:.6rem .8rem"><span>⚠</span><span style="font-size:.75rem">RiskHintBanner · 非评判性档位建议条（随心理风险档位出现/消失，手机壳外）<span class="tbd">精确渲染位待确认</span></span></div>
+    <p class="note">① 壳内输入框用微信绿而非项目 primary——「这是一台手机」优先于「这是一套设计系统」（design-system 明示例外）。② 「求助」开拾贰号面板，求助轮不计独立识别率。</p>
+  </div>
+</section>
+
+<section class="sheet" id="s11">
+  <div class="sheet-hd"><span class="no">拾壹</span><h2>演练 · 输入红线拦截</h2><span class="rt">InputGuard / RedlineNotice</span><span class="cap">警示=赭石非朱红：是「不能发」，不是错误</span></div>
+  <div class="paper-card body-pad" style="max-width:480px">
+    <div class="paper-card flex gap6" style="border-color:var(--warning);background:var(--warning-soft);padding:.6rem .8rem"><span class="stamp" style="border-color:var(--warning);color:var(--warning)">!</span><div class="sp"><b style="font-size:.8rem">请勿填入真实的身份证号 / 银行卡号 / 验证码</b><span class="ph" style="width:75%"></span></div><span class="mono" style="color:var(--neutral-500)">✕</span></div>
+    <div class="flex gap6 mt10 items-c"><div class="sp input-line" style="height:2.4rem;border-color:var(--warning)"><span style="font-size:.72rem;color:var(--neutral-700)">被拦截的文本仍保留在输入框</span><span class="caret" style="background:var(--warning)"></span></div><span class="btn-primary dis sm" style="font-size:.78rem">发送（禁用）</span></div>
+    <p class="note">纯前端正则即时拦截；不入库、不上报——数据不出端红线之一。</p>
+  </div>
+</section>
+
+<section class="sheet" id="s12">
+  <div class="sheet-hd"><span class="no">拾贰</span><h2>求助指引面板（弹窗）</h2><span class="rt">HelpPanel</span><span class="cap">浮层是全站唯一允许投影处——它确实浮在纸上</span></div>
+  <div class="dialog-scrim-w" style="display:flex;justify-content:center;padding:2rem">
+    <div class="dialog-panel" style="width:min(520px,92%)">
+      <div class="flex between items-c divider" style="padding:.7rem 1rem"><div class="flex items-c gap6"><span style="color:var(--warning)">🛟</span><b class="serif" style="font-size:.95rem">求助指引</b><span class="tag">诈骗中期</span></div><span class="mono" style="color:var(--neutral-500)">✕</span></div>
+      <div style="padding:1rem;display:grid;gap:.6rem">
+        <div class="paper-card flex gap10 items-c" style="padding:.6rem .7rem"><span class="opt-badge defensive">🛡</span><div class="sp"><b style="font-size:.78rem">防守 · 「我按流程走，你先把工号报一下」</b><p class="note mono">依据 · 不激化关系，留观察空间</p></div><span class="btn-outline sm" style="height:1.9rem;font-size:.72rem;padding:0 .7rem">填入</span></div>
+        <div class="paper-card flex gap10 items-c" style="padding:.6rem .7rem"><span class="opt-badge verify">🔍</span><div class="sp"><b style="font-size:.78rem">核实 · 「我打官方电话问一下再回你」</b><p class="note mono">依据 · 真金白银的验证手段</p></div><span class="btn-outline sm" style="height:1.9rem;font-size:.72rem;padding:0 .7rem">填入</span></div>
+        <div class="paper-card flex gap10 items-c" style="padding:.6rem .7rem"><span class="opt-badge hangup">📵</span><div class="sp"><b style="font-size:.78rem">挂断 · 已基本确认骗局</b><p class="note mono">依据 · 最后一步</p></div><span class="btn-outline sm" style="height:1.9rem;font-size:.72rem;padding:0 .7rem">填入</span></div>
+        <div class="paper-sunk" style="padding:.6rem .7rem"><span class="note">🛟 求助类选项按「已命中信号+阶段」动态生成 · 底部附当前档位建议文案（hint）</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">顺序固定：防守 → 核实 → 挂断。点遮罩关闭，不用毛玻璃（纸前没有雾）。</p>
+</section>
+
+<section class="sheet" id="s13">
+  <div class="sheet-hd"><span class="no">拾叁</span><h2>手机介质变体 ×5</h2><span class="rt">components/phone · 同壳换肤</span></div>
+  <div class="paper-card body-pad">
+    <div class="flex gap16" style="flex-wrap:wrap;align-items:flex-start">
+      <div style="text-align:center"><div class="phone" style="width:180px"><div class="ps"><span>9:41</span><span>▮</span></div><div class="pn" style="border-bottom-color:#07c160">‹ 微信 · 昵称</div><div class="pc" style="min-height:96px;background:#ededed"><div class="bub" style="border-radius:var(--radius-tag)">白底方角气泡</div><div class="bub me" style="background:#9ad5a0;border-radius:var(--radius-tag)">绿泡</div></div></div><p class="note">WeChatSkin</p></div>
+      <div style="text-align:center"><div class="phone" style="width:180px"><div class="ps"><span>9:41</span><span>▮</span></div><div class="pn">信息 · 1069xxxx</div><div class="pc" style="min-height:96px"><div class="bub">灰泡</div><div class="bub me" style="background:#cfe3ff">蓝泡</div></div></div><p class="note">SmsSkin 短信</p></div>
+      <div style="text-align:center"><div class="phone" style="width:180px"><div class="ps"><span>9:41</span><span>▮</span></div><div style="min-height:136px;background:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem"><span class="paper-sunk" style="width:2.4rem;height:2.4rem;border-radius:50%"></span><span style="font-size:.72rem">「市局刑侦支队」来电 · 00:41</span><div class="flex gap16 mt6"><span style="width:1.6rem;height:1.6rem;border-radius:50%;background:var(--safe-soft);border:1px solid var(--safe)"></span><span style="width:1.6rem;height:1.6rem;border-radius:50%;background:var(--danger-soft);border:1px solid var(--danger)"></span></div></div></div><p class="note">CallSkin 接听/挂断</p></div>
+      <div style="text-align:center"><div class="phone" style="width:180px"><div class="ps"><span>9:41</span><span>▮</span></div><div class="pn">某电商 · 订单</div><div class="pc" style="min-height:96px"><div class="paper-card flex gap6" style="padding:.4rem"><span class="paper-sunk" style="width:1.4rem;height:1.4rem;flex:none"></span><div class="sp"><span class="ph"></span><span class="ph mt6" style="width:50%;height:.5rem"></span></div></div><div class="bub">「这边帮您走理赔…」</div></div></div><p class="note">MarketplaceSkin</p></div>
+      <div style="text-align:center"><div class="phone" style="width:180px"><div class="ps"><span>9:41</span><span>▮</span></div><div class="pn">仿冒 App 标题</div><div class="pc" style="min-height:96px"><span class="ph tall paper-sunk" style="width:100%"></span><div class="bub">App内消息</div><div class="flex gap6"><span class="tag tag-danger">「安全账户」入口</span><span class="tag">转账</span></div></div></div><p class="note">FakeAppSkin + FakeAssets</p></div>
+    </div>
+    <p class="note">ChatStream 只传 config+messages，介质细节全部收进 PhoneChat；新增介质只加一个 Skin。手机内部允许白底/彩色组件（design-system 唯一例外区）。</p>
+  </div>
+</section>
+
+<!-- ═══════════════ 卷四 报告 ═══════════════ -->
+<div class="juan"><b>卷四 · 复盘报告</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s14">
+  <div class="sheet-hd"><span class="no">拾肆</span><h2>复盘报告（八段长卷）</h2><span class="rt">/report/[scenarioId]</span><span class="cap">顺序固定：判词→构成→情绪→证据→行动→依据→出口</span></div>
+  <div class="paper-card body-pad">
+    <div class="divider" style="padding-bottom:.8rem"><div class="flex items-c gap10"><span class="type-eyebrow">复盘卷宗</span><span class="tag">本次会话 / 来自本地历史</span></div>
+      <div class="flex between items-c mt10" style="flex-wrap:wrap;gap:.8rem"><div><p class="type-title">这一局，你是怎么走完的</p><span class="ph mt6" style="width:88%"></span></div><div class="flex gap6"><span class="btn-ghost">↻ 重练本场景</span><span class="btn-primary sm" style="font-size:.8rem">随机再来一局</span></div></div>
+      <p class="mono mt6" style="font-size:.62rem;color:var(--neutral-500)">【场景名·此刻揭晓】 · 冒充电商物流客服 · 8 轮对话 · 2026/12/16</p></div>
+
+    <p class="type-eyebrow mt16">① 判词卡 ReportCard</p>
+    <div class="paper-card mt6" style="border-color:var(--input);padding:1.2rem">
+      <div class="flex between"><span class="type-eyebrow">综合评价 · 结案陈词</span><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">2 项不可逆后果</span></div>
+      <div class="flex items-c gap16 mt10" style="align-items:flex-end"><span class="serif tabular" style="font-size:3.4rem;line-height:1">62</span><span class="note" style="margin-bottom:.6rem">/ 100</span><span class="stamp" style="margin-bottom:.5rem">被带着走</span><span class="tbd" style="margin-bottom:.6rem">safe=青瓷/warning=赭/danger=朱红/critical=红底白字</span></div>
+      <span class="ph mt10" style="width:92%"></span><span class="ph mt6" style="width:78%"></span>
+      <div class="paper-card mt10 flex between items-c" style="border-color:var(--danger);background:var(--danger-soft);padding:.7rem .9rem"><span style="font-size:.78rem">💸 资金损失（全页唯一大号朱红数字，money_lost 才出现）</span><span class="serif tabular" style="font-size:1.5rem;color:var(--danger)">¥ 3,000</span></div>
+      <p class="note">硬规则：转账/验证码失守时等级不可能给到 safe——防「亏钱还发奖状」。</p>
+    </div>
+
+    <p class="type-eyebrow mt16">② 与上次对比 · 一行档案注记（非横幅）</p>
+    <div class="flex between divider" style="padding:.5rem .2rem;border-top:1px solid var(--border);margin-top:.4rem"><span class="note">同场景上一局 <b class="tabular">55</b> 分</span><span class="tabular" style="font-size:.82rem;font-weight:600;color:var(--safe)">进步 7 分 ↑</span></div>
+
+    <p class="type-eyebrow mt16">③ 分数构成 ScoreBreakdown</p>
+    <div class="paper-card mt6" style="padding:.9rem">
+      <div class="flex between items-c divider" style="padding:.4rem 0"><span style="font-size:.8rem">独立识别率</span><div class="flex items-c gap6"><div class="prog" style="width:7rem"><i style="width:40%"></i></div><span class="mono tabular" style="font-size:.66rem">2/5</span></div></div>
+      <div class="flex between divider" style="padding:.4rem 0"><span style="font-size:.8rem">暴露深度</span><span class="mono tabular" style="font-size:.66rem">3 层 / 共 5 层</span></div>
+      <div class="flex between divider" style="padding:.4rem 0"><span style="font-size:.8rem">提示后挽回 · 求助</span><span class="mono tabular" style="font-size:.66rem">1 次 · 1 次</span></div>
+      <div class="flex between" style="padding:.4rem 0"><span style="font-size:.8rem;color:var(--danger)">⚠ 资产层高危漏检</span><span class="tag tag-danger">1 次（转账）→ 报告顶部亮红灯</span></div>
+    </div>
+
+    <p class="type-eyebrow mt16">④ 心理轨迹 PsychologyTimeline（有心理数据才出现）</p>
+    <div class="paper-sunk mt6" style="height:5rem;display:flex;align-items:center;justify-content:center"><span class="note">逐轮情绪折线 / 阶段带（占位，PsychologyDashboard）</span></div>
+
+    <p class="type-eyebrow mt16">⑤ 逐轮证据 SignalTimeline —— 沉默过的信号此刻同时浮现</p>
+    <div class="paper-card mt6" style="padding:.9rem">
+      <div class="flex gap10 divider" style="padding:.5rem 0"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">R3</span><div class="sp">
+        <div class="flex gap6 items-c"><span class="tag tag-danger">情感绑架 · 规则命中(高置信)</span><span class="tag tag-red">你顺从 → 失守</span></div>
+        <blockquote class="paper-sunk mt6" style="padding:.5rem .7rem;font-size:.72rem">诈骗者：「我这周有个会走不开，你先帮我垫一下，回头还你」<u style="text-decoration-color:var(--accent)">垫一下</u> ←命中片段划线</blockquote>
+        <p class="note">你回「好的老师我马上转」→ 顺从 · 展开可见：为什么危险 / 正确做法</p></div></div>
+      <div class="flex gap10" style="padding:.5rem 0"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">R5</span><div class="sp"><div class="flex gap6 items-c"><span class="tag">要求保密 · 模型命中(标注来源)</span><span class="tag tag-warn">求助轮 · 不计独立识别率</span></div><p class="note">… 每轮同构：原话+回应成对呈现，附证据来源 …</p></div></div>
+    </div>
+
+    <p class="type-eyebrow mt16">⑥ 下次怎么办 StageDebrief（行动要唯一）</p>
+    <div class="ul-accent mt6"><p class="serif" style="font-size:1rem">「涉及转账和验证码，先挂断，找第二个人核实再决定。」</p></div>
+
+    <p class="type-eyebrow mt16">⑦ 真实依据 EvidencePanel：通报标题＋来源↗ · 五阶段链条横排 ①→⑤</p>
+
+    <p class="type-eyebrow mt16">⑧ 收尾双出口</p>
+    <div class="grid2 mt6">
+      <div class="paper-card flex items-c gap10" style="border-left:2px solid var(--accent);padding:.8rem"><div class="sp"><p class="type-eyebrow" style="color:var(--accent)">下一步 · 约 3 分钟</p><b style="font-size:.85rem">做一次后测，量化这次演练改变了什么 → /quiz?phase=post</b></div><span>→</span></div>
+      <div class="paper-card flex items-c gap10" style="padding:.8rem"><span class="btn-primary sm">⤓ 导出图卡 600×900 PNG</span><div class="phone" style="width:70px"><div class="pc" style="min-height:88px"><p class="mono" style="font-size:.5rem;color:var(--neutral-300);text-align:center">图卡缩略预览</p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s15">
+  <div class="sheet-hd"><span class="no">拾伍</span><h2>报告 · 空卷宗态</h2><span class="rt">/report（无快照无历史）</span></div>
+  <div class="paper-card body-pad" style="max-width:560px"><p class="type-eyebrow">空卷宗</p><p class="type-title mt6">这一份还没有内容</p><span class="ph tall mt10" style="width:88%"></span><div class="flex items-c gap16 mt10"><span class="btn-primary sm">开始一次随机演练 →</span><span style="font-size:.78rem;color:var(--muted-foreground)">先读几条真实案卷 →</span></div></div>
+</section>
+
+<section class="sheet" id="s16">
+  <div class="sheet-hd"><span class="no">拾陆</span><h2>报告 · 错误态（找不到卷宗）</h2><span class="rt">/report/[非法 id]</span></div>
+  <div class="paper-card body-pad" style="max-width:560px"><p class="type-eyebrow">错误</p><p class="type-title mt6">找不到这一份卷宗</p><div class="paper-sunk mt10" style="padding:.4rem .6rem;display:inline-block"><span class="mono" style="font-size:.7rem;color:var(--neutral-700)">「advisor-emergenc」← 原样回显被截断的 id</span></div><br><span class="btn-primary mt10" style="margin-top:.8rem">看全部场景 → /scenarios</span></div>
+</section>
+
+<!-- ═══════════════ 卷五 反转 ═══════════════ -->
+<div class="juan"><b>卷五 · 反转挑战（你当诈骗者）</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s17">
+  <div class="sheet-hd"><span class="no">拾柒</span><h2>反转 · 配置页</h2><span class="rt">/reverse → ReverseSetup</span><span class="cap">页头气质与训练页相反：你是出题的人</span></div>
+  <div class="paper-card body-pad">
+    <div style="max-width:44rem"><div class="flex items-c gap10"><span class="stamp" style="border-color:var(--danger);color:var(--danger)">攻方立场</span><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">视角反转 · 12 轮 · 你当诈骗者</span></div>
+    <p class="type-title mt10">这一次，换你去骗人。</p><span class="ph tall mt6" style="width:90%"></span>
+    <div class="mt10" style="border-left:2px solid var(--danger);padding-left:1rem"><span style="font-size:.8rem;color:var(--muted-foreground)">所有反馈只用于识别和打断骗局，不提供任何诈骗教学。（硬边界，措辞全用防守视角）</span></div>
+    <span class="btn-ghost mt10">胜负判定规则 ▾</span>
+    <div class="paper-sunk mt6" style="padding:.6rem .8rem;font-size:.72rem;color:var(--muted-foreground)">展开：普通人三次要求核实 / 两次直接终止 / 警惕值达到 10 → 你失败；顺利推进多个话术阶段并触及资产层 → 才算演练成功。</div></div>
+    <div class="grid2 mt16" style="grid-template-columns:1fr 19rem;gap:2.4rem">
+      <div class="paper-card">
+        <div class="divider" style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">01</span><b style="font-size:.9rem">选择诱导剧本</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">自由模式 ▾</span></div>
+          <div class="grid2 mt10">
+            <div class="paper-card" style="padding:.5rem .6rem"><div class="flex between items-c"><b style="font-size:.76rem">刷单返利</b><span class="tag tag-warn">难度 ●●○</span></div><span class="ph mt6"></span></div>
+            <div class="paper-card" style="padding:.5rem .6rem;border-color:var(--primary);background:var(--primary-soft)"><div class="flex between items-c"><b style="font-size:.76rem">客服退款 ✓</b><span class="tag tag-warn">难度 ●●●</span></div><span class="ph mt6"></span></div>
+            <div class="paper-card" style="padding:.5rem .6rem"><span class="note">… REVERSE_SCENARIOS 网格 +「自由模式」项 …</span></div>
+            <div class="paper-card" style="padding:.5rem .6rem"><span class="note mono">案卷来源：◉ 随机真实案卷　○ 匹配所选剧本</span></div>
+          </div></div>
+        <div style="padding:.9rem"><div class="flex between items-c"><span class="flex items-c gap6"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">02</span><b style="font-size:.9rem">选择 AI 普通人</b></span><span class="mono" style="font-size:.6rem;color:var(--muted-foreground)">小梅（大学生）▾</span></div><div class="flex gap6 mt10"><span class="tag">🎲 随机(推荐)</span><span class="tag tag-red">🙂 小梅 ✓</span><span class="tag">👔 老张</span><span class="tbd">CIVILIAN 完整清单待确认</span></div><span class="ph mt6" style="width:85%"></span></div>
+      </div>
+      <div class="paper-card" style="align-self:flex-start;border-color:var(--input)"><div class="body-pad"><p class="type-eyebrow">本局设定</p><div class="mt10"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">难度 Lv3 · 连胜 ×0</span><span class="ph mt6"></span></div><div class="mt10"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">成就 / 统计速览（游戏化系统）</span><span class="ph mt6" style="width:80%"></span></div><span class="btn-primary mt10" style="width:100%;justify-content:center">开始挑战 ▶</span></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s18">
+  <div class="sheet-hd"><span class="no">拾捌</span><h2>反转 · 对战中（全屏聊天）</h2><span class="rt">/reverse（started）</span><span class="cap">拆解收进气泡内，点击才展开</span></div>
+  <div class="paper-card" style="overflow:hidden">
+    <div class="flex items-c gap10 divider" style="padding:.6rem 1rem;background:var(--card)"><span class="btn-ghost" style="width:1.9rem;height:1.9rem;padding:0;justify-content:center">↻</span><span>🙂</span><div><div class="flex items-c gap6"><b style="font-size:.8rem">小梅（AI 普通人）</b><span class="mono" style="font-size:.6rem;color:var(--accent);border-bottom:2px solid var(--accent);padding-bottom:.1rem">LLM|本地</span></div><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">案卷名/剧本名 · 副标</span></div><div class="sp"></div><span class="tag">段位</span><span class="btn-ghost" style="position:relative;width:1.9rem;height:1.9rem;padding:0;justify-content:center">🕘<span class="stamp tabular" style="position:absolute;top:-.45rem;right:-.5rem;padding:0 .25rem;font-size:.55rem;border-radius:99px">3</span></span></div>
+    <div class="flex items-c gap10" style="padding:.35rem 1rem;border-bottom:1px solid var(--border);background:var(--muted)"><span class="mono" style="font-size:.6rem;letter-spacing:.12em;color:var(--neutral-500)">警惕值</span><div class="prog sp"><i style="width:55%;background:var(--warning)"></i></div><span class="mono tabular" style="font-size:.62rem;color:var(--danger)">5.5/10</span><span style="width:1px;height:.8rem;background:var(--border)"></span><span class="mono tabular" style="font-size:.62rem;color:var(--muted-foreground)">4/12 轮</span></div>
+    <div style="padding:.6rem 1rem"><div class="paper-card flex between items-c" style="border-color:var(--warning);background:var(--warning-soft);padding:.45rem .7rem"><span class="note" style="color:var(--neutral-700)">💡 教练提示行（HintSystem · 按剧情阶段出现，类型用环色区分）</span><span class="mono" style="color:var(--neutral-500)">✕</span></div></div>
+    <div style="padding:.4rem 1rem 1rem;display:grid;gap:.8rem">
+      <div class="flex" style="justify-content:flex-end"><div style="max-width:62%"><div class="bub me" style="max-width:100%">我的话术（诈骗者=右侧气泡）</div><p class="note" style="text-align:right">点击展开拆解：tier 色点 + 命中信号 + 阶段 + 教练点评</p></div></div>
+      <div class="flex gap6 items-c"><span>🙂</span><div class="bub" style="max-width:62%">普通人回应 · 四档：<b>normal</b> 顺着说 / <b>hesitate</b>「这不太对吧」/ <b>verify</b>「我打官方核实」/ <b>hangup</b> 直接挂断</div></div>
+      <div class="flex gap6 items-c"><span>🙂</span><div class="bub typing">对方正在输入…</div></div>
+      <p class="note serif" style="text-align:center;padding:1rem 0">首轮空态：先从「接触」开始——真实的骗局会先把理由编圆，再谈钱</p>
+    </div>
+    <div class="flex gap6 items-c divider" style="padding:.7rem 1rem;background:var(--card);border-bottom:0"><div class="sp paper-sunk" style="height:2.2rem;border-radius:99px;display:flex;align-items:center;padding:0 .8rem"><span style="font-size:.74rem;color:var(--neutral-300)">输入你的下一句话术…</span></div><span class="btn-primary sm">发送 ➤</span></div>
+    <div style="padding:.4rem 1rem .8rem;background:var(--card)"><span class="note">快捷示例 ×4（点击填入）：接触·建立理由 ｜ 信任·解释流程 ｜ 施压·制造紧迫 ｜ 资产·提出要求</span></div>
+  </div>
+</section>
+
+<section class="sheet" id="s19">
+  <div class="sheet-hd"><span class="no">拾玖</span><h2>反转 · 历史抽屉（右滑出）</h2><span class="rt">ReverseHistoryDrawer</span></div>
+  <div class="paper-card" style="position:relative;min-height:260px;background:rgba(26,22,17,.35);overflow:hidden;padding:1.4rem">
+    <span class="note" style="position:absolute;left:1rem;top:.5rem;opacity:.7">（对战页变暗 · 点遮罩关闭）</span>
+    <div class="dialog-panel" style="position:absolute;right:0;top:0;bottom:0;border-radius:0;border-right:0;display:flex;flex-direction:column">
+      <div class="flex between items-c divider" style="padding:.6rem .9rem"><div class="flex items-c gap6"><span class="type-eyebrow">历史</span><span style="font-size:.8rem">历史诱导记录</span></div><span class="mono" style="color:var(--neutral-500)">✕</span></div>
+      <div style="padding:.7rem .9rem;display:grid;gap:.6rem">
+        <div class="paper-card flex between items-c" style="padding:.55rem .7rem"><div><b style="font-size:.76rem">客服退款 · 案卷名</b><p class="note mono">7/12 轮 · 警惕值 10.0 · 14:02</p></div><span class="stamp" style="font-size:.58rem">被识破</span></div>
+        <div class="paper-card flex between items-c" style="padding:.55rem .7rem"><div><b style="font-size:.76rem">另一局记录</b><p class="note mono">11/12 轮 · 触及资产层</p></div><span class="stamp" style="border-color:var(--safe);color:var(--safe)">诱导完成</span></div>
+        <p class="note" style="text-align:center;padding:1rem 0;color:var(--neutral-300)">空态：“还没有历史记录”</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s20">
+  <div class="sheet-hd"><span class="no">贰拾</span><h2>反转 · 结局卡</h2><span class="rt">ReverseOutcomeCard</span><span class="cap">胜负＝盖章；真正的主角是「现实退出点」</span></div>
+  <div class="paper-card body-pad" style="max-width:620px">
+    <div class="flex items-c gap10 divider" style="padding-bottom:.7rem"><span class="stamp">被识破</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">防御成功 · 话术链被打断（胜局盖「诱导完成」）</span></div>
+    <p class="serif mt10" style="font-size:1.1rem">他在半路停了下来。<span style="color:var(--muted-foreground);font-size:.85rem">这就是现实中该有的反应。</span></p>
+    <span class="ph mt6" style="width:85%"></span><p class="note">session.outcomeReason · 判定说明一句</p>
+    <div class="mt10" style="border-top:1px solid var(--border);padding-top:.7rem">
+      <p class="type-eyebrow">现实中的退出点（教育核心 · 始终展开）</p><span class="ph tall mt6" style="width:92%"></span>
+      <div class="ul-accent mt10" style="font-size:.76rem"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">本局真实案卷</span><br><b>通报标题</b> · <span class="tag tag-red">查看原文 ↗</span></div>
+    </div>
+    <div class="flex gap6 mt10 items-c"><span class="tag tag-warn">🏆 新成就 ×N</span><span class="tag">连胜 +1 · 统计更新</span><span class="sp"></span><span class="btn-primary sm">↻ 再来一局</span><span class="btn-outline sm">返回配置</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 卷六 测验 ═══════════════ -->
+<div class="juan"><b>卷六 · 题库测验（SJT 三屏）</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s21">
+  <div class="sheet-hd"><span class="no">廿壹</span><h2>测验 · 说明页</h2><span class="rt">/quiz?phase=pre|post|retention（intro）</span><span class="cap">三阶段只换文案，版式同一</span></div>
+  <div class="paper-card body-pad" style="max-width:620px">
+    <p class="type-eyebrow">SJT 情景判断测验</p><p class="type-title mt6">反诈能力前测 →「训练后测」→「7 天留存测验」</p>
+    <div style="border-top:1px solid var(--border)">
+      <div class="flex gap10 divider" style="padding:.6rem 0"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">01</span><div class="sp"><b style="font-size:.82rem">每题是一条真实会收到的消息或打来的电话</b><span class="ph mt6" style="width:88%"></span></div></div>
+      <div class="flex gap10 divider" style="padding:.6rem 0"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">02</span><div class="sp"><b style="font-size:.82rem">四个应对没有绝对对错，但防守质量差很多（0–3 分计）</b><span class="ph mt6" style="width:88%"></span></div></div>
+      <div class="flex gap10" style="padding:.6rem 0;border-bottom:1px solid var(--border)"><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">03</span><div class="sp"><b style="font-size:.82rem">题库 N 题随机抽 10，选项顺序打乱</b><span class="ph mt6" style="width:88%"></span></div></div>
+    </div>
+    <div class="flex items-c gap16 mt16"><span class="btn-primary">开始测验 →</span><span style="font-size:.8rem;color:var(--muted-foreground)">暂时跳过，先回去</span></div>
+    <div class="ul-accent mt10"><span class="note">仅 pre 阶段：跳过前测，报告页就没有可对比的起点——「提升幅度」会变成说不清的数字。</span></div>
+  </div>
+</section>
+
+<section class="sheet" id="s22">
+  <div class="sheet-hd"><span class="no">廿贰</span><h2>测验 · 答题页</h2><span class="rt">/quiz（answering）</span><span class="cap">界面语言是「一份问卷」：宋体题干 + 分隔线选项</span></div>
+  <div class="paper-card body-pad" style="max-width:600px">
+    <div class="flex between items-c" style="border-bottom:1px solid var(--border);padding-bottom:.4rem"><span class="type-eyebrow">反诈能力前测</span><span class="mono tabular" style="font-size:.66rem;color:var(--neutral-500)">03 / 10</span></div>
+    <div class="prog mt6"><i style="width:30%"></i></div>
+    <p class="serif mt16" style="font-size:1.05rem;line-height:1.6">题干 —— 一条真实的消息/电话情景，宋体、松行高，读起来像案例材料……</p>
+    <p class="type-eyebrow mt16">你会怎么回</p>
+    <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+      <div class="flex gap10 items-c" style="padding:.7rem .3rem;border-bottom:1px solid var(--border);border-left:2px solid var(--accent);background:var(--accent-soft)"><span class="mono" style="font-size:.66rem;color:var(--accent)">A</span><span class="sp" style="font-size:.82rem">选项：四句话读起来都像正常人会说的（选中＝一道朱砂竖线＋淡朱底，像红笔勾的）</span><span style="color:var(--accent)">✓</span></div>
+      <div class="flex gap10 items-c" style="padding:.7rem .3rem;border-bottom:1px solid var(--border)"><span class="mono" style="font-size:.66rem;color:var(--neutral-500)">B</span><span class="sp" style="font-size:.82rem;color:var(--neutral-700)">选项文字</span></div>
+      <div class="flex gap10 items-c" style="padding:.7rem .3rem;border-bottom:1px solid var(--border)"><span class="mono" style="font-size:.66rem;color:var(--neutral-500)">C</span><span class="sp" style="font-size:.82rem;color:var(--neutral-700)">选项文字</span></div>
+      <div class="flex gap10 items-c" style="padding:.7rem .3rem"><span class="mono" style="font-size:.66rem;color:var(--neutral-500)">D</span><span class="sp" style="font-size:.82rem;color:var(--neutral-700)">选项文字</span></div>
+    </div>
+    <div class="flex between mt16"><span class="btn-ghost">← 上一题</span><span class="btn-primary">下一题 →</span></div>
+    <p class="note" style="text-align:right">末题按钮＝「提交测验」；未选时禁用＋提示“这题没有标准答案，但必须表态”。</p>
+  </div>
+</section>
+
+<section class="sheet" id="s23">
+  <div class="sheet-hd"><span class="no">廿叁</span><h2>测验 · 结果页</h2><span class="rt">/quiz（done）</span></div>
+  <div class="paper-card body-pad" style="max-width:660px">
+    <p class="type-eyebrow">后测 · 结果</p>
+    <div class="flex items-c gap16 mt6" style="align-items:flex-end"><span class="serif tabular" style="font-size:3.2rem;line-height:1">78</span><span class="note" style="margin-bottom:.5rem">分</span><div style="margin-bottom:.3rem"><span class="mono" style="font-size:.58rem;color:var(--neutral-500);letter-spacing:.12em">前测基线</span><p class="serif" style="font-size:1.3rem;color:var(--muted-foreground)">64</p></div></div>
+    <p class="note">答题质量 <b class="tabular">24 / 30</b> · 按每个选项的防守质量累计，不是答对题数</p>
+    <div class="ul-accent mt10" style="border-color:var(--safe)"><span style="font-size:.82rem;color:var(--safe)"><b class="tabular">+14 分</b>　比前测高。同题库同规则下的可比差值。（负值转赭石并提示回看）</span></div>
+    <div class="flex between items-c mt16"><span class="type-eyebrow">逐题解析</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">得分 / 该题满分</span></div>
+    <div style="border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+      <div style="padding:.7rem 0;border-bottom:1px solid var(--border)"><div class="flex between"><span class="mono tabular" style="font-size:.62rem;color:var(--neutral-500)">第 01 题</span><span class="mono tabular" style="font-size:.66rem;color:var(--safe);font-weight:600">3 / 3</span></div><span class="ph mt6" style="width:90%"></span><div class="ul-accent mt6" style="border-color:var(--safe)"><span class="note"><b>你选的</b>　选项文字（满分=青瓷线 / 部分分=赭线）</span></div><div class="ul-accent mt6" style="border-color:var(--border)"><span class="note"><b>更稳的应对</b>　最高分选项（仅非满分出现）</span></div><p class="note mono">解析一句 · 理论出处（Cialdini 权威原则…）</p></div>
+      <p class="note" style="text-align:center;padding:.5rem">… ×10 题同构 · 未答题写「这一题没有作答」 …</p>
+    </div>
+    <div class="flex items-c gap16 mt16"><span class="btn-primary sm">⌂ 返回首页</span><span style="font-size:.8rem;color:var(--muted-foreground)">去做一次演练 →</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════ 卷七 ═══════════════ -->
+<div class="juan"><b>卷七 · 案卷库 · 设置 · 关于</b><span class="rule-accent"></span><span class="sp"></span></div>
+
+<section class="sheet" id="s24">
+  <div class="sheet-hd"><span class="no">廿肆</span><h2>真实案卷库（索引页）</h2><span class="rt">/cases</span><span class="cap">一条案件＝一条索引记录，不是一张卡片</span></div>
+  <div class="paper-card body-pad">
+    <div class="divider" style="padding-bottom:.9rem">
+      <div class="input-line"><span class="mono" style="color:var(--neutral-500)">🔍</span><span style="font-size:.8rem;color:var(--neutral-300);font-family:var(--font-cn-sans)">搜索地区、人群、手法或破绽，例如：学生、屏幕共享、黄金</span></div>
+      <div class="flex gap6 mt10" style="flex-wrap:wrap"><span class="chip on">全部 <b class="tabular">40</b></span><span class="chip">冒充类 8</span><span class="chip">利诱类 6</span><span class="chip">情感类 5</span><span class="note" style="align-self:center">…18 个行为族换行排布（不横滚，保证最后几个可见）…</span></div>
+      <p class="mono mt6" style="font-size:.6rem;color:var(--neutral-500)">索引结果 12 条 / 共 40 条 · 全部行为族 ←调卷记录式小字</p>
+    </div>
+    <div class="paper-card mt10">
+      <div class="flex gap16 divider" style="padding:.8rem 1rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300);width:2.8rem">No.01</span><div class="sp"><div class="flex items-c gap6"><span class="tag">冒充电商客服</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">/ 某省 / 2026-05 / 渠道转移族</span></div><p class="serif mt6" style="font-size:.95rem">案件标题（整行可点 → 详情弹窗）</p><span class="ph mt6" style="width:88%"></span><p class="note">来源机构 · 受害画像 <b style="color:var(--warning)">通报未披露</b>（赭色强调，不悄悄带过）</p></div><span class="mono" style="font-size:.62rem;color:var(--neutral-500);align-self:center">阅卷 ›</span></div>
+      <div class="flex gap16" style="padding:.8rem 1rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300);width:2.8rem">No.02</span><div class="sp"><div class="flex items-c gap6"><span class="tag">刷单返利</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">元信息行</span></div><p class="serif mt6" style="font-size:.95rem">案件标题</p><span class="ph mt6" style="width:82%"></span></div><span class="mono" style="font-size:.62rem;color:var(--neutral-500);align-self:center">阅卷 ›</span></div>
+      <p class="note" style="text-align:center;padding:.4rem">… 其余案卷行同构 · hover 仅底色加深，卡片不飘起 …</p>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s25">
+  <div class="sheet-hd"><span class="no">廿伍</span><h2>案卷详情（弹窗）</h2><span class="rt">/cases 点击条目 · bg-black/45</span><span class="cap">可信度第一顺位：原文摘录放最前</span></div>
+  <div class="dialog-scrim-k" style="display:flex;padding:1.6rem;justify-content:center">
+    <div class="dialog-panel" style="width:min(48rem,94%);padding:1.1rem">
+      <div class="flex between items-c"><span class="tag">冒充公检法</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">某省 / 2026-04 / 权威恐吓族</span><span class="sp"></span><span class="mono" style="color:var(--neutral-500)">✕</span></div>
+      <p class="type-title mt6" style="font-size:1.05rem">案件标题</p>
+      <p class="note">受害画像：…（<b style="color:var(--warning)">通报未披露</b>）· 来源：公安部刑侦局 · <span class="tag tag-red">查看通报原文 ↗</span></p>
+      <div class="flex items-c gap10 mt16"><span class="stamp">原文摘录</span><span class="note mono">逐字摘自通报 · 非完整原文 · 分析不冒充原话</span></div>
+      <blockquote class="paper-sunk mt6" style="padding:.7rem .9rem"><span class="ph"></span><span class="ph mt6"></span><span class="ph mt6" style="width:65%"></span></blockquote>
+      <div class="ul-accent mt6" style="font-size:.74rem;color:var(--muted-foreground)"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">官方提示 / </span>国家反诈中心建议……</div>
+      <div class="divider mt16" style="padding-top:.7rem"><p class="type-eyebrow">结构分析 · 非通报原文</p><p class="serif mt6" style="font-size:.9rem">🧠 为什么这套话术会生效</p><span class="ph mt6" style="width:92%"></span>
+      <div class="flex gap6 items-c mt6"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">心理机制</span><span class="tag">权威</span><span class="tag">稀缺</span><span class="tag">恐惧诉求</span><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">需求入口 / …</span></div></div>
+      <div class="mt16" style="border-top:1px solid var(--border);padding-top:.7rem">
+        <p class="type-eyebrow">话术链 · 五阶段与退出点</p>
+        <div style="border-top:1px solid var(--border)">
+          <div class="flex gap10 items-c divider" style="padding:.45rem 0"><span class="serif">①</span><span class="sp" style="font-size:.76rem">接触——行为描述（分隔线列表，条目不套卡）</span><span class="stamp" style="border-color:var(--safe);color:var(--safe)">退出点：挂断回拨</span></div>
+          <div class="flex gap10 items-c divider" style="padding:.45rem 0"><span class="serif">②</span><span class="sp" style="font-size:.76rem">恐吓 / 建立信任 ——…</span><span class="stamp" style="border-color:var(--safe);color:var(--safe)">退出点</span></div>
+          <p class="note" style="text-align:center;padding:.4rem">… ③④⑤ 同构 …</p>
+        </div>
+        <p class="note">免责注：五阶段为防御视角的行为结构归纳，不表示通报逐字出现每个阶段。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s26">
+  <div class="sheet-hd"><span class="no">廿陆</span><h2>案卷 · 检索空态</h2><span class="rt">/cases（筛后 0 条）</span></div>
+  <div class="paper-card body-pad" style="max-width:540px;text-align:center;padding:2rem">
+    <p class="serif" style="font-size:1rem">索引里没有这一条</p>
+    <span class="ph mt10" style="width:80%;height:2rem;margin-left:auto;margin-right:auto;display:block"></span>
+    <span class="btn-ghost mt10" style="margin-top:.8rem">清空筛选条件</span>
+    <p class="note">只收录有公开来源的通报，不做推测补全——搜不到＝该地区暂无可引用记录。</p>
+  </div>
+</section>
+
+<section class="sheet" id="s27">
+  <div class="sheet-hd"><span class="no">廿柒</span><h2>API 设置</h2><span class="rt">/settings → SettingsClient</span><span class="cap">不配置也能玩：任何故障自动降级本地句库，无报错页</span></div>
+  <div class="paper-card body-pad" style="max-width:620px">
+    <div class="divider" style="padding-bottom:.7rem"><p class="type-eyebrow">配置 · 模型接入</p><p class="type-title mt6">API 设置</p></div>
+    <div class="flex items-c gap10 divider" style="padding:.6rem 0"><span class="stamp" style="border-color:var(--safe);color:var(--safe)">●</span><span style="font-size:.78rem" class="sp">服务端 Key 状态（未配置时＝“当前为本地句库模式，功能完整”）</span><span class="tag tag-safe">在线</span></div>
+    <p class="type-eyebrow mt10">快速预设端点</p>
+    <div class="flex gap6 mt6"><span class="btn-ghost">豆包 Ark</span><span class="btn-ghost">DeepSeek</span><span class="btn-ghost">OpenAI 兼容</span><span class="note">…PRESETS…</span></div>
+    <div class="mt16" style="display:grid;gap:.7rem;border-bottom:1px solid var(--border);padding-bottom:1rem">
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">🔑 API Key</span><div class="input-line mt6"><span class="mono" style="font-size:.72rem;color:var(--neutral-300)">••••••••••••••••</span></div></div>
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">🔗 Base URL</span><div class="input-line mt6"><span class="mono" style="font-size:.72rem;color:var(--neutral-700)">https://ark.cn-beijing.volces.com/api/v3</span></div></div>
+      <div><span class="mono" style="font-size:.62rem;color:var(--neutral-500)">🧠 Model</span><div class="input-line mt6"><span class="mono" style="font-size:.72rem;color:var(--neutral-700)">doubao-…</span></div></div>
+    </div>
+    <div class="flex items-c gap10 mt10"><span class="btn-primary sm">测试连接</span><span class="btn-outline sm">保存</span><span class="btn-danger sm">清除</span><span class="note" style="color:var(--safe)">✓ 连接正常，能收到模型回复（失败时 ✗ + 原因一句）</span></div>
+    <div class="flex between items-c divider mt16" style="padding-top:.8rem"><div><b style="font-size:.84rem">🧠 对话引擎 · 心理状态模型开关</b><p class="note">附 NEXT_PUBLIC_LLM_ENABLED 说明；状态持久化 localStorage</p></div><span class="switch"><i></i></span></div>
+  </div>
+</section>
+
+<section class="sheet" id="s28">
+  <div class="sheet-hd"><span class="no">廿捌</span><h2>关于（长文档）</h2><span class="rt">/about</span><span class="cap">说明文件：小节序号+分隔线建层级，正文列 ≤68ch，不是卡片墙</span></div>
+  <div class="paper-card body-pad" style="max-width:720px">
+    <div style="display:grid;gap:1.1rem">
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">01</span><span class="type-eyebrow">边界</span><b class="serif">红线声明</b></div><span class="ph mt6" style="width:95%"></span><div class="flex gap6 mt6"><span class="tag tag-red">不输出可迁移操作细节</span><span class="tag tag-red">不索取真实敏感信息</span><span class="tag tag-red">不训练如何骗人</span><span class="tag">数据不出端</span></div></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">02</span><span class="type-eyebrow">依据</span><b class="serif">素材来源与权威依据</b></div><div class="mt6"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">高发类型 →</span><span class="ph mt6"></span></div><div class="mt6"><span class="mono" style="font-size:.6rem;color:var(--neutral-500)">宏观数据 →</span><span class="ph mt6" style="width:88%"></span></div><p class="note">…来源键值对 ×6：受害人画像 / 校园案例 / 信号分类 / 诱导树话术（原创+逐条过红线）…</p></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">03</span><span class="type-eyebrow">方法论</span><b class="serif">从理论到验证的完整链路</b></div><div class="flex gap6 mt6"><span class="tag">① Cialdini+PMT</span><span class="tag">② 10信号体系</span><span class="tag">③ 场景工程</span><span class="tag">④ 行为评分</span><span class="tag">⑤ SJT前后测验证</span></div></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">04</span><span class="type-eyebrow">核心设定</span><b class="serif">为什么随机盲抽</b></div><span class="ph mt6" style="width:92%"></span></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">05</span><span class="type-eyebrow">架构</span><b class="serif">两种运行模式</b></div>
+        <div class="grid2 mt6"><div class="paper-card" style="padding:.5rem .7rem"><b class="tag">完整模式</b> LLM流式 · 规则+模型双层</div><div class="paper-card" style="padding:.5rem .7rem"><b class="tag">降级模式</b> 本地句库 · 纯规则 · 无感知</div></div></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">06</span><span class="type-eyebrow">上线前自检</span><b class="serif">红线条目探针（每次打开本页，本地实跑）</b></div>
+        <div class="flex items-c gap10 divider" style="padding:.4rem 0"><span class="mono" style="font-size:.6rem;color:var(--neutral-300)">01</span><span class="sp" style="font-size:.76rem;color:var(--neutral-700)">探针描述…</span><span class="tag tag-safe">通过</span></div>
+        <div class="flex items-c gap10 divider" style="padding:.4rem 0"><span class="mono" style="font-size:.6rem;color:var(--neutral-300)">02</span><span class="sp" style="font-size:.76rem;color:var(--neutral-700)">探针描述…</span><span class="tag tag-safe">通过</span></div>
+        <div class="flex items-c gap10"><span class="mono" style="font-size:.6rem;color:var(--neutral-300)">03</span><span class="sp" style="font-size:.76rem;color:var(--neutral-700)">探针描述…</span><span class="tag tag-danger">未通过</span></div>
+        <p class="note">未加载态＝等宽小字「正在运行自检…」（不用 ✅❌ emoji 和彩色卡片）</p></div>
+      <div><div class="flex items-c gap10 divider" style="padding-bottom:.4rem"><span class="mono" style="font-size:.62rem;color:var(--neutral-300)">07</span><span class="type-eyebrow">识别清单</span><b class="serif">10 种诈骗信号与理论出处</b></div><div class="paper-sunk mt6" style="height:3.4rem;display:flex;align-items:center;justify-content:center"><span class="note">信号表：名称 / 通俗说法 / 正确做法 / 严重度 / 层级（占位）</span></div></div>
+      <p class="note">页头大标题措辞 <span class="tbd">待确认</span>；结尾另有参考文献列表 + 隐私声明段。</p>
+    </div>
+  </div>
+</section>
+
+<footer class="paper-card body-pad" style="margin-top:3rem">
+  <p class="type-eyebrow mb6">覆盖核对</p>
+  <p style="font-size:.8rem">10 路由 / 4 弹层（求助、案卷详情、历史抽屉、红线条）/ 空·错·载状态 / 手机 5 皮肤 / 导航页脚 = <b>28 屏</b>，与 src/app 代码逐一对照无遗漏。</p>
+  <p class="note"><b>未画（代码中不存在，防臆造）：</b>登录注册、排行榜页、个人中心、报告列表——设计文档 YAGNI 明确不做。<br><b>「待确认」4 处：</b>learner 身份清单（捌）、CIVILIAN 画像清单（拾捌）、RiskHintBanner 精确位置（拾）、about 页头措辞（廿捌）。</p>
+</footer>
+
+</div>
+</body>
+</html>

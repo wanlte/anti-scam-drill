@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>反诈演练场 · 首页融合稿（暗夜对弈 hero + 卷宗正文）</title>
+<style>
+/* ================================================================
+   「宣纸为体，暗夜为幕」
+   token 全部来自 src/app/globals.css（卷宗设计系统）。
+   新增的只有暗幕区三个变量：--night / --night-2 / 暖墨遮罩。
+   规则：暗色整页只允许出现在首屏 hero 一段；滚动即回纸面。
+   ================================================================ */
+:root{
+  --background:#faf7f2; --foreground:#1a1611;
+  --card:#ffffff; --border:#e5ddd0; --input:#d5cab8;
+  --muted:#f3eee5; --muted-foreground:#6b6253;
+  --primary:#1a1611; --primary-foreground:#faf7f2; --primary-soft:#efe8da;
+  --accent:#a8322a; --accent-soft:#f7e8e5;
+  --warning:#96701a; --warning-soft:#f9f1e0;
+  --danger:#b3261e; --danger-soft:#fbe9e7;
+  --safe:#2c6b57; --safe-soft:#e8f1ed;
+  --neutral-300:#d5cab8; --neutral-500:#8a8070; --neutral-600:#6b6253; --neutral-700:#4a4238;
+  --radius-tag:2px; --radius-control:4px; --radius-card:6px;
+  --shadow-primary:0 2px 0 rgba(26,22,17,.18);
+  --shadow-float:0 18px 40px -16px rgba(40,30,15,.18),0 2px 6px -2px rgba(40,30,15,.08);
+  --font-cn-serif:"Songti SC","SimSun","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  --font-cn-sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --font-code:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  /* 暗幕：取图中星云最深处，带蓝但不纯蓝（混入墨底，和 --foreground 同族） */
+  --night:#0c1017; --night-2:#141a24;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--background);color:var(--foreground);font-family:var(--font-cn-sans);line-height:1.75;-webkit-font-smoothing:antialiased}
+.serif{font-family:var(--font-cn-serif);font-weight:600}
+.mono{font-family:var(--font-code)}
+.tabular{font-variant-numeric:tabular-nums}
+.type-eyebrow{font-size:.6875rem;font-weight:600;letter-spacing:.18em;color:var(--muted-foreground)}
+.type-title{font-family:var(--font-cn-serif);font-weight:600;font-size:1.7rem;line-height:1.25;letter-spacing:-.015em}
+.type-lead{font-size:1.0625rem;line-height:1.85;color:var(--muted-foreground)}
+.rule-accent{height:2px;width:2.5rem;background:var(--accent)}
+.paper-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card)}
+.paper-sunk{background:var(--muted);border-radius:var(--radius-control);box-shadow:inset 0 1px 2px rgba(120,100,70,.06)}
+.stamp{display:inline-flex;align-items:center;gap:.375rem;padding:.125rem .4375rem;border:1px solid var(--accent);border-radius:var(--radius-tag);color:var(--accent);font-size:.6875rem;font-weight:600;letter-spacing:.08em;line-height:1.5}
+
+/* ================= 暗幕导航（hero 内，纸面导航的暗色镜像） ================= */
+.night-nav{position:absolute;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:2rem;padding:1.1rem 2.5rem}
+.night-nav .logo{display:flex;align-items:center;gap:.55rem;color:#efe8da;font-family:var(--font-cn-serif);font-weight:600;font-size:1.02rem}
+.night-nav .logo .mark{width:1.75rem;height:1.75rem;border-radius:var(--radius-control);background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:.7rem;font-weight:700}
+.night-nav .links{display:flex;gap:1.4rem;margin-left:auto;font-size:.85rem}
+.night-nav .links a{color:rgba(239,232,218,.62);text-decoration:none;position:relative;padding-bottom:.35rem}
+.night-nav .links a:hover{color:#efe8da}
+.night-nav .links a.cur{color:#efe8da}
+.night-nav .links a.cur::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--accent)}
+
+/* ================= 首屏：暗夜对弈 ================= */
+.hero{position:relative;min-height:92vh;background:var(--night);overflow:hidden;display:flex;flex-direction:column;justify-content:center}
+.hero .bg{position:absolute;inset:0;background:url("assets/hero-duel.jpg") center 38%/cover no-repeat}
+/* 三层遮罩，各司其职：
+   ① 暖墨统一层——把纯冷蓝压向墨色，和 --foreground 同族；
+   ② 左重右轻横向层——给文字让出对比度，保住右侧白袍人与棋盘；
+   ③ 底部收口层——沉到 --night，接住下方过渡条。 */
+.hero .veil-warm{position:absolute;inset:0;background:linear-gradient(rgba(26,22,17,.34),rgba(26,22,17,.42));mix-blend-mode:multiply}
+.hero .veil-side{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,16,23,.94) 0%,rgba(12,16,23,.72) 34%,rgba(12,16,23,.18) 62%,rgba(12,16,23,.30) 100%)}
+.hero .veil-bottom{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(12,16,23,.72) 0%,transparent 26%,transparent 58%,var(--night) 98%)}
+.hero-inner{position:relative;z-index:4;max-width:72rem;margin:0 auto;padding:8.5rem 2.5rem 6rem;width:100%}
+.hero-badge{display:inline-flex;align-items:center;gap:.5rem;border:1px solid rgba(168,50,42,.65);color:#e07b70;border-radius:var(--radius-tag);padding:.2rem .6rem;font-size:.6875rem;font-weight:600;letter-spacing:.14em;background:rgba(168,50,42,.12)}
+.hero h1{font-family:var(--font-cn-serif);font-weight:600;color:#f5efe4;font-size:clamp(2.1rem,4.6vw,3.5rem);line-height:1.22;letter-spacing:-.02em;margin-top:1.4rem;max-width:16ch}
+.hero h1 .hook{border-bottom:3px solid var(--accent);padding-bottom:.05em}
+.hero p.lead{margin-top:1.4rem;max-width:34rem;color:rgba(239,232,218,.78);font-size:1.02rem;line-height:1.9}
+.hero .cta-row{margin-top:2.2rem;display:flex;flex-wrap:wrap;align-items:center;gap:1.6rem}
+/* 主 CTA：纸上标签贴在暗幕上——primary-soft 底 + 墨字，暗色里唯一的"纸" */
+.btn-night{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;height:3rem;padding:0 1.8rem;border-radius:var(--radius-control);background:var(--primary-soft);color:var(--foreground);font-size:.95rem;font-weight:500;text-decoration:none;box-shadow:0 2px 0 rgba(0,0,0,.45);transition:background .14s}
+.btn-night:hover{background:#f7f2e8}
+.btn-night-ghost{display:inline-flex;align-items:center;gap:.45rem;height:3rem;padding:0 .4rem;color:rgba(239,232,218,.72);font-size:.88rem;text-decoration:none;border-bottom:1px solid transparent}
+.btn-night-ghost:hover{color:#efe8da;border-bottom-color:var(--accent)}
+.hero .note-line{margin-top:2rem;max-width:34rem;border-left:2px solid var(--accent);padding-left:1rem;font-size:.85rem;line-height:1.8;color:rgba(239,232,218,.55)}
+.hero .note-line b{color:rgba(239,232,218,.9)}
+/* 对弈标注：指向棋盘的小字，把图片语义焊进产品语义 */
+.board-tag{position:absolute;z-index:4;right:7%;bottom:24%;font-size:.72rem;color:rgba(239,232,218,.66);letter-spacing:.12em;display:flex;align-items:center;gap:.5rem}
+.board-tag::before{content:"";width:2.6rem;height:1px;background:rgba(239,232,218,.4)}
+/* 暗幕底部：三枚统计，等宽数字，压在图与纸的交界 */
+.hero-stats{position:relative;z-index:4;border-top:1px solid rgba(239,232,218,.14);background:rgba(12,16,23,.55);backdrop-filter:blur(2px)}
+.hero-stats .row{max-width:72rem;margin:0 auto;padding:1.1rem 2.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+.hero-stats .num{font-family:var(--font-cn-serif);font-size:1.5rem;color:#efe8da;font-weight:600}
+.hero-stats .num i{font-style:normal;font-size:.78rem;color:#c98a5e;margin-left:.25rem}
+.hero-stats .lab{font-size:.74rem;color:rgba(239,232,218,.55);margin-top:.15rem}
+.hero-stats .src{font-family:var(--font-code);font-size:.6rem;color:rgba(239,232,218,.34);margin-top:.15rem}
+
+/* ================= 暗→纸过渡条：一条折痕 + 一枚骑缝章 ================= */
+.seam{position:relative;background:linear-gradient(to bottom,var(--night),var(--background));height:5.5rem}
+.seam .stamp-bridge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);background:var(--background);border:1px solid var(--accent);color:var(--accent);border-radius:var(--radius-tag);padding:.3rem .9rem;font-size:.72rem;font-weight:600;letter-spacing:.22em;box-shadow:var(--shadow-float)}
+
+/* ================= 以下正文：完全回到卷宗纸面 ================= */
+.wrap{max-width:72rem;margin:0 auto;padding:0 2.5rem}
+.sec{padding:4.5rem 0 1rem}
+.sec-hd{display:flex;flex-direction:column;gap:.6rem;margin-bottom:2.2rem}
+@media(min-width:900px){.sec-hd{flex-direction:row;align-items:flex-end;justify-content:space-between}.sec-hd .cap{max-width:24rem;font-size:.85rem;color:var(--muted-foreground);line-height:1.8;text-align:right}}
+/* 三练法：一处边框+内缝线，不套三张卡（沿用现首页规则） */
+.modules{display:grid;gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden}
+@media(min-width:860px){.modules{grid-template-columns:repeat(3,1fr)}}
+.module{background:var(--card);padding:1.7rem;display:flex;flex-direction:column;transition:background .14s}
+.module:hover{background:var(--primary-soft)}
+.module .idx{font-family:var(--font-cn-serif);font-size:1.5rem;color:var(--neutral-500);line-height:1}
+.module:hover .idx{color:var(--accent)}
+.module h3{font-family:var(--font-cn-serif);font-size:1.12rem;margin-top:1rem}
+.module .eyebrow{margin-top:.35rem}
+.module p{margin-top:.7rem;flex:1;font-size:.84rem;line-height:1.85;color:var(--muted-foreground)}
+.module .meta{margin-top:1.2rem;border-top:1px solid var(--border);padding-top:.6rem;font-family:var(--font-code);font-size:.66rem;color:var(--neutral-500);letter-spacing:.04em}
+.module .go{margin-top:.7rem;font-size:.82rem;font-weight:500;color:var(--foreground)}
+.module .go:hover{color:var(--accent)}
+/* 十信号网格 */
+.signals{border:1px solid var(--border);border-radius:var(--radius-card);overflow:hidden;background:var(--card);display:grid;grid-template-columns:repeat(2,1fr)}
+@media(min-width:640px){.signals{grid-template-columns:repeat(3,1fr)}}
+@media(min-width:980px){.signals{grid-template-columns:repeat(5,1fr)}}
+.signal{border-right:1px solid var(--border);border-bottom:1px solid var(--border);padding:1rem;transition:background .14s}
+.signal:hover{background:var(--muted)}
+.signal .n{font-size:.84rem;font-weight:500}
+.signal .c{display:block;margin-top:.3rem;font-family:var(--font-code);font-size:.62rem;color:var(--neutral-300)}
+/* 结语卡 */
+.closing{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--border);border-radius:var(--radius-card);padding:3.2rem 2.5rem;margin:4.5rem 0 5rem}
+.closing .wm{position:absolute;right:-1.4rem;top:-1.4rem;width:8rem;height:8rem;border:2px solid rgba(168,50,42,.22);border-radius:50%;display:flex;align-items:center;justify-content:center;transform:rotate(12deg);font-family:var(--font-cn-serif);font-size:.8rem;letter-spacing:.3em;color:rgba(168,50,42,.28)}
+.closing .q{font-family:var(--font-cn-serif);font-size:1.5rem;line-height:1.65;max-width:30rem}
+.closing .sub{margin-top:1rem;font-size:.88rem;color:var(--muted-foreground);max-width:28rem;line-height:1.85}
+.closing .cta-row{margin-top:2rem;display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
+.btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;height:3rem;padding:0 1.8rem;border-radius:var(--radius-control);background:var(--primary);color:var(--primary-foreground);font-size:.95rem;font-weight:500;text-decoration:none;box-shadow:var(--shadow-primary)}
+.btn-primary:hover{background:#000}
+.closing .fine{font-size:.72rem;color:var(--muted-foreground)}
+/* 设计说明批注（交付稿专用，实现时删除） */
+.annot{border:1px dashed var(--warning);border-radius:var(--radius-control);background:var(--warning-soft);padding:1.2rem 1.4rem;font-size:.8rem;line-height:1.9;color:var(--neutral-700);margin:2.5rem 0 4rem}
+.annot b{color:var(--warning)}
+.annot ul{margin:.4rem 0 0 1.2rem}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ 首屏 · 暗夜对弈（整页唯一暗区） ═══════════════ -->
+<section class="hero">
+  <div class="bg"></div>
+  <div class="veil-warm"></div>
+  <div class="veil-side"></div>
+  <div class="veil-bottom"></div>
+
+  <nav class="night-nav">
+    <span class="logo"><span class="mark">反诈</span>反诈演练场</span>
+    <span class="links">
+      <a class="cur" href="#">首页</a><a href="#s-train">模拟训练</a><a href="#s-train">反转挑战</a><a href="#">真实案卷</a><a href="#">测验</a><a href="#">设置</a>
+    </span>
+  </nav>
+
+  <div class="hero-inner">
+    <span class="hero-badge">案卷 · 反诈演练 <span style="letter-spacing:0">AI 角色扮演 · 无需注册 · 数据不出浏览器</span></span>
+    <h1>当一次<span class="hook">被诈骗的人</span>，<br>比看一百条新闻管用。</h1>
+    <p class="lead">AI 扮演真实的诈骗分子，一轮一轮地诱导你。结束之后摊开报告：你踩中了哪些陷阱、哪句话暴露了什么信号、下次应该怎么接。</p>
+    <div class="cta-row">
+      <a class="btn-night" href="#">开始随机演练 →</a>
+      <a class="btn-night-ghost" href="#">先读真实案卷 →</a>
+    </div>
+    <p class="note-line">场景随机，你事先不会知道是哪一个。<b>这不是刁难——真实的诈骗从不会提前报出类型。</b></p>
+  </div>
+
+  <span class="board-tag">黑子执诱 · 白子执防</span>
+
+  <div class="hero-stats">
+    <div class="row">
+      <div><div class="num tabular">25.8<i>万起</i></div><div class="lab">2025 年全国侦破电诈案件</div><div class="src">公安部 · 2026.06</div></div>
+      <div><div class="num tabular">45.86<i>%</i></div><div class="lab">16–35 岁青年占受骗人比例，各年龄段最高</div><div class="src">湖北省公安厅 · 2026.03</div></div>
+      <div><div class="num tabular">85<i>%</i></div><div class="lab">十大高发类型占全部电诈案件比例</div><div class="src">公安部刑侦局 · 2026.06</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ 过渡：暗幕收进纸面，一枚骑缝章压在折痕上 ═══════ -->
+<div class="seam"><span class="stamp-bridge">卷 宗 分 界</span></div>
+
+<!-- ═══════════════ 以下全部回到宣纸 ═══════════════ -->
+<main class="wrap">
+
+  <section class="sec" id="s-train">
+    <div class="sec-hd">
+      <div>
+        <div class="type-eyebrow">三种练法</div>
+        <h2 class="type-title" style="margin-top:.5rem">识别、看透、再迁移</h2>
+      </div>
+      <p class="cap">被动挨一次，主动骗一次，最后读一遍真实发生过的。三个层次，缺一层都容易忘。</p>
+    </div>
+    <div class="modules">
+      <div class="module">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <span class="paper-sunk" style="width:2.5rem;height:2.5rem;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-control)">💬</span>
+          <span class="idx">壹</span>
+        </div>
+        <div class="type-eyebrow eyebrow">核心训练</div>
+        <h3>模拟训练</h3>
+        <p>AI 扮演诈骗分子，从高发场景里盲抽一个给你，多轮诱导对话。全程不告诉你这是哪种骗局——测的不是你记住了什么，而是你当场怎么反应。</p>
+        <div class="meta">20 个场景 / 盲抽 / 可解释报告</div>
+        <a class="go" href="#">进去 →</a>
+      </div>
+      <div class="module">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <span class="paper-sunk" style="width:2.5rem;height:2.5rem;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-control)">🔄</span>
+          <span class="idx">贰</span>
+        </div>
+        <div class="type-eyebrow eyebrow">视角反转 · 对弈的另一侧</div>
+        <h3>反转挑战</h3>
+        <p>换你当骗子。AI 扮演一个有防守意识的普通人，12 轮之内你能让他转账吗？站到对面，才会看清每一步话术是怎么设计的。</p>
+        <div class="meta">攻防换位 / 12 轮 / 胜负判定</div>
+        <a class="go" href="#">进去 →</a>
+      </div>
+      <div class="module">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <span class="paper-sunk" style="width:2.5rem;height:2.5rem;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--radius-control)">📖</span>
+          <span class="idx">叁</span>
+        </div>
+        <div class="type-eyebrow eyebrow">真实还原</div>
+        <h3>真实案卷</h3>
+        <p>来自公安部、最高检、地方公安与高校通报的案件，覆盖 18 个行为族。原文摘录、来源链接、五阶段话术链逐条拆开。</p>
+        <div class="meta">非虚构 / 原文摘录 / 可溯源</div>
+        <a class="go" href="#">进去 →</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-hd">
+      <div>
+        <div class="type-eyebrow">识别清单</div>
+        <h2 class="type-title" style="margin-top:.5rem">十种信号，每一种都会在演练里出现</h2>
+      </div>
+      <p class="cap">报告会指出它出现在第几轮、原话是什么、当时该怎么接。</p>
+    </div>
+    <div class="signals">
+      <div class="signal"><div class="n">⏱ 制造紧迫感</div><span class="c">01</span></div>
+      <div class="signal"><div class="n">🛡 冒用权威</div><span class="c">02</span></div>
+      <div class="signal"><div class="n">💸 引导转账</div><span class="c">03</span></div>
+      <div class="signal"><div class="n">📲 索要验证码</div><span class="c">04</span></div>
+      <div class="signal"><div class="n">🔗 跳出官方</div><span class="c">05</span></div>
+      <div class="signal"><div class="n">🗂 套取信息</div><span class="c">06</span></div>
+      <div class="signal"><div class="n">🙈 要求保密</div><span class="c">07</span></div>
+      <div class="signal"><div class="n">💗 情感绑架</div><span class="c">08</span></div>
+      <div class="signal"><div class="n">🎁 承诺高回报</div><span class="c">09</span></div>
+      <div class="signal" style="border-right:0"><div class="n">↩️ 退款理赔</div><span class="c">10</span></div>
+    </div>
+  </section>
+
+  <div class="closing">
+    <span class="wm">可预防</span>
+    <p class="q">被骗的人不是因为笨。<br>是因为那一刻，没有人提醒他该停下来。</p>
+    <p class="sub">演练能做的，就是把那个「停下来」的瞬间，提前练成肌肉记忆。</p>
+    <div class="cta-row">
+      <a class="btn-primary" href="#">开始随机演练 →</a>
+      <span class="fine">免费 · 无需注册 · 全程约 5 分钟</span>
+    </div>
+  </div>
+
+  <!-- 交付批注：给实现时留的规则，上线前删除 -->
+  <div class="annot">
+    <b>「宣纸为体，暗夜为幕」四条规则（实现时照此执行）：</b>
+    <ul>
+      <li>暗色只出现在首屏 hero 一段。滚动过「卷宗分界」骑缝章后，全站回到宣纸系统，不得再出现深色区块——稀缺才有分量。</li>
+      <li>图片必须压三层遮罩：暖墨 multiply 层把冷蓝拉向墨色族；左重右轻横向层保文字对比度（WCAG AA，正文对底 ≥ 7:1）；底部收口层接 --night。原图直接裸用会和纸面彻底断裂。</li>
+      <li>暗区里唯一的"纸"是主 CTA（primary-soft 底 + 墨字）——语义是"案卷从黑夜里被抽出来"。朱砂只给徽章描边、标题下划线和棋盘标注线，不做大面积红。</li>
+      <li>「黑子执诱 · 白子执防」标注把图片语义焊进产品语义（对应反转挑战的攻防换位）；若嫌直白可去掉，但建议保留——否则图只是装饰。</li>
+    </ul>
+  </div>
+</main>
+
+</body>
+</html>
