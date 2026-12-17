@@ -6,12 +6,15 @@ export function ProgressBar({
   total,
   label,
   showCount = true,
+  valueText,
   className,
 }: {
   current: number;
   total: number;
   label?: string;
   showCount?: boolean;
+  /** 读屏用的语义进度，如「第 3 / 10 题」。 */
+  valueText?: string;
   className?: string;
 }) {
   const safeTotal = Math.max(1, total);
@@ -27,6 +30,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={safeTotal}
         aria-valuenow={done}
+        aria-valuetext={valueText}
         aria-label={label ?? '进度'}
         className="relative h-1 flex-1 overflow-hidden rounded-[var(--radius)] bg-[var(--night-2)]"
       >

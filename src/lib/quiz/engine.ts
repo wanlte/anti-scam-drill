@@ -11,15 +11,23 @@ export interface BuiltQuiz {
   questions: BuiltQuestion[];
 }
 
-export interface QuizAnswer {
+/**
+ * 作答载荷：单选沿用 optionIndex（旧调用零改动），多选传 optionIndices。
+ * shuffledOptions 中的下标；选项乱序不改变 score 语义。
+ */
+export type QuizAnswer = {
   questionId: string;
-  /** shuffledOptions 中的下标 */
-  optionIndex: number;
-}
+} & (
+  | { optionIndex: number; optionIndices?: never }
+  | { optionIndex?: never; optionIndices: number[] }
+);
 
 export interface GradedQuestion {
   questionId: string;
+  /** 单选为所选下标；多选为首个所选下标（保留旧读侧语义） */
   chosenIndex: number;
+  /** 多选时为全部所选下标 */
+  chosenIndices?: number[];
   chosenScore: number;
   gained: number;
   maxScore: number;
@@ -95,6 +103,8 @@ export function buildQuiz(
     picked.push(...rest.slice(0, target - picked.length));
   }
 
+  // 选项对象整体乱序，score 随对象移动；多选题的正确项由 score > 0 标记，
+  // 因此下标变化不影响 answer 映射（kind 也随题目展开保留）。
   const questions = picked.map(q => ({
     ...q,
     shuffledOptions: shuffle(q.options, rand),
@@ -102,16 +112,50 @@ export function buildQuiz(
   return { questions };
 }
 
-/** 评分：answers 与组卷按 questionId 对齐 */
+/** 评分：answers 与组卷按 questionId 对齐；单选满分 3，多选按比例折算仍满分 3。 */
 export function gradeQuiz(quiz: BuiltQuiz, answers: readonly QuizAnswer[]): QuizGrade {
-  const answerMap = new Map(answers.map(a => [a.questionId, a.optionIndex]));
+  const answerMap = new Map<string, number[]>();
+  for (const answer of answers) {
+    const raw = answer.optionIndices ?? (answer.optionIndex === undefined ? [] : [answer.optionIndex]);
+    // 去重并丢弃越界下标，防止重复勾选多选同一项造成刷分。
+    const indices = [...new Set(raw)].filter(i => Number.isInteger(i) && i >= 0);
+    answerMap.set(answer.questionId, indices);
+  }
+
   const details: GradedQuestion[] = [];
   let score = 0;
 
   for (const q of quiz.questions) {
-    const chosenIndex = answerMap.get(q.id) ?? -1;
-    const chosen = chosenIndex >= 0 ? q.shuffledOptions[chosenIndex] : undefined;
-    const chosenScore = chosen?.score ?? 0;
+    const indices = (answerMap.get(q.id) ?? []).filter(i => i < q.shuffledOptions.length);
+    const chosenIndex = indices[0] ?? -1;
+
+    if (q.kind === 'multiple') {
+      const correctCount = q.shuffledOptions.filter(o => o.score > 0).length;
+      const hits = indices.reduce((n, i) => n + (q.shuffledOptions[i].score > 0 ? 1 : 0), 0);
+      const wrong = indices.length - hits;
+      const gained = correctCount === 0
+        ? 0
+        : Math.max(
+            0,
+            Math.min(
+              MAX_SCORE_PER_QUESTION,
+              Math.round((MAX_SCORE_PER_QUESTION * (hits - wrong)) / correctCount),
+            ),
+          );
+      score += gained;
+      details.push({
+        questionId: q.id,
+        chosenIndex,
+        chosenIndices: indices,
+        chosenScore: gained,
+        gained,
+        maxScore: MAX_SCORE_PER_QUESTION,
+      });
+      continue;
+    }
+
+    // 单选（含未声明 kind 的旧 SJT 题库）：沿用原逻辑，行为零变化。
+    const chosenScore = q.shuffledOptions[chosenIndex]?.score ?? 0;
     score += chosenScore;
     details.push({
       questionId: q.id,

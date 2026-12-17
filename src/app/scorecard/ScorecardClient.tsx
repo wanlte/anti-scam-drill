@@ -11,6 +11,7 @@ import { buildReport } from '@/lib/score/metrics';
 import { SIGNALS, SIGNAL_MAP } from '@/data/signals';
 import { getScenario } from '@/data/scenarios';
 import { EVIDENCE_CASES } from '@/data/cases';
+import { SJT_QUESTIONS } from '@/data/sjtQuestions';
 import { loadDifficultyHistory } from '@/lib/gamification/dynamicDifficulty';
 import { getReverseCaseBrief } from '@/lib/engine/reverse';
 import { loadReverseHistory, type ReverseHistoryRecord } from '@/lib/reverseStorage';
@@ -43,6 +44,7 @@ const PHASE_LABEL: Record<QuizPhase, string> = {
   pre: '测试卷（前测）',
   post: '后测',
   retention: '7 日留存',
+  practice: '再练卷',
 };
 
 const VIEW_ITEMS = [
@@ -679,7 +681,7 @@ function DeltaTab({
             前测已量到 <span className="tabular text-[var(--moon)]">{prePct}%</span>。同一套情境题再答一遍，才有前后可比的两个分数——而且同一卷只量一次，别跳过。
           </p>
         </NightCard>
-        <QuizRunner phase="post" label="后测" onComplete={onRefresh} />
+        <QuizRunner phase="post" label="后测" bank={SJT_QUESTIONS} onComplete={onRefresh} />
       </div>
     );
   }
@@ -916,7 +918,7 @@ function CurveTab({
               <p className="mb-4 text-sm text-[var(--moon-dim)]">
                 距后测已满 7 天。用同一套情境题再答一遍——这是第三点，不是重复前两次。
               </p>
-              <QuizRunner phase="retention" label="7 日留存" onComplete={onRefresh} />
+              <QuizRunner phase="retention" label="7 日留存" bank={SJT_QUESTIONS} onComplete={onRefresh} />
             </>
           ) : (
             <p className="text-sm text-[var(--moon-dim)]">
@@ -1135,7 +1137,12 @@ function CurveExportButton({
     ctx.stroke();
     const yOf = (p: number) => 330 - (Math.max(0, Math.min(100, p)) / 100) * 220;
     const xOf: Record<string, number> = { pre: 170, post: 330, retention: 490 };
-    const labels: Record<QuizPhase, string> = { pre: '前测', post: '后测', retention: '留存' };
+    const labels: Record<QuizPhase, string> = {
+      pre: '前测',
+      post: '后测',
+      retention: '留存',
+      practice: '再练',
+    };
     (['pre', 'post', 'retention'] as QuizPhase[]).forEach(phase => {
       ctx.fillStyle = '#5e6f8a';
       ctx.font = '12px system-ui, "PingFang SC", sans-serif';

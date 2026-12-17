@@ -52,6 +52,8 @@ export function latestByPhase(results: SjtResult[]): Record<QuizPhase, SjtResult
     pre: results.find(r => r.phase === 'pre') ?? null,
     post: results.find(r => r.phase === 'post') ?? null,
     retention: results.find(r => r.phase === 'retention') ?? null,
+    // practice 只作历史记录，不进入三点曲线；补键仅为满足 QuizPhase 的穷尽类型。
+    practice: results.find(r => r.phase === 'practice') ?? null,
   };
 }
 

@@ -197,7 +197,8 @@ export interface PsychologySnapshot {
 
 // ========= SJT 情景判断测验（WP12 教育有效性证据链）=========
 
-export type QuizPhase = 'pre' | 'post' | 'retention';
+/** practice = 再练一卷：写同一 quiz 存储桶，但不作为前测基线参与前后对比。 */
+export type QuizPhase = 'pre' | 'post' | 'retention' | 'practice';
 
 export interface SjtOption {
   text: string;
@@ -215,6 +216,8 @@ export interface SjtQuestion {
   options: SjtOption[];
   /** 作答完成后展示的解析 */
   explain: string;
+  /** 题型：缺省视为单选，旧 SJT 题库无需改动 */
+  kind?: 'single' | 'multiple';
 }
 
 export interface SjtResult {
