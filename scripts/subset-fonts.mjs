@@ -53,6 +53,9 @@ const specs = [
   { key: 'inter-latin', source: 'InterVariable.woff2', subset: false, family: 'XuanYi Inter', weight: '100 900', display: 'swap' },
   { key: 'inter-latin-700', source: 'InterVariable-700.woff2', subset: false, family: 'XuanYi Inter', weight: '700', display: 'swap' },
   { key: 'noto-sans-sc-subset', source: 'NotoSansCJK-SC-subset.woff2', subset: false, family: 'XuanYi Noto Sans SC', weight: '400', display: 'swap' },
+  // 得意黑（中文标题）：官方 Oblique 版字形自带倾斜，声明为 normal 让默认标题直接命中该字形；
+  // @fontsource 已子集化 WOFF2，直接哈希改名入库。
+  { key: 'smiley-sans-subset', source: 'SmileySans-Oblique.otf', subset: false, family: 'XuanYi Smiley Sans', weight: '400', display: 'optional' },
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });
@@ -86,22 +89,11 @@ for (const spec of specs) {
   font-family: '${spec.family}';
   src: url('/fonts/${outName}') format('woff2');
   font-weight: ${spec.weight};
-  font-style: normal;
+  font-style: ${spec.style ?? 'normal'};
   font-display: ${spec.display};
 }`);
   console.log(`[ok] ${outName} ${Math.round(readFileSync(outPath).length / 1024)}KB`);
 }
-
-// 得意黑（中文标题）：GitHub release 与 npm 均不可达时按 R1 降级为本地系统字体栈，
-// 保留 family 名与 font-display: optional（加载不到不影响阅读）。
-faces.push(`@font-face {
-  font-family: 'XuanYi Smiley Sans';
-  src: local('Smiley Sans'), local('得意黑'), local('Source Han Sans CN');
-  font-weight: 400;
-  font-style: normal;
-  font-display: optional;
-}`);
-console.log('[fallback] XuanYi Smiley Sans -> local() system stack (source font unavailable)');
 
 writeFileSync(GENERATED_CSS, faces.join('\n\n') + '\n', 'utf8');
 console.log(`[ok] ${GENERATED_CSS}`);

@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'XuanYi Inter';
-  src: url('/fonts/inter-latin.2b96105d.woff2') format('woff2');
+  src: url('/fonts/inter-latin.7857581b.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
@@ -8,7 +8,7 @@
 
 @font-face {
   font-family: 'XuanYi Inter';
-  src: url('/fonts/inter-latin-700.c04be744.woff2') format('woff2');
+  src: url('/fonts/inter-latin-700.69b05d8c.woff2') format('woff2');
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -16,7 +16,7 @@
 
 @font-face {
   font-family: 'XuanYi Noto Sans SC';
-  src: url('/fonts/noto-sans-sc-subset.fb1d2b18.woff2') format('woff2');
+  src: url('/fonts/noto-sans-sc-subset.7d2aa416.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -24,7 +24,7 @@
 
 @font-face {
   font-family: 'XuanYi Smiley Sans';
-  src: local('Smiley Sans'), local('得意黑'), local('Source Han Sans CN');
+  src: url('/fonts/smiley-sans-subset.4a428e77.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: optional;
