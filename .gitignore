@@ -53,3 +53,10 @@ temp-reference.html
 skills-lock.json
 .agents/
 *.bak
+
+# 字体源文件（临时下载，不入库；产物在 public/fonts/）
+design/fonts-src/*.woff2
+design/fonts-src/*.otf
+design/fonts-src/*.ttf
+design/fonts-src/_tmp/
+design/fonts-src/chars.txt

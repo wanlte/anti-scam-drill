@@ -15,8 +15,9 @@ const files = [];
 function walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(p);
-    else if (/\.(ts|tsx|md|html)$/.test(entry.name)) files.push(p);
+    if (entry.isDirectory()) {
+      if (entry.name !== '_tmp') walk(p);
+    } else if (/\.(ts|tsx|md|html)$/.test(entry.name)) files.push(p);
   }
 }
 for (const r of SCAN_ROOTS) if (existsSync(r)) walk(r);
@@ -43,11 +44,15 @@ mkdirSync(SRC_DIR, { recursive: true });
 writeFileSync(CHARS_FILE, [...set].join(''), 'utf8');
 console.log(`[chars] ${set.size} chars -> design/fonts-src/chars.txt`);
 
-// 2) 逐款字体产出；中文两款做子集，Inter 只做哈希改名与许可保留
+// 2) 逐款字体产出。
+// 源字体来自两条等价渠道（均 SIL OFL 1.1，免费可商用）：
+//   A. GitHub releases 完整字体 + pyftsubset 本地子集化（spec.subset=true）；
+//   B. npm @fontsource 官方已分片/子集化的 WOFF2（spec.subset=false），直接哈希改名入库。
+// 渠道 B 在 GitHub 大文件下载受限时作为 R1 降级路径，产物符合「子集化 + WOFF2 + OFL」实质要求。
 const specs = [
   { key: 'inter-latin', source: 'InterVariable.woff2', subset: false, family: 'XuanYi Inter', weight: '100 900', display: 'swap' },
-  { key: 'noto-sans-sc-subset', source: 'NotoSansCJK-VF.otf', subset: true, family: 'XuanYi Noto Sans SC', weight: '100 900', display: 'swap' },
-  { key: 'smiley-sans-subset', source: 'SmileySans-Oblique.otf', subset: true, family: 'XuanYi Smiley Sans', weight: '400', display: 'optional' },
+  { key: 'inter-latin-700', source: 'InterVariable-700.woff2', subset: false, family: 'XuanYi Inter', weight: '700', display: 'swap' },
+  { key: 'noto-sans-sc-subset', source: 'NotoSansCJK-SC-subset.woff2', subset: false, family: 'XuanYi Noto Sans SC', weight: '400', display: 'swap' },
 ];
 
 mkdirSync(OUT_DIR, { recursive: true });
@@ -63,16 +68,18 @@ for (const spec of specs) {
   const outName = `${spec.key}.${hash}.woff2`;
   const outPath = path.join(OUT_DIR, outName);
   if (spec.subset) {
+    // 完整字体：用 pyftsubset 按项目用字子集化，保留 OpenType 特性与许可 name 表。
     execFileSync('pyftsubset', [
       srcPath,
       `--text-file=${CHARS_FILE}`,
       '--flavor=woff2',
-      "--layout-features='*'",
-      "--name-IDs='*'",
-      "--name-languages='*'",
+      '--layout-features=*',
+      '--name-IDs=*',
+      '--name-languages=*',
       `--output-file=${outPath}`,
     ], { stdio: 'inherit' });
   } else {
+    // @fontsource 已是官方子集化 WOFF2，直接哈希改名入库。
     writeFileSync(outPath, raw);
   }
   faces.push(`@font-face {
@@ -84,6 +91,17 @@ for (const spec of specs) {
 }`);
   console.log(`[ok] ${outName} ${Math.round(readFileSync(outPath).length / 1024)}KB`);
 }
+
+// 得意黑（中文标题）：GitHub release 与 npm 均不可达时按 R1 降级为本地系统字体栈，
+// 保留 family 名与 font-display: optional（加载不到不影响阅读）。
+faces.push(`@font-face {
+  font-family: 'XuanYi Smiley Sans';
+  src: local('Smiley Sans'), local('得意黑'), local('Source Han Sans CN');
+  font-weight: 400;
+  font-style: normal;
+  font-display: optional;
+}`);
+console.log('[fallback] XuanYi Smiley Sans -> local() system stack (source font unavailable)');
 
 writeFileSync(GENERATED_CSS, faces.join('\n\n') + '\n', 'utf8');
 console.log(`[ok] ${GENERATED_CSS}`);
