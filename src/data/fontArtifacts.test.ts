@@ -18,4 +18,18 @@ describe('subset-fonts 产物约定', () => {
     expect(css).toContain('font-display: swap');
     expect(css).toMatch(/woff2/);
   });
+  it('body 字体栈：中文正文子集排在通用族之前（I1 回归）', () => {
+    const css = readFileSync(path.join(ROOT, 'src/app/globals.css'), 'utf8');
+    const body = css.match(/body\s*\{[\s\S]*?\}/);
+    expect(body).not.toBeNull();
+    const decl = body![0].match(/font-family:\s*([^;]+);/);
+    expect(decl).not.toBeNull();
+    const stack = decl![1];
+    const noto = stack.indexOf("'XuanYi Noto Sans SC'");
+    expect(noto).toBeGreaterThan(-1);
+    // 中文子集必须早于任何通用族，否则中文字形被系统字体先命中（document.fonts.check 假阳性）
+    for (const generic of ['-apple-system', 'system-ui', 'sans-serif']) {
+      expect(stack.indexOf(generic)).toBeGreaterThan(noto);
+    }
+  });
 });

@@ -6,7 +6,7 @@ import { loadReverseHistory } from '@/lib/reverseStorage';
 import { summarizeLatestReverse } from '@/lib/reverse/summarizeLatest';
 import { REVERSE_FIELD_COPY as C } from '@/data/marketingCopy';
 
-/** 末屏成绩：读最近一局反转演练，复用 ReverseOutcomeCard 的数据维度；空态只引导，不造假。 */
+/** 末屏成绩：读最近一局反转演练，数据维度对齐 V10：outcome 结论 + detail + 轮数/信号数/总局数/胜率；空态只引导，不造假。 */
 export function ScoreShowcase() {
   const [summary] = useMountState(() => summarizeLatestReverse(loadReverseHistory()), {
     outcome: 'empty',

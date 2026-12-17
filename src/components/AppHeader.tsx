@@ -28,7 +28,7 @@ const MOBILE_TABS = [
 
 export function AppHeader() {
   const pathname = usePathname();
-  const heroVisible = useHeroVisibility('home-hero');
+  const heroVisible = useHeroVisibility('home-hero', pathname);
   const lightHeader =
     pathname === '/reverse-field' || (pathname === '/' && !heroVisible);
   const isActive = (href: string) =>
