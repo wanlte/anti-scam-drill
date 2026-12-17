@@ -559,6 +559,51 @@
   }
 }
 
+/* ==========================================================================
+   演练场浅色风格（body.lv）：把暗夜档案四层换为暖白纸感，保留试卷照片主体与交互。
+   仅覆盖硬编码的暗色渐变与阴影；文字色走 token，已由 .lv 自动转浅。
+   ========================================================================== */
+.lv .exam-cover {
+  --exam-line-opacity: 0.5;
+  --exam-corner-opacity: 0.7;
+  background: var(--scene-canvas);
+}
+.lv .exam-cover__atmosphere { opacity: 0.04; filter: saturate(0.5) brightness(1.15); }
+/* 档案网格：暗底用亮线，暖白底改用淡墨线 */
+.lv .exam-cover::before {
+  background-image:
+    linear-gradient(to right, rgba(22, 21, 27, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(22, 21, 27, 0.045) 1px, transparent 1px);
+}
+/* 暗角改暖光池：中心亮、边缘淡收，不再压黑 */
+.lv .exam-cover::after {
+  background-image:
+    radial-gradient(120% 90% at 50% 30%, transparent 30%, rgba(234, 231, 225, 0.55)),
+    radial-gradient(ellipse 55% 48% at 68% 42%, rgba(212, 169, 78, 0.12), rgba(212, 169, 78, 0.03) 45%, transparent 72%);
+}
+.lv .exam-cover__frame {
+  background: var(--scene-surface);
+  box-shadow: 0 16px 34px -20px rgba(40, 30, 80, 0.28), 0 0 0 1px var(--ux-line);
+}
+.lv .exam-cover__photo-wrap { background: var(--scene-sunken); }
+.lv .exam-cover__chip {
+  box-shadow: 0 8px 20px -8px rgba(138, 99, 20, 0.45);
+}
+/* 已启封态描边 CTA：浅底上用白底金边 */
+.lv .exam-cover--opened .exam-cover__chip {
+  background: var(--scene-surface);
+  box-shadow: 0 6px 16px -10px rgba(40, 30, 80, 0.3);
+}
+@media (hover: hover) and (pointer: fine) {
+  .lv .exam-cover__target:hover .exam-cover__frame {
+    box-shadow: 0 22px 40px -20px rgba(40, 30, 80, 0.32), 0 0 0 1px rgba(138, 99, 20, 0.5);
+  }
+}
+.lv .exam-cover__target[data-pressed='true'] .exam-cover__frame,
+.lv .exam-cover__target:active .exam-cover__frame {
+  box-shadow: 0 8px 18px -10px rgba(40, 30, 80, 0.3), 0 0 0 1px var(--ux-line-2);
+}
+
 /* ---------- reduced-motion：去位移/旋转/缩放/光晕扩散 ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -578,6 +623,12 @@
     transform: none;
     filter: none;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  }
+  .lv .exam-cover__target:hover .exam-cover__frame,
+  .lv .exam-cover__target[data-pressed='true'] .exam-cover__frame,
+  .lv .exam-cover__target:active .exam-cover__frame,
+  .lv .exam-cover__target:focus-visible .exam-cover__frame {
+    box-shadow: 0 12px 28px -18px rgba(40, 30, 80, 0.3);
   }
 
   .exam-cover__target:hover .exam-cover__chip,

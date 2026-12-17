@@ -12,21 +12,24 @@ import './home-interactive.css';
 export default function HomePage() {
   return (
     <div className="pb-8">
-      <section id="home-hero" className="relative overflow-hidden border-b border-[var(--night-line)]">
+      <section id="home-hero" className="home-hero hd lv relative h-[calc(100svh-3.5rem)] min-h-[520px] w-full overflow-hidden border-b border-[var(--night-line)]">
         <Image
           src="/hero-duel.jpg"
           alt=""
           fill
           priority
           sizes="100vw"
-          className="object-cover opacity-40"
+          className="home-hero__img object-cover"
         />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,var(--night-0)_10%,rgba(11,10,12,0.82)_52%,rgba(11,10,12,0.25))]" />
-        <div className="relative z-10 mx-auto max-w-5xl px-5 py-16 sm:py-24">
-          <p className="type-eyebrow">{HOME_COPY.heroEyebrow}</p>
-          <h1 className="type-display mt-4 max-w-[16ch] text-[var(--moon)]">{HOME_COPY.heroTitle}</h1>
-          <p className="type-lead mt-5 max-w-[40ch]">{HOME_COPY.heroLead}</p>
-          <SlideToDefense />
+        <div className="home-hero__veil absolute inset-0" />
+        {/* 文字绝对定位覆盖在整图上，垂直居中；图片按原始比例完整显示，上下都不裁切 */}
+        <div className="absolute inset-0 z-10 flex items-center">
+          <div className="mx-auto w-full max-w-5xl px-5">
+            <p className="type-eyebrow">{HOME_COPY.heroEyebrow}</p>
+            <h1 className="type-display mt-4 max-w-[16ch] text-[var(--moon)]">{HOME_COPY.heroTitle}</h1>
+            <p className="type-lead mt-5 max-w-[40ch]">{HOME_COPY.heroLead}</p>
+            <SlideToDefense />
+          </div>
         </div>
       </section>
 
@@ -46,8 +49,15 @@ export default function HomePage() {
         <section id="tips" className="scroll-mt-20 pt-16">
           <p className="type-eyebrow">{HOME_COPY.tipsEyebrow}</p>
           <h2 className="type-h2 mt-2 text-[var(--moon)]">{HOME_COPY.tipsTitle}</h2>
-          <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-[var(--moon-dim)]">
-            情绪层 7 条、资产层 3 条。输入关键词即时筛选，点开看命中这一格时该怎么做。
+          <p className="tips-lead mt-3 max-w-[64ch] text-sm leading-relaxed text-[var(--moon-dim)]">
+            <span className="tips-lead__line">
+              <span className="tips-lead__tag">重点</span>
+              情绪层 <b className="tips-lead__em">7 条</b>、资产层 <b className="tips-lead__em">3 条</b>，共十格，覆盖最常见的被骗瞬间。
+            </span>
+            <span className="tips-lead__line">
+              <span className="tips-lead__tag">方法</span>
+              输入关键词<b className="tips-lead__em">即时筛选</b>，点开命中那格，直接看<b className="tips-lead__em">该怎么做</b>。
+            </span>
           </p>
           <TipsSearch />
         </section>

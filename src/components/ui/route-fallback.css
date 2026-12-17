@@ -1,0 +1,130 @@
+/* 加载兜底卡片：视觉参照 Lucian UX/UI Prompt #090（MIT），品牌化适配。
+   配色只用 .hd 已定义的 --ux-* 暖白 token，不引入新变量，融入全站浅色体系。
+   状态由 .rf[data-s] 驱动：loading（加载中）/ slow（有点慢）/ error（没能打开）。 */
+
+.rf-wrap {
+  /* .hd 未定义 warn，此处就近补一个（Lucian #090 原生 token） */
+  --ux-warn: #D6731E;
+  /* 顶栏常驻 3.5rem，扣除后正好铺满视口，不顶出页脚 */
+  min-height: calc(100svh - 3.5rem);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--scene-canvas);
+}
+
+.rf {
+  position: relative;
+  width: 340px;
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: 30px;
+  background: var(--ux-surface);
+  box-shadow: 0 0 0 1px var(--ux-line), 0 30px 60px -36px var(--ux-shadow-strong);
+  overflow: hidden;
+  color: var(--ux-ink);
+  /* 快速导航时不闪：延迟淡入，只有加载真正持续一会儿才看得见 */
+  opacity: 0;
+  animation: rf-in .32s var(--ux-ease) .45s forwards;
+}
+@keyframes rf-in { to { opacity: 1; } }
+
+.rf-h { display: flex; align-items: center; gap: 10px; height: 38px; }
+.rf-h i {
+  width: 34px; height: 34px; border-radius: 11px;
+  display: grid; place-items: center;
+  background: var(--ux-surface-2); color: var(--ux-ink-2);
+}
+.rf-h i svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.rf-h b { font-size: 16px; font-weight: 850; letter-spacing: -.03em; }
+.rf-pill {
+  margin-left: auto; height: 26px; padding: 0 10px; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  color: var(--c); font-size: 12px; font-weight: 800; white-space: nowrap;
+  transition: color .35s, background-color .35s;
+}
+.rf-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+.rf-stage { position: relative; flex: 1; margin: 6px 0 12px; }
+
+.rf-plug { width: 220px; max-width: 100%; height: 70px; overflow: visible; display: block; margin: 0 auto; }
+.rf-cord { fill: none; stroke: var(--ux-ink-3); stroke-width: 4; stroke-linecap: round; }
+.rf-pr { stroke: var(--ux-ink-2); stroke-width: 4.5; stroke-linecap: round; }
+.rf-bd { fill: var(--ux-ink); }
+.rf-hole { stroke: var(--ux-surface); stroke-width: 3; stroke-linecap: round; }
+.rf-led { fill: var(--ux-mint); transition: fill .3s; }
+.rf-L, .rf-R { transition: transform .55s var(--ux-spring); }
+.rf-L { transform: translateX(16px); }
+.rf-R { transform: translateX(-4px); }
+
+/* 慢/失败：插头断开、红灯闪、火花 */
+.rf[data-s="slow"] .rf-L { transform: translateX(9px); animation: rf-jig .28s .5s ease-in-out infinite; }
+.rf[data-s="slow"] .rf-R { transform: translateX(-2px); }
+.rf[data-s="slow"] .rf-led { fill: var(--ux-warn); animation: rf-blink .5s steps(1) infinite; }
+.rf[data-s="error"] .rf-L { transform: translateX(-10px); }
+.rf[data-s="error"] .rf-R { transform: translateX(8px); }
+.rf[data-s="error"] .rf-led { fill: var(--ux-danger); }
+@keyframes rf-jig { 50% { transform: translateX(6px); } }
+@keyframes rf-blink { 50% { fill: var(--ux-surface-3); } }
+
+.rf-spark { stroke: var(--ux-warn); stroke-width: 2.6; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; }
+.rf[data-s="error"] .rf-spark,
+.rf[data-s="slow"] .rf-spark { animation: rf-zap .55s var(--ux-ease); }
+@keyframes rf-zap { 0% { opacity: 1; transform: scale(.4); } 60% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25); } }
+
+.rf-t { margin: 16px 0 0; font-size: 17px; font-weight: 850; letter-spacing: -.035em; text-align: center; }
+.rf-s { margin: 5px 0 0; font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--ux-ink-3); text-align: center; }
+
+.rf-at { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-size: 12.5px; font-weight: 750; color: var(--ux-ink-2); font-variant-numeric: tabular-nums; }
+.rf-dots { display: flex; gap: 4px; }
+.rf-dots i { width: 18px; height: 6px; border-radius: 3px; background: var(--ux-surface-3); transition: background-color .3s; }
+.rf-dots i.f { background: var(--ux-danger); }
+.rf-dots i.cur { background: var(--ux-warn); animation: rf-cur .7s ease-in-out infinite; }
+@keyframes rf-cur { 50% { opacity: .4; } }
+
+.rf-more {
+  display: flex; align-items: center; gap: 4px; height: 28px; margin: 10px auto 0;
+  padding: 0 8px; border: 0; border-radius: 8px;
+  background: transparent; font-size: 12px; font-weight: 750; color: var(--ux-ink-3);
+}
+.rf-more:hover { color: var(--ux-ink); background: var(--ux-surface-2); }
+.rf-more svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .3s var(--ux-ease); }
+.rf-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.rf-det { display: grid; grid-template-rows: 0fr; width: 100%; transition: grid-template-rows .35s var(--ux-ease); }
+.rf-more[aria-expanded="true"] + .rf-det { grid-template-rows: 1fr; }
+.rf-det > div { min-height: 0; overflow: hidden; }
+.rf-det code {
+  display: block; margin-top: 6px; padding: 10px 12px; border-radius: 12px;
+  background: var(--ux-surface-2); text-align: left;
+  font: 600 11.5px/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: var(--ux-ink-2); white-space: pre-wrap;
+}
+.rf-reset {
+  margin: 8px 0 0; padding: 4px 0; border: 0; background: none;
+  font-size: 12px; font-weight: 750; color: var(--ux-accent); text-decoration: underline; text-underline-offset: 3px;
+}
+
+.rf-go {
+  position: relative; display: flex; align-items: center; justify-content: center; gap: 9px;
+  height: 50px; border: 0; border-radius: 16px;
+  background: var(--ux-ink); color: var(--ux-page); font-size: 14.5px; font-weight: 760;
+  transition: transform .3s var(--ux-spring), opacity .3s;
+}
+.rf-go:active { transform: scale(.97); }
+.rf-go:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.rf-ring, .rf-reload { width: 20px; height: 20px; flex: none; }
+.rf-ring { transform: rotate(-90deg); animation: rf-spin .8s linear infinite; }
+.rf-ring circle { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.rf-ring circle:first-child { stroke: color-mix(in srgb, var(--ux-page) 25%, transparent); }
+.rf-ring circle + circle { stroke: var(--ux-page); stroke-dasharray: 28 72; }
+.rf-reload { fill: none; stroke: var(--ux-page); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes rf-spin { to { transform: rotate(270deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rf { opacity: 1; animation: none; }
+  .rf-L, .rf-R, .rf-spark, .rf-ring, .rf-dots i.cur { animation: none !important; }
+  .rf-go, .rf-pill { transition: none; }
+}

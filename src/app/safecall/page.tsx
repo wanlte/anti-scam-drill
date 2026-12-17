@@ -1,5 +1,6 @@
 import { PageShell } from '@/components/page-shell';
 import { SafecallClient } from './SafecallClient';
+import './safecall-cards.css';
 
 export const instant = false;
 

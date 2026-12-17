@@ -30,10 +30,14 @@ import { updateStatisticsFromSession, type ReverseStatistics } from '@/lib/gamif
 import { recordGameResult } from '@/lib/gamification/dynamicDifficulty';
 import { loadWinStreak, saveWinStreak } from '@/lib/gamification/winStreak';
 import { RANDOM_SENTINEL, pickRandomCivilianId } from '@/lib/randomPick';
+import { loadCustomCivilians } from '@/lib/personaStorage';
 import { isLLMEnabled } from '@/lib/llm/client';
 import { isConfigured, loadConfig } from '@/lib/settingsStorage';
 import { Button } from '@/components/ui/button';
 import { SessionProfileOverlay } from '@/components/profile/session-profile-overlay';
+import { PhoneFrame } from '@/components/phone/PhoneFrame';
+import { PhoneStage } from '@/components/phone/PhoneChat';
+import { PhoneStyleSheet } from '@/components/phone/PhoneStyle';
 
 const LOST_DANGER_THRESHOLD = 10;
 const MAX_TURNS = 12;
@@ -64,6 +68,9 @@ export function ReverseClient() {
   const [civilianId, setCivilianId] = useState('student-mei');
   // 用户手动选过画像（含「随机」）后，剧本推荐不再覆盖其选择
   const [civilianExplicit, setCivilianExplicit] = useState(false);
+  // 雷达抽定 / 自定义画像：内置 + 用户自定义；开战时用抽定值，不再二次随机。
+  const [drawnCivilianId, setDrawnCivilianId] = useState<string | null>(null);
+  const [customCivilians] = useMountState(loadCustomCivilians, [] as ReturnType<typeof loadCustomCivilians>);
   const [scenarioId, setScenarioId] = useState<string | null>(null); // 选中的剧本，null = 自由模式
   const [history, setHistory] = useMountState<ReverseHistoryRecord[]>(loadReverseHistory, []);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -81,7 +88,7 @@ export function ReverseClient() {
   const [statistics, setStatistics] = useState<ReverseStatistics | undefined>(undefined);
   const [winStreak, setWinStreak] = useState(loadWinStreak());
 
-  const civilian = getCivilianPersona(civilianId);
+  const civilian = getCivilianPersona(civilianId, customCivilians);
   const brief = started ? getReverseCaseBrief(session) : null;
   const isOver = session.outcome !== 'continuing';
 
@@ -282,16 +289,22 @@ export function ReverseClient() {
     const match = id ? REVERSE_SCENARIOS.find(s => s.id === id) : null;
     if (match?.civilianRecommend && !civilianExplicit && civilianId !== RANDOM_SENTINEL) {
       setCivilianId(match.civilianRecommend);
+      setDrawnCivilianId(null); // 剧本推荐改写了画像，清掉可能残留的雷达抽定值
     }
   };
 
   const startChallenge = () => {
     const selected = pendingScenarioId ? REVERSE_SCENARIOS.find(s => s.id === pendingScenarioId) : null;
     const family = pendingCaseMode === 'match-scenario' ? selected?.family : undefined;
-    // 随机身份在开战瞬间落定写入 session（含历史记录）；SSR 首屏占位（:47）仍走固定默认值不受影响
-    const resolvedCivilianId = civilianId === RANDOM_SENTINEL
-      ? pickRandomCivilianId(CIVILIAN_PERSONAS.map(p => p.id))
-      : civilianId;
+    // 随机身份优先用雷达已抽定值；未抽定时仍在开战瞬间落定（SSR 首屏占位走固定默认值不受影响）。
+    // 自定义画像 id 非内置，引擎/服务端 prompt 遇到未知 id 会回退默认（与演练场自定义画像一致的既有约定）。
+    const allCivilians = [...CIVILIAN_PERSONAS, ...customCivilians];
+    const knownIds = allCivilians.map(p => p.id);
+    const resolvedCivilianId = drawnCivilianId && knownIds.includes(drawnCivilianId)
+      ? drawnCivilianId
+      : civilianId === RANDOM_SENTINEL
+        ? pickRandomCivilianId(knownIds)
+        : civilianId;
     setSession(createReverseSession(family, undefined, resolvedCivilianId));
     // 哨兵必须在开战瞬间同步落定到 civilianId state：否则对话态顶栏/气泡头像
     // （getCivilianPersona(哨兵)→兜底[0]）与实际对战者不一致，且 :187 会把
@@ -352,6 +365,9 @@ export function ReverseClient() {
         onSelectScenario={selectScenario}
         civilianId={civilianId}
         onSelectCivilian={(id) => { setCivilianId(id); setCivilianExplicit(true); }}
+        drawnCivilianId={drawnCivilianId}
+        onDrawnCivilian={setDrawnCivilianId}
+        customCivilians={customCivilians}
         caseMode={pendingCaseMode}
         onCaseModeChange={setPendingCaseMode}
         onStart={startChallenge}
@@ -372,7 +388,12 @@ export function ReverseClient() {
     : null;
 
   return (
-    <div className="flex h-[calc(100dvh-121px)] flex-col bg-background md:h-[calc(100dvh-57px)]">
+    <div className="min-h-[calc(100dvh-57px)] bg-background py-4">
+      <PhoneStyleSheet />
+      <PhoneStage>
+        <div className="wb-phone-stage w-full" style={{ height: 720 }}>
+          <PhoneFrame tone="light" statusBarBg="#f4f2ee" screenBg="#f4f2ee" className="h-full">
+            <div className="flex h-full flex-col">
       <ChatTopBar
         civilian={civilian}
         mode={mode}
@@ -400,7 +421,7 @@ export function ReverseClient() {
       )}
 
       {/* 消息流 */}
-      <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
+      <div ref={scrollRef} className="wb-phone-scroll flex-1 space-y-5 overflow-y-auto px-4 py-5">
         {turns.length === 0 && (
           <div className="mx-auto max-w-md py-12 text-center">
             <p className="font-serif text-[15px] leading-[1.7]">先从「接触」开始。</p>
@@ -478,6 +499,10 @@ export function ReverseClient() {
           />
         </div>
       </div>
+            </div>
+          </PhoneFrame>
+        </div>
+      </PhoneStage>
 
       <ReverseHistoryDrawer open={historyOpen} onClose={() => setHistoryOpen(false)} history={history} />
 

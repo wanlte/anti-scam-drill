@@ -1,9 +1,14 @@
 'use client';
 
-import { Play } from 'lucide-react';
+import { useState } from 'react';
+import { Play, UserRound } from 'lucide-react';
 import { REVERSE_SCENARIOS, type ReverseScenario } from '@/data/reverseScenarios';
 import { CIVILIAN_PERSONAS, getCivilianPersona } from '@/data/personas';
 import { RANDOM_SENTINEL } from '@/lib/randomPick';
+import type { CivilianPersona } from '@/lib/types';
+import { RadarPersonaDraw } from '@/components/persona/RadarPersonaDraw';
+import '@/components/persona/radar-persona.css';
+import { CivilianPicker } from '@/components/CivilianPicker';
 import { ProfileCard } from '@/components/profile/profile-card';
 import { ScenarioProfileCard } from '@/components/profile/scenario-profile-card';
 import { Badge } from '@/components/ui/badge';
@@ -17,6 +22,11 @@ interface Props {
   onSelectScenario: (id: string | null) => void;
   civilianId: string;
   onSelectCivilian: (id: string) => void;
+  /** 雷达已抽取的普通人画像 id；开战时直接用它，不再二次随机 */
+  drawnCivilianId: string | null;
+  onDrawnCivilian: (id: string | null) => void;
+  /** 用户自定义普通人画像（来自 localStorage） */
+  customCivilians: CivilianPersona[];
   caseMode: 'random' | 'match-scenario';
   onCaseModeChange: (mode: 'random' | 'match-scenario') => void;
   onStart: () => void;
@@ -41,15 +51,21 @@ export function ReverseSetup({
   onSelectScenario,
   civilianId,
   onSelectCivilian,
+  drawnCivilianId,
+  onDrawnCivilian,
+  customCivilians,
   caseMode,
   onCaseModeChange,
   onStart,
 }: Props) {
+  const [civilianPickerOpen, setCivilianPickerOpen] = useState(false);
   const selected: ReverseScenario | null = selectedScenarioId
     ? REVERSE_SCENARIOS.find(s => s.id === selectedScenarioId) ?? null
     : null;
-  const civilian = getCivilianPersona(civilianId);
+  const civilian = getCivilianPersona(civilianId, customCivilians);
   const isRandomCivilian = civilianId === RANDOM_SENTINEL;
+  const allCivilians = [...CIVILIAN_PERSONAS, ...customCivilians];
+  const radarCandidates = allCivilians.map(p => ({ id: p.id, avatar: p.avatar, name: p.name }));
 
   function changeScenario(value: string) {
     if (!value) {
@@ -170,42 +186,67 @@ export function ReverseSetup({
             <RadioCards
               name="reverse-civilian"
               label="AI 普通人"
-              value={civilianId}
-              onChange={onSelectCivilian}
+              value={isRandomCivilian ? RANDOM_SENTINEL : (customCivilians.some(p => p.id === civilianId) ? '' : civilianId)}
+              onChange={(id) => {
+                if (id === '') { setCivilianPickerOpen(true); return; }
+                onDrawnCivilian(null);
+                onSelectCivilian(id);
+              }}
               options={[
                 {
                   value: RANDOM_SENTINEL,
                   label: '🎲 随机普通人',
-                  description: '开局时从 4 位普通人中抽定',
+                  description: '用雷达从全部普通人中抽取',
                 },
                 ...CIVILIAN_PERSONAS.map(p => ({
                   value: p.id,
                   label: `${p.avatar} ${p.name}`,
                   description: `弱点：${p.watchouts[0] ?? p.profile}`,
                 })),
+                ...customCivilians.map(p => ({
+                  value: p.id,
+                  label: `${p.avatar} ${p.name}`,
+                  description: `自定义 · ${p.profile}`,
+                })),
+                {
+                  value: '',
+                  label: '✍️ 自定义画像',
+                  description: '新建或选择你自己的普通人',
+                },
               ]}
               className="mt-4 sm:grid-cols-2"
             />
 
             {isRandomCivilian ? (
-              <ProfileCard
-                className="mt-3"
-                dense
-                avatar="🎲"
-                name="随机普通人"
-                role="AI 对手"
-                story="开战那一刻从 4 位普通人中抽定，身份与弱点不会提前固定。"
-              />
+              <div className="mt-4">
+                <RadarPersonaDraw
+                  candidates={radarCandidates}
+                  tone="danger"
+                  label="普通人画像"
+                  drawnId={drawnCivilianId}
+                  onDrawn={onDrawnCivilian}
+                />
+              </div>
             ) : (
               <ProfileCard
                 className="mt-3"
                 dense
                 avatar={civilian.avatar}
                 name={civilian.name}
-                role="AI 普通人"
+                role={customCivilians.some(p => p.id === civilianId) ? '自定义' : 'AI 普通人'}
                 story={`${civilian.profile} ${civilian.personality}`}
                 watchouts={civilian.watchouts}
                 catchphrases={civilian.catchphrases}
+                footer={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={<UserRound className="h-4 w-4" aria-hidden />}
+                    onClick={() => setCivilianPickerOpen(true)}
+                  >
+                    更换画像
+                  </Button>
+                }
               />
             )}
           </NightCard>
@@ -224,7 +265,11 @@ export function ReverseSetup({
               <div className="flex items-baseline justify-between gap-3 py-2">
                 <dt className="shrink-0 text-xs text-[var(--moon-dim)]">对手</dt>
                 <dd className="min-w-0 truncate text-right text-sm">
-                  {isRandomCivilian ? '随机 · 开局抽定' : civilian.name}
+                  {isRandomCivilian
+                    ? (drawnCivilianId
+                        ? `🎯 ${allCivilians.find(p => p.id === drawnCivilianId)?.name ?? '已抽定'}`
+                        : '随机 · 待抽取')
+                    : civilian.name}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-2">
@@ -255,6 +300,16 @@ export function ReverseSetup({
           </NightCard>
         </aside>
       </div>
+
+      <CivilianPicker
+        open={civilianPickerOpen}
+        onClose={() => setCivilianPickerOpen(false)}
+        value={civilianId}
+        onSelect={(id) => {
+          onDrawnCivilian(null);
+          onSelectCivilian(id);
+        }}
+      />
     </div>
   );
 }

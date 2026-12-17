@@ -1119,16 +1119,23 @@ function CurveExportButton({
     canvas.height = 420;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.fillStyle = '#070a12';
+    // 导出图跟随全站暖白浅色风格（演练场一致），与页面曲线同色系
+    const C = {
+      canvas: '#F4F2EE', surface: '#FFFFFF', ink: '#16151B', ink2: '#57535F',
+      meta: '#6B6773', line: 'rgba(22,21,27,.14)', gold: '#8A6314',
+    };
+    ctx.fillStyle = C.canvas;
     ctx.fillRect(0, 0, 640, 420);
-    ctx.fillStyle = '#e8eef7';
+    ctx.fillStyle = C.surface;
+    ctx.fillRect(24, 20, 592, 380);
+    ctx.fillStyle = C.ink;
     ctx.font = 'bold 24px "Songti SC", SimSun, Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText('反诈演练场 · 我的曲线', 320, 48);
-    ctx.fillStyle = '#9fb0c8';
+    ctx.fillStyle = C.meta;
     ctx.font = '13px system-ui, "PingFang SC", sans-serif';
     ctx.fillText('前测 → 后测 → 7 日留存（缺格留空，不补 0）', 320, 74);
-    ctx.strokeStyle = '#24344f';
+    ctx.strokeStyle = C.line;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(70, 100);
@@ -1144,13 +1151,13 @@ function CurveExportButton({
       practice: '再练',
     };
     (['pre', 'post', 'retention'] as QuizPhase[]).forEach(phase => {
-      ctx.fillStyle = '#5e6f8a';
+      ctx.fillStyle = C.meta;
       ctx.font = '12px system-ui, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(labels[phase], xOf[phase], 354);
     });
     const sorted = [...points].sort((a, b) => xOf[a.phase] - xOf[b.phase]);
-    ctx.strokeStyle = '#d4a94e';
+    ctx.strokeStyle = C.gold;
     ctx.lineWidth = 2;
     ctx.beginPath();
     let started = false;
@@ -1168,28 +1175,28 @@ function CurveExportButton({
     for (const p of sorted) {
       const x = xOf[p.phase];
       const y = yOf(p.percent);
-      ctx.fillStyle = '#d4a94e';
+      ctx.fillStyle = C.gold;
       ctx.beginPath();
       ctx.arc(x, y, 5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#e8eef7';
+      ctx.fillStyle = C.ink;
       ctx.font = '13px system-ui, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`${p.percent}%`, x, y - 12);
     }
     for (const m of missing) {
-      ctx.strokeStyle = '#5e6f8a';
+      ctx.strokeStyle = C.meta;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
       ctx.arc(xOf[m], 200, 12, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = '#5e6f8a';
+      ctx.fillStyle = C.meta;
       ctx.font = '12px system-ui, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('缺', xOf[m], 204);
     }
-    ctx.fillStyle = '#9fb0c8';
+    ctx.fillStyle = C.ink2;
     ctx.font = '13px system-ui, "PingFang SC", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(

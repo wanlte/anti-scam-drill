@@ -1,8 +1,39 @@
 /* 反转场专属样式。浅色 token 由 .lv（globals.css）提供，--ux-* 由 home-interactive.css 的 .hd 提供。
    本文件只负责布局与 #339 的排版细节，不重复定义颜色。 */
 
-.rf-hero { background: var(--night-0); }
+.rf-hero { background: var(--scene-canvas); color: var(--moon); }
 .rf-hero .type-eyebrow { color: var(--moon-faint); }
+
+/* ===== 整图铺满 + 右侧覆盖：同演练场构图，镜像到右侧放文字 ===== */
+/* 容器为视口高，桌面宽屏接近原图比例完整显示；窄屏按宽度覆盖时焦点偏左保住黑衣人物 */
+.rf-hero__img {
+  object-position: 32% center;
+  opacity: 0.92;
+}
+/* 右侧暖白遮罩承托文字：右实 → 左透，左侧黑白人物完整显现 */
+.rf-hero__veil {
+  background: linear-gradient(
+    90deg,
+    rgba(244, 242, 238, 0.12) 0%,
+    rgba(244, 242, 238, 0.62) 34%,
+    var(--scene-veil) 54%,
+    var(--scene-canvas) 78%,
+    var(--scene-canvas) 100%
+  );
+}
+/* 文字层：各节点用内联 animationDelay 依次渐显；fill-mode both 保证 delay 期间不可见 */
+.rf-reveal {
+  animation: rf-text-in 620ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes rf-text-in {
+  from { opacity: 0; transform: translateY(14px); filter: blur(3px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 全局 clamp 已把时长压到 0.01ms；这里再归零位移，避免残留 transform */
+  .rf-reveal { animation-name: none; opacity: 1; transform: none; filter: none; }
+}
 
 .rf-tactics,
 .rf-score { scroll-margin-top: 72px; }

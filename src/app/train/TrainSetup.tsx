@@ -13,6 +13,8 @@ import { buildDrillUrl, type DrillMode } from '@/lib/drill/config';
 import { useMountState } from '@/lib/hooks/useMountState';
 import { RANDOM_SENTINEL, resolveTrainPersonaId } from '@/lib/randomPick';
 import { PersonaPicker } from '@/components/PersonaPicker';
+import { RadarPersonaDraw } from '@/components/persona/RadarPersonaDraw';
+import '@/components/persona/radar-persona.css';
 import { ProfileCard } from '@/components/profile/profile-card';
 import { ScenarioProfileCard } from '@/components/profile/scenario-profile-card';
 import { Badge } from '@/components/ui/badge';
@@ -73,6 +75,9 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
   const [learnerId, setLearnerId] = useState(initial.learnerId ?? 'student');
   const [personaId, setPersonaId] = useState(initial.personaId ?? 'scenario-default');
   const [maxTurns, setMaxTurns] = useState(initial.maxTurns ?? 5);
+  // 雷达抽定的画像 id：随机模式下点「抽取」后落定到这里，start 时直接用它，不再二次随机。
+  // null 表示尚未抽取（或用户改选了具体画像/随机）。
+  const [drawnPersonaId, setDrawnPersonaId] = useState<string | null>(null);
   const [personaPickerOpen, setPersonaPickerOpen] = useMountState<boolean>(
     () => initial.openPersonaPicker ?? false,
     false,
@@ -93,11 +98,14 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
       : mode === 'random-visible' && initial.scenarioId && !initial.blind
         ? initial.scenarioId
         : pickRandomScenarioId();
-    const resolvedPersonaId = resolveTrainPersonaId(
-      personaId,
-      scammerPersonas.map(p => p.id),
-      { exclude: getDefaultPersona(scenarioId).id },
-    );
+    // 随机画像优先用雷达已抽定的 id；未抽定时才在开战那一刻落定（保持既有盲抽语义）。
+    const resolvedPersonaId = drawnPersonaId && scammerPersonas.some(p => p.id === drawnPersonaId)
+      ? drawnPersonaId
+      : resolveTrainPersonaId(
+        personaId,
+        scammerPersonas.map(p => p.id),
+        { exclude: getDefaultPersona(scenarioId).id },
+      );
     router.push(buildDrillUrl({
       mode,
       scenarioId,
@@ -204,29 +212,35 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
               title="对方的话术风格"
               value={
                 isRandomPersona
-                  ? '🎲 随机 · 开局抽定'
+                  ? (drawnPersonaId
+                      ? (mode === 'random-blind'
+                          ? '🔒 已锁定 · 报告揭晓'
+                          : `🎲 已抽中 · ${scammerPersonas.find(p => p.id === drawnPersonaId)?.name ?? ''}`)
+                      : '🎲 随机 · 待抽取')
                   : (effectivePersona?.name ?? scenarioDefault.name)
               }
             />
             {isRandomPersona ? (
-              <ProfileCard
-                className="mt-4"
-                dense
-                avatar="🎲"
-                name="随机画像"
-                role="话术风格"
-                story="点开始那一刻从全部画像中抽定。对话中你才会见到对方的姓名与语气。"
-                footer={
+              <div className="mt-4">
+                <RadarPersonaDraw
+                  candidates={scammerPersonas.map(p => ({ id: p.id, avatar: p.avatar, name: p.name }))}
+                  blind={mode === 'random-blind'}
+                  tone="gold"
+                  label="诈骗者画像"
+                  drawnId={drawnPersonaId}
+                  onDrawn={setDrawnPersonaId}
+                />
+                <div className="mt-3 flex flex-wrap gap-2">
                   <Button
                     variant="outline"
                     size="sm"
                     icon={<UserRound className="h-4 w-4" aria-hidden />}
                     onClick={() => setPersonaPickerOpen(true)}
                   >
-                    更换画像
+                    {drawnPersonaId ? '改用自选画像' : '自定义画像'}
                   </Button>
-                }
-              />
+                </div>
+              </div>
             ) : effectivePersona ? (
               <ProfileCard
                 className="mt-4"
@@ -304,7 +318,13 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
               <div className="flex items-baseline justify-between gap-3 py-2">
                 <dt className="shrink-0 text-xs text-[var(--moon-dim)]">对方</dt>
                 <dd className="min-w-0 truncate text-right text-sm">
-                  {isRandomPersona ? '🎲 随机 · 开局抽定' : (effectivePersona?.name ?? '场景默认')}
+                  {isRandomPersona
+                    ? (drawnPersonaId
+                        ? (mode === 'random-blind'
+                            ? '🔒 已锁定 · 报告揭晓'
+                            : `🎲 ${scammerPersonas.find(p => p.id === drawnPersonaId)?.name ?? '已抽定'}`)
+                        : '🎲 随机 · 待抽取')
+                    : (effectivePersona?.name ?? '场景默认')}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-3 py-2">
@@ -341,6 +361,7 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
                   setFixedScenario(SCENARIOS[0].id);
                   setLearnerId('student');
                   setPersonaId('scenario-default');
+                  setDrawnPersonaId(null);
                   setMaxTurns(5);
                 }}
               >
@@ -360,7 +381,10 @@ export default function TrainSetup({ initial }: { initial: TrainSetupInitial }) 
         open={personaPickerOpen}
         onClose={() => setPersonaPickerOpen(false)}
         value={personaId}
-        onSelect={setPersonaId}
+        onSelect={(id) => {
+          setPersonaId(id);
+          setDrawnPersonaId(null); // 选随机后需重新抽取；选具体画像则清除旧抽定值
+        }}
         defaultPersonaName={scenarioDefault.name}
         allowRandom
       />

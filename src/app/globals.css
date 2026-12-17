@@ -54,19 +54,30 @@
   --font-cn-sans: var(--font-cn-body);
   --font-code: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace,
     Consolas, "Noto Sans Mono", monospace;
+
+  /* Lucian 暖白场景色（全局）：与下方浅色板块同源，供“场”级 hero 统一取用。
+     命名用 scene-* 明确这是页面场景底，不覆盖玄弈 night/moon（深色功能页仍用原 token）。 */
+  --scene-canvas: #F4F2EE; /* 页面暖白底 */
+  --scene-surface: #FFFFFF; /* 卡片/承托面 */
+  --scene-raised: #F5F3EF; /* 抬升层 */
+  --scene-sunken: #EAE7E1; /* 凹陷/描边 */
+  --scene-ink: #16151B; /* 主文字 */
+  --scene-ink-2: #57535F; /* 次文字 */
+  --scene-ink-3: #6B6773; /* 元信息 */
+  --scene-veil: rgba(244, 242, 238, 0.92); /* 人物渐显的暖白遮罩 */
 }
 
 /* #339 浅色作用域：覆盖玄弈暗夜 token，使 NightCard/Disclosure 等既有组件自动转浅色。
    只作用于 .lv 容器与 scoped 浅色 header，不污染其他路由。 */
 .lv,
 header[data-header-theme='light'] {
-  --night-0: #F4F2EE;          /* 页面底 */
-  --night-1: #FFFFFF;          /* 卡片底 */
-  --night-2: #F5F3EF;          /* 抬升层 */
+  --night-0: var(--scene-canvas);     /* 页面底：统一取全局场景色 */
+  --night-1: var(--scene-surface);    /* 卡片底 */
+  --night-2: var(--scene-raised);     /* 抬升层 */
   --night-line: rgba(22, 21, 27, .14);
-  --moon: #16151B;             /* 主文字：字重 600–800 + 高明度 */
-  --moon-dim: #57535F;         /* 次文字：对比度 ≥4.5:1 */
-  --moon-faint: #6B6773;       /* 元信息：对比度 ≥4.85:1 */
+  --moon: var(--scene-ink);           /* 主文字：字重 600–800 + 高明度 */
+  --moon-dim: var(--scene-ink-2);     /* 次文字：对比度 ≥4.5:1 */
+  --moon-faint: var(--scene-ink-3);   /* 元信息：对比度 ≥4.85:1 */
   --gold: #8A6314;             /* 浅底上的链接色（CTA 在浅色区用 --ux-accent） */
   --gold-soft: #FBF3DE;
   --danger: #C4263F;
@@ -148,7 +159,8 @@ body {
   font-feature-settings: "halt" 1;
 }
 
-/* 全站背景：--night-0 实底 + 基准图 fixed 远景层（12–18%）+ 径向暗角 */
+/* 全站背景：body 挂 .lv → 暖白场景底。暗夜时期的全屏基准图与暗角移除，
+   改为极淡的暖色纸感远景，让各页 hero/卡片担当视觉主体（与演练场一致）。 */
 body::before {
   content: "";
   position: fixed;
@@ -156,8 +168,8 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background: url("/hero-duel.jpg") center top / cover no-repeat;
-  opacity: 0.16;
-  filter: saturate(0.85);
+  opacity: 0.05;
+  filter: saturate(0.6);
 }
 
 body::after {
@@ -168,9 +180,9 @@ body::after {
   pointer-events: none;
   background: radial-gradient(
     120% 90% at 50% 0%,
-    rgba(7, 10, 18, 0.2),
-    rgba(7, 10, 18, 0.55) 55%,
-    rgba(7, 10, 18, 0.92) 100%
+    rgba(244, 242, 238, 0.4),
+    rgba(244, 242, 238, 0.72) 55%,
+    rgba(244, 242, 238, 0.88) 100%
   );
 }
 
@@ -307,105 +319,6 @@ body::after {
     font-variant-numeric: tabular-nums;
     font-feature-settings: "tnum" 1;
   }
-
-  /* 求助页三卡入口：扇形错位，悬停/聚焦抬升置顶并展开信息 */
-  .entry-card-stack {
-    position: relative;
-    width: min(100%, 360px);
-    height: 340px;
-    margin-inline: auto;
-  }
-
-  .entry-card {
-    position: absolute;
-    top: 0;
-    left: 50%;
-    width: 200px;
-    height: 300px;
-    margin-left: -100px;
-    display: flex;
-    flex-direction: column;
-    padding: 1rem;
-    overflow: hidden;
-    color: var(--moon);
-    background: var(--night-1);
-    border: 1px solid var(--night-line);
-    border-radius: var(--radius);
-    box-shadow: inset 0 1px 0 rgba(232, 238, 247, 0.08);
-    transform: translateX(var(--card-x, 0px)) translateY(var(--card-y, 0px)) rotate(var(--card-rot, 0deg)) scale(0.97);
-    transform-origin: 50% 100%;
-    transition:
-      transform var(--dur-page) ease-out,
-      opacity var(--dur-shift) ease-out,
-      border-color var(--dur-shift) ease-out,
-      background-color var(--dur-shift) ease-out;
-    z-index: var(--card-z, 1);
-    text-decoration: none;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .entry-card[data-pos="left"] { --card-x: -52px; --card-y: 34px; --card-rot: -9deg; --card-z: 1; }
-  .entry-card[data-pos="center"] { --card-x: 0px; --card-y: 6px; --card-rot: -1deg; --card-z: 2; }
-  .entry-card[data-pos="right"] { --card-x: 52px; --card-y: 30px; --card-rot: 8deg; --card-z: 3; }
-
-  .entry-card-stack:hover .entry-card,
-  .entry-card-stack:focus-within .entry-card {
-    opacity: 0.58;
-  }
-
-  .entry-card-stack .entry-card:hover,
-  .entry-card-stack .entry-card:focus-visible,
-  .entry-card-stack .entry-card[data-pressed="true"] {
-    opacity: 1;
-    z-index: 10;
-    border-color: var(--gold);
-    background: var(--night-2);
-    transform: translateX(0px) translateY(-18px) rotate(0deg) scale(1.04);
-  }
-
-  .entry-card[data-tone="danger"]:hover,
-  .entry-card[data-tone="danger"]:focus-visible,
-  .entry-card[data-tone="danger"][data-pressed="true"] {
-    border-color: var(--danger);
-  }
-
-  .entry-card:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 2px;
-  }
-
-  .entry-card-reveal {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition:
-      grid-template-rows var(--dur-shift) ease-out,
-      opacity var(--dur-shift) ease-out;
-  }
-
-  .entry-card-reveal > span {
-    overflow: hidden;
-  }
-
-  .entry-card:hover .entry-card-reveal,
-  .entry-card:focus-visible .entry-card-reveal,
-  .entry-card[data-pressed="true"] .entry-card-reveal {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-
-  @media (max-width: 400px) {
-    .entry-card-stack { height: 320px; }
-    .entry-card { width: 176px; height: 286px; margin-left: -88px; padding: 0.875rem; }
-    .entry-card[data-pos="left"] { --card-x: -36px; }
-    .entry-card[data-pos="right"] { --card-x: 36px; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .entry-card,
-    .entry-card-reveal { transition: none; }
-  }
 }
 
 /* 落子淡入：短、准、不循环；默认静态可见，动画只负责入场 */
@@ -422,6 +335,85 @@ body::after {
 
 .reveal {
   animation: rise var(--dur-page) ease-out;
+}
+
+/* ===== Lucian #321：胶囊导航 + 弹性滑动指示块 + 色块覆盖转场 ===== */
+/* 胶囊轨道：浅/深两主题分别给透明灰底 */
+.nav-pill {
+  position: relative;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(22, 21, 27, 0.06);
+  /* display 交给 Tailwind 的 hidden/sm:flex 控制，两套导航互斥 */
+}
+header[data-header-theme='dark'] .nav-pill {
+  background: rgba(255, 255, 255, 0.08);
+}
+/* 滑动指示块：left/width 弹性过渡，激活项文字反色 */
+.nav-pill__marker {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  background: var(--moon);
+  pointer-events: none;
+  transition:
+    left 0.45s cubic-bezier(0.3, 1.3, 0.5, 1),
+    width 0.45s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.nav-pill__link {
+  position: relative;
+  z-index: 1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: var(--moon-dim);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: color 0.3s;
+}
+.nav-pill__link:hover {
+  color: var(--moon);
+}
+.nav-pill__link.is-on {
+  color: var(--night-0); /* 指示块为 --moon，文字取反色 */
+}
+
+/* 色块覆盖转场层：从下方升起盖住 → 揭开上移；显示目标页名 */
+.nav-cover {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #e2725b; /* Lucian #321 暖橙覆盖色 */
+  color: #fbf7f2;
+  font-size: clamp(30px, 7vw, 72px);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  pointer-events: none;
+  transform: translateY(101%);
+}
+.nav-cover__label {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s, transform 0.4s;
+}
+.nav-cover.is-cover {
+  transform: translateY(0);
+  transition: transform 0.5s cubic-bezier(0.7, 0, 0.2, 1);
+  pointer-events: auto;
+}
+.nav-cover.is-cover .nav-cover__label {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 0.25s;
+}
+.nav-cover.is-lift {
+  transform: translateY(-101%);
+  transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+  pointer-events: auto;
 }
 
 /* 尊重系统"减弱动态效果"设置：clamp 到 0.01ms（非 0，保证 transitionend 仍触发） */

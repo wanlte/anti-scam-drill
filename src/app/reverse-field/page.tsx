@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 export default function ReverseFieldPage() {
   return (
     <div className="hd lv pb-8">
+      <ReverseHero />
       <div className="mx-auto max-w-5xl px-5">
-        <ReverseHero />
         <TacticCarousel cards={TACTIC_CARDS} />
         <ScoreShowcase />
       </div>

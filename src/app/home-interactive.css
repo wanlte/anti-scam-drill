@@ -3,6 +3,29 @@
    --ux-* 变量作用域限制在 .hd 内，不污染全站「玄弈」暗夜 token；
    hero 深色水墨背景保持不变，形成「白瓷组件浮于暗底」的对比。 */
 
+/* 首页演练场 hero：整张对弈图铺满，左侧覆盖暖白遮罩放文字（同参考图构图）。
+   遮罩从左侧实色过渡到右侧透明：左侧文字区与下方 .lv 暖白板块同源、对比度达标，
+   右侧人物完整显现。反转场走另一种（右侧覆盖）布局，不复用本段。 */
+.home-hero {
+  background: var(--scene-canvas);
+  color: var(--moon); /* 浅色作用域下 --moon 为深色，type-lead 等继承项可读 */
+}
+.home-hero__img {
+  /* 容器为视口高，桌面宽屏接近原图比例完整显示；窄屏按宽度覆盖时焦点偏右保住白衣人物 */
+  object-position: 68% center;
+  opacity: 0.92; /* 整张图铺上去，不再羽化裁切 */
+}
+.home-hero__veil {
+  background: linear-gradient(
+    90deg,
+    var(--scene-canvas) 0%,
+    var(--scene-canvas) 22%,
+    var(--scene-veil) 46%,
+    rgba(244, 242, 238, 0.62) 66%,
+    rgba(244, 242, 238, 0.12) 100%
+  );
+}
+
 .hd {
   color-scheme: light;
   --ux-page: #F4F2EE;
@@ -362,6 +385,33 @@
 .hd-case:focus-visible .hd-case-arrow {
   stroke: var(--ux-accent);
   transform: translate(2px, -2px);
+}
+
+/* ============ tips 引导文案：重点 / 方法 两行标签 ============ */
+.tips-lead__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.tips-lead__line + .tips-lead__line {
+  margin-top: 5px;
+}
+.tips-lead__tag {
+  flex: none;
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ux-accent) 13%, transparent);
+  color: var(--ux-accent);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.tips-lead__em {
+  font-weight: 800;
+  color: var(--ux-ink);
+  background: linear-gradient(transparent 58%, color-mix(in srgb, var(--ux-mark) 55%, transparent) 58%);
 }
 
 /* ============ #429 搜索 + 防诈技巧 ============ */

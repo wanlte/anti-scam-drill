@@ -115,6 +115,15 @@ export function SlideToAction({
     if (!raf.current) raf.current = requestAnimationFrame(() => loop.current());
   }, [onRest, paint]);
 
+  // 提前预取目标路由，降低「跳过去没画面、要刷新才出现」的概率
+  useEffect(() => {
+    try {
+      router.prefetch(target);
+    } catch {
+      /* 预取失败不影响跳转，忽略 */
+    }
+  }, [router, target]);
+
   useEffect(() => {
     rm.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const measure = () => {
@@ -179,12 +188,12 @@ export function SlideToAction({
   };
 
   const onPointerUp = () => {
-    const d = drag.current;
-    if (!d) return;
-    const fling = d.vel * 160;
+    if (!drag.current) return;
     drag.current = null;
     thumbRef.current?.classList.remove('is-drag');
-    if (x.current + fling >= MAX.current * 0.9) go(MAX.current);
+    // 必须把滑块拖到轨道尽头才跳转；未到底一律回弹。
+    // 不再用「90% + 惯性甩动」提前触发，否则轻甩一下就会误跳。
+    if (x.current >= MAX.current - 1) go(MAX.current);
     else go(0);
   };
 
