@@ -1,7 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import './duel.css';
+
+// 稳定的函数引用，避免 useSyncExternalStore 每次渲染重新订阅。
+const subscribeNoop = () => () => {};
+const snapshotClient = () => true;
+const snapshotServer = () => false;
 
 /* 本页内容与设计完全取自 design/showcase/product-feature-demo.html。
    以原样 HTML + 原样脚本注入，保证 hover 人物强化/标注、点击转场、
@@ -15,8 +20,9 @@ export default function DuelPage() {
   // React 19 序列化时会规范化其中的空白/实体，客户端 hydration 比对 __html 字符串
   // 会因细微差异判定 mismatch 并丢弃整棵 DOM，导致下方区块动画状态丢失、页面坍塌。
   // 因此只在客户端挂载后注入：SSR 输出空容器，两端结构一致，不再触发比对。
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
+  // React 19：SSR 用 server 快照(false)渲染空容器，客户端挂载后用 client 快照(true)注入 HTML，
+  // 既避开 hydration mismatch，也不在 effect 里同步 setState。
+  const mounted = useSyncExternalStore(subscribeNoop, snapshotClient, snapshotServer);
 
   useEffect(() => {
     if (!mounted) return;

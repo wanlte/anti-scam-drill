@@ -1,0 +1,39 @@
+/* 反转场专属样式。浅色 token 由 .lv（globals.css）提供，--ux-* 由 home-interactive.css 的 .hd 提供。
+   本文件只负责布局与 #339 的排版细节，不重复定义颜色。 */
+
+.rf-hero { background: var(--night-0); }
+.rf-hero .type-eyebrow { color: var(--moon-faint); }
+
+.rf-tactics,
+.rf-score { scroll-margin-top: 72px; }
+
+.rf-card {
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--night-1);
+  box-shadow: inset 0 0 0 1px var(--night-line), 0 16px 32px -22px var(--ux-shadow);
+  color: var(--moon);
+}
+.rf-card:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 3px; }
+
+.rf-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+.rf-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rf-row { display: flex; align-items: baseline; gap: 8px; }
+.rf-eyebrow { letter-spacing: 0.04em; }
+.rf-nav { touch-action: manipulation; }
+.rf-nav:focus-visible { outline: 2px solid var(--ux-accent); outline-offset: 2px; }
+.rf-progress > div { will-change: width; }
+
+/* 深色 hero 的滑动条在浅色右侧留白里：重置 note 的暗色字为浅色可读值 */
+.rf-hero .hd-slide-note { color: var(--moon-faint); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-progress > div { transition: none; }
+}

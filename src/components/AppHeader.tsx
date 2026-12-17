@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Home, Keyboard, Milestone, Settings, ShieldAlert } from 'lucide-react';
+import { Home, Keyboard, Milestone, Settings, ShieldAlert, Swords } from 'lucide-react';
+import { useHeroVisibility } from '@/lib/hooks/useHeroVisibility';
 
 // 顶部导航：一局棋的棋枰边线。
 // 左：棋子标 + 名；中：演练场 / 测试卷 / 复盘 / 求助（danger-outline 常驻）；右：设置齿轮。
@@ -12,12 +13,14 @@ import { Home, Keyboard, Milestone, Settings, ShieldAlert } from 'lucide-react';
 const NAV = [
   { href: '/about', label: '介绍' },
   { href: '/', label: '演练场' },
+  { href: '/reverse-field', label: '反转场' },
   { href: '/quiz', label: '测试卷' },
   { href: '/scorecard', label: '复盘' },
 ];
 
 const MOBILE_TABS = [
   { href: '/', label: '演练场', icon: Home },
+  { href: '/reverse-field', label: '反转场', icon: Swords },
   { href: '/quiz', label: '测试卷', icon: Keyboard },
   { href: '/scorecard', label: '复盘', icon: Milestone },
   { href: '/safecall', label: '求助', icon: ShieldAlert, danger: true },
@@ -25,11 +28,17 @@ const MOBILE_TABS = [
 
 export function AppHeader() {
   const pathname = usePathname();
+  const heroVisible = useHeroVisibility('home-hero', pathname);
+  const lightHeader =
+    pathname === '/reverse-field' || (pathname === '/' && !heroVisible);
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 
   return (
-    <header className="sticky top-0 z-20 border-b border-border bg-background/95">
+    <header
+      data-header-theme={lightHeader ? 'light' : 'dark'}
+      className="sticky top-0 z-20 border-b border-border bg-background/95"
+    >
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 sm:px-5 md:gap-4">
         <Link href="/" className="flex shrink-0 items-center gap-2.5">
           <span

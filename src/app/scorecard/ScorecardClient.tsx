@@ -748,8 +748,8 @@ function DeltaTab({
             {SIGNAL_MAP[weakest.signalId].plainMeaning}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
-            <Link href="/#wall" className={buttonClass({ variant: 'outline', size: 'sm' })}>
-              去十信号墙挑场景
+            <Link href="/train" className={buttonClass({ variant: 'outline', size: 'sm' })}>
+              去演练场开练
             </Link>
             <Button variant="text" size="sm" onClick={onGoCurve}>
               看曲线与加练

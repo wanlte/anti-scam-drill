@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import './fonts.generated.css';
 
 /* ==========================================================================
    「玄弈」设计系统 —— 对弈于深渊之上
@@ -44,16 +45,53 @@
   --dur-shift: 180ms;
   --dur-page: 220ms;
 
-  /* 字体 */
+  /* 字体：拉丁 Inter → 中文正文 Noto Sans SC 子集 → 系统栈兜底；标题得意黑（可选） */
+  --font-latin: 'XuanYi Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-cn-body: 'XuanYi Noto Sans SC', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+  --font-cn-display: 'XuanYi Smiley Sans', 'Songti SC', 'SimSun', Georgia, serif;
   --font-cn-serif: "Songti SC", "SimSun", "Source Han Serif SC",
     "Noto Serif SC", "STSong", Georgia, serif;
-  --font-cn-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Display",
-    "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "MiSans",
-    "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", system-ui,
-    sans-serif;
+  --font-cn-sans: var(--font-cn-body);
   --font-code: "SF Mono", "JetBrains Mono", "Cascadia Code", ui-monospace,
     Consolas, "Noto Sans Mono", monospace;
 }
+
+/* #339 浅色作用域：覆盖玄弈暗夜 token，使 NightCard/Disclosure 等既有组件自动转浅色。
+   只作用于 .lv 容器与 scoped 浅色 header，不污染其他路由。 */
+.lv,
+header[data-header-theme='light'] {
+  --night-0: #F4F2EE;          /* 页面底 */
+  --night-1: #FFFFFF;          /* 卡片底 */
+  --night-2: #F5F3EF;          /* 抬升层 */
+  --night-line: rgba(22, 21, 27, .14);
+  --moon: #16151B;             /* 主文字：字重 600–800 + 高明度 */
+  --moon-dim: #57535F;         /* 次文字：对比度 ≥4.5:1 */
+  --moon-faint: #6B6773;       /* 元信息：对比度 ≥4.85:1 */
+  --gold: #8A6314;             /* 浅底上的链接色（CTA 在浅色区用 --ux-accent） */
+  --gold-soft: #FBF3DE;
+  --danger: #C4263F;
+  --danger-soft: #FDECEF;
+  --safe: #0E7A5F;
+  --safe-soft: #E7F6F0;
+}
+.lv {
+  color-scheme: light;
+  background: var(--night-0);
+  /* 中文标题不加负字距：覆盖 globals.css h1/h2/h3 与 .type-* 的 -0.01em 起 */
+  letter-spacing: normal;
+}
+.lv :is(h1, h2, h3),
+.lv :where(.type-display, .type-h1, .type-h2) {
+  letter-spacing: normal;
+}
+/* 仅拉丁文标题允许负字距；中文节点不要挂这个类 */
+.lv .lv-latin {
+  letter-spacing: -0.015em;
+}
+/* #339：数字用等宽数字；层级用字重+明度双通道；长文本单行省略；图标文字基线对齐 */
+.lv .lv-num { font-variant-numeric: tabular-nums; font-feature-settings: 'tnum' 1; }
+.lv .lv-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv .lv-row { display: flex; align-items: baseline; gap: 8px; }
 
 @theme inline {
   /* 语义命名 → 玄弈 token（旧语义名保留映射，值全换到玄弈） */
@@ -103,7 +141,7 @@
 body {
   background-color: var(--night-0);
   color: var(--moon);
-  font-family: var(--font-cn-sans);
+  font-family: 'XuanYi Inter', 'XuanYi Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -145,7 +183,7 @@ body::after {
   h1,
   h2,
   h3 {
-    font-family: var(--font-cn-serif);
+    font-family: var(--font-cn-display);
     font-weight: 600;
     letter-spacing: -0.01em;
     line-height: 1.22;
@@ -172,7 +210,7 @@ body::after {
 
 @layer components {
   .type-display {
-    font-family: var(--font-cn-serif);
+    font-family: var(--font-cn-display);
     font-weight: 600;
     font-size: clamp(2.25rem, 5.2vw, 3.5rem);
     line-height: 1.07;
@@ -180,7 +218,7 @@ body::after {
   }
 
   .type-h1 {
-    font-family: var(--font-cn-serif);
+    font-family: var(--font-cn-display);
     font-weight: 600;
     font-size: clamp(1.625rem, 2.6vw, 2.125rem);
     line-height: 1.18;
@@ -188,7 +226,7 @@ body::after {
   }
 
   .type-h2 {
-    font-family: var(--font-cn-serif);
+    font-family: var(--font-cn-display);
     font-weight: 600;
     font-size: clamp(1.1875rem, 2vw, 1.375rem);
     line-height: 1.36;

@@ -131,7 +131,7 @@ function CompletedResult({
           </p>
         )}
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href="/#wall" className={buttonClass({ variant: 'primary', size: 'md' })}>
+          <Link href="/train" className={buttonClass({ variant: 'primary', size: 'md' })}>
             去练这一格 →
           </Link>
           <Button variant="text" size="md" onClick={onBack}>
@@ -238,7 +238,7 @@ function ArchivedResult({
           这是本机存下的首次成绩，逐题解析要在新交卷后才有。
         </p>
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Link href="/#wall" className={buttonClass({ variant: 'primary', size: 'md' })}>
+          <Link href="/train" className={buttonClass({ variant: 'primary', size: 'md' })}>
             去练这一格 →
           </Link>
           <Button variant="text" size="md" onClick={onRetake}>
