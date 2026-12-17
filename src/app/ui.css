@@ -1,0 +1,264 @@
+/* ==========================================================================
+   玄弈组件层动效与移植样式
+   --------------------------------------------------------------------------
+   移植自 lucian-uxui-prompt (MIT License (c) 2026 Seokwoooo)：
+   #002 Magnetic arrow button / #437 Tooltip / #049 Layered editorial card /
+   #006 Ink ripple / #438 Loading to done / #434 Input states / #044 plus↔minus /
+   #412 hamburger↔close / #416 Tabs / #426 Stats / #435 Toasts / #453 Thinking /
+   #439 Skeleton / #014 To-do checklist / #041 Notched bottom tab bar。
+   玄弈化：仅 token 映射（--ux-* → 玄弈 token）、圆角 6px、时长压进 140–220ms。
+   ========================================================================== */
+
+/* ---------- 形变图标（#044 / #412，同一 SVG 线条 transform，不做路径插值） ---------- */
+.plus-minus path,
+.chevron path,
+.menu-close path {
+  transition: transform var(--dur-shift) ease-out, opacity var(--dur-shift) ease-out;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.plus-minus[data-open="true"] path:first-child {
+  transform: rotate(90deg);
+}
+.chevron[data-open="true"] path {
+  transform: rotate(180deg);
+}
+.menu-close[data-open="true"] path:first-child {
+  transform: translateY(4px) rotate(45deg);
+}
+.menu-close[data-open="true"] path:last-child {
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+/* ---------- #002 磁吸按钮（只保留外框/文字层级位移） ---------- */
+.magnetic {
+  display: inline-block;
+  transform: translate3d(var(--mx, 0px), var(--my, 0px), 0);
+  transition: transform var(--dur-page) ease-out;
+  will-change: transform;
+}
+.magnetic > button,
+.magnetic > a {
+  transform: translate3d(calc(var(--mx, 0px) * 0.35), calc(var(--my, 0px) * 0.35), 0);
+  transition: transform var(--dur-page) ease-out;
+}
+.magnetic[data-disabled="true"] {
+  transform: none;
+}
+.magnetic[data-disabled="true"] > button {
+  transform: none;
+}
+
+/* ---------- #270 / #049 Hero 视差三层 ---------- */
+.hero-scene {
+  --px: 0;
+  --py: 0;
+}
+.hero-scene > [data-depth="1"] {
+  transform: translate3d(calc(var(--px) * -2px), calc(var(--py) * -2px), 0);
+}
+.hero-scene > [data-depth="2"] {
+  transform: translate3d(calc(var(--px) * -4px), calc(var(--py) * -4px), 0);
+}
+.hero-scene > [data-depth="3"] {
+  transform: translate3d(calc(var(--px) * -6px), calc(var(--py) * -6px), 0);
+}
+.hero-scene > * {
+  transition: transform var(--dur-page) ease-out;
+}
+
+/* ---------- #437 Tooltip ---------- */
+.tooltip-bubble {
+  position: fixed;
+  z-index: 50;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 6px 8px;
+  border: 1px solid var(--night-line);
+  border-radius: var(--radius);
+  background: var(--night-2);
+  color: var(--moon);
+  font-size: 12px;
+  line-height: 1.5;
+  pointer-events: none;
+  animation: tooltip-in var(--dur-shift) ease-out;
+}
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- #006 涟漪 + #438 loading→success ---------- */
+.press-ripple {
+  position: absolute;
+  left: var(--rx);
+  top: var(--ry);
+  width: calc(var(--rr) * 2);
+  height: calc(var(--rr) * 2);
+  margin: calc(var(--rr) * -1) 0 0 calc(var(--rr) * -1);
+  border-radius: 50%;
+  background: var(--moon-dim);
+  opacity: 0.18;
+  transform: scale(0);
+  animation: press var(--dur-shift) ease-out forwards;
+  pointer-events: none;
+}
+@keyframes press {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.success-ring {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--safe);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: success-ring var(--dur-page) ease-out forwards;
+}
+@keyframes success-ring {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+/* ---------- #049 / #441 PreviewCard 悬停预览 ---------- */
+.preview-card {
+  transition: transform var(--dur-shift) ease-out, border-color var(--dur-shift) ease-out;
+}
+.preview-summary {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 16px;
+  opacity: 0;
+  transform: translateY(6px);
+  background: linear-gradient(180deg, transparent, var(--night-1) 70%);
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--moon-dim);
+  transition: opacity var(--dur-shift) ease-out, transform var(--dur-shift) ease-out;
+}
+@media (hover: hover) and (pointer: fine) {
+  .preview-card:hover,
+  .preview-card:focus-within {
+    transform: translateY(-2px) scale(1.02);
+    border-color: var(--moon-faint);
+  }
+  .preview-card:hover .preview-summary,
+  .preview-card:focus-within .preview-summary {
+    opacity: 1;
+    transform: none;
+  }
+}
+.preview-card[data-open="true"] .preview-summary {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- #434 Field 错误抖动（2px×2 次 140ms） ---------- */
+.field-shake {
+  animation: field-shake var(--dur-tap) ease-out;
+}
+@keyframes field-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+
+/* ---------- #453 Thinking / #439 Skeleton shimmer（只动 opacity） ---------- */
+.loading-shimmer {
+  animation: loading-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes loading-shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ---------- #435 Toast 入场 ---------- */
+.toast-in {
+  animation: toast-in var(--dur-shift) ease-out;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* #273 / #436 Overlay 面板行为 */
+.overlay-panel {
+  animation: overlay-in var(--dur-shift) ease-out;
+}
+[role="presentation"] > .overlay-panel.left-1\/2,
+[role="presentation"] > .overlay-panel[class*="left-1/2"] {
+  animation-name: overlay-center-in;
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes overlay-center-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* reduced-motion：一律终态（时长 clamp 见 globals.css） */
+@media (prefers-reduced-motion: reduce) {
+  .magnetic,
+  .magnetic > button,
+  .magnetic > a,
+  .hero-scene > *,
+  .preview-card,
+  .preview-summary {
+    transform: none !important;
+    transition: none !important;
+  }
+  .press-ripple,
+  .success-ring,
+  .loading-shimmer,
+  .toast-in,
+  .overlay-panel {
+    animation: none !important;
+  }
+  .loading-shimmer {
+    opacity: 0.75;
+  }
+}
