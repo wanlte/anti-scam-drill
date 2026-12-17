@@ -88,6 +88,7 @@ header[data-header-theme='light'] {
 .lv .lv-ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lv .lv-row { display: flex; align-items: baseline; gap: 8px; }
 
+@theme inline {
   /* 语义命名 → 玄弈 token（旧语义名保留映射，值全换到玄弈） */
   --color-background: var(--night-0);
   --color-foreground: var(--moon);
