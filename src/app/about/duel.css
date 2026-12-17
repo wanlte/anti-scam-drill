@@ -6,10 +6,11 @@
    ============================================================ */
 .duel-page,.duel-page *,.duel-page *::before,.duel-page *::after{margin:0;padding:0;box-sizing:border-box}
 .duel-page{
-  --night-0:#070a12;--night-1:#0c1424;--night-2:#16233c;--night-line:#24344f;
-  --moon:#e8eef7;--moon-dim:#9fb0c8;--moon-faint:#5e6f8a;
-  --gold:#d4a94e;--danger:#e05a4e;--safe:#4fae8f;
-  --danger-soft:rgba(224,90,78,.12);--safe-soft:rgba(79,174,143,.12);--gold-soft:rgba(212,169,78,.10);
+  /* 演练场暖白浅色风格：与 body.lv 同源，暗夜 token 整体翻为浅色 */
+  --night-0:#F4F2EE;--night-1:#FFFFFF;--night-2:#F5F3EF;--night-line:rgba(22,21,27,.14);
+  --moon:#16151B;--moon-dim:#57535F;--moon-faint:#6B6773;
+  --gold:#8A6314;--danger:#C4263F;--safe:#0E7A5F;
+  --danger-soft:rgba(196,38,63,.10);--safe-soft:rgba(14,122,95,.10);--gold-soft:rgba(138,99,20,.10);
   --font:"Inter","PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
   --serif:"Noto Serif SC","Songti SC",serif;
   --mono:"JetBrains Mono","SF Mono",Consolas,monospace;
@@ -71,7 +72,7 @@
 
 /* --- 对弈舞台 --- */
 .duel-stage{--tagw:176px;position:relative;width:min(1100px,92vw,calc(67vh * 1920 / 1081));
-  aspect-ratio:1920/1081;overflow:hidden;margin:clamp(120px,16vh,190px) auto 0;isolation:isolate}
+  aspect-ratio:1920/1081;overflow:hidden;margin:clamp(214px,27vh,256px) auto 0;isolation:isolate}
 .duel-bg{position:absolute;inset:0;z-index:0;background:url(/duel/hero-bg.webp) center/100% 100% no-repeat}
 .stage-dim{position:absolute;inset:0;z-index:1;background:rgba(7,10,18,.35);opacity:0;transition:opacity .26s var(--ease);pointer-events:none}
 .duel-stage.focus-black .stage-dim,.duel-stage.focus-white .stage-dim{opacity:1}
@@ -338,7 +339,7 @@ footer .fl b{color:var(--moon-dim);font-weight:600}
   .hero-copy{top:20px}
   .hero-copy .lead{display:none}
   .hero-copy h1{font-size:clamp(24px,3.2vw,36px)}
-  .duel-stage{width:min(900px,92vw,calc(56vh * 1920 / 1081));margin-top:88px}
+  .duel-stage{width:min(900px,92vw,calc(56vh * 1920 / 1081));margin-top:150px}
   .hero{padding-bottom:32px}
 }
 /* 触屏无 hover：标注全显，禁用 hover 预览，点击直接跳转 */
@@ -361,3 +362,173 @@ footer .fl b{color:var(--moon-dim);font-weight:600}
   .bar{transform:scaleY(1)}
   .demo-page.show{opacity:1;visibility:visible;pointer-events:auto}
 }
+
+/* ============================================================
+   演练场浅色风格补充：上面 token 已翻浅，这里覆盖写死的暗底 rgba/hex。
+   对弈舞台(.duel-stage)与其上的人物/涟漪/标注保留深色原图，作为浅色页中的
+   「深色画面」，与演练场首页 hero 的深图同构；只处理页面级背景与文字层。
+   ============================================================ */
+.duel-page::before{
+  background:
+    radial-gradient(70% 50% at 50% -10%,rgba(22,21,27,.05),transparent 62%),
+    radial-gradient(45% 40% at 90% 30%,rgba(22,21,27,.03),transparent 72%),
+    radial-gradient(50% 40% at 5% 75%,rgba(138,99,20,.05),transparent 70%),
+    var(--night-0)}
+.duel-page::after{
+  background-image:linear-gradient(rgba(22,21,27,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(22,21,27,.03) 1px,transparent 1px)}
+.duel-page ::selection{background:rgba(138,99,20,.25);color:#16151B}
+
+/* 指示器：浅底上改为淡墨点 */
+.indicator{background:rgba(22,21,27,.18)}
+.indicator.active{background:var(--moon);box-shadow:0 0 10px rgba(22,21,27,.2)}
+.indicator::after{background:rgba(255,255,255,.96);color:var(--moon-dim);box-shadow:0 6px 18px -10px rgba(40,30,80,.35)}
+
+/* eyebrow / f-badge 金边淡底（token 金已翻深，描边用淡金） */
+.eyebrow,.f-badge{border-color:rgba(138,99,20,.32);background:rgba(138,99,20,.07)}
+.eyebrow .dot{box-shadow:0 0 8px rgba(138,99,20,.35)}
+
+/* 功能视觉面板：暗底渐变翻为暖白卡 */
+.f-visual{background:linear-gradient(160deg,#FFFFFF,#F5F3EF);border-color:var(--night-line);box-shadow:0 24px 56px -30px rgba(40,30,80,.28)}
+.metric{background:rgba(255,255,255,.7);border-color:var(--night-line)}
+.code-head{background:rgba(22,21,27,.035)}
+.doc-node{background:rgba(22,21,27,.04);border-color:rgba(22,21,27,.12)}
+
+/* 聊天气泡：诈骗侧淡红、AI 侧淡墨，文字改深色 */
+.bubble.scam{background:rgba(196,38,63,.08);border-color:rgba(196,38,63,.25);color:#7E2130}
+.bubble.ai{background:rgba(22,21,27,.05);border-color:rgba(22,21,27,.12);color:var(--moon)}
+.typing{background:rgba(22,21,27,.05);border-color:rgba(22,21,27,.1)}
+.typing span{background:var(--moon-dim)}
+
+/* 文档节点 / 代码标注的语义色改浅底可读值 */
+.doc-node.warn{color:#7E2130;background:rgba(196,38,63,.09);border-color:rgba(196,38,63,.25)}
+.doc-node.ok{color:#0A6B52;background:rgba(14,122,95,.09);border-color:rgba(14,122,95,.25)}
+.code-src{color:#33405c}
+.code-src .kw{color:#20304e}.code-src .fn{color:#2b5c9c}.code-src .str{color:#0A6B52}
+.code-src .bad{color:#B21E32;border-bottom:1px wavy var(--danger)}
+.code-note.warn{color:#7E2130;background:rgba(196,38,63,.09);border-color:rgba(196,38,63,.25)}
+.code-note.warn .tag{background:rgba(196,38,63,.16)}
+.code-note.tip{background:rgba(138,99,20,.09);border-color:rgba(138,99,20,.28)}
+
+/* 数字仪表：白色渐变字在浅底不可读，改深墨→语义色渐变 */
+.metric .val{background:linear-gradient(100deg,var(--moon),var(--moon-dim));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.metric.core .val{background:linear-gradient(100deg,#16151B,var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.metric.core .val.growing{text-shadow:none}
+.metric:nth-child(3) .val{background:linear-gradient(100deg,#16151B,var(--safe));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.metric:nth-child(4) .val{background:linear-gradient(100deg,#16151B,var(--moon-dim));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.bar{background:linear-gradient(180deg,var(--moon-dim),rgba(22,21,27,.08))}
+.metric:nth-child(2) .bar{background:linear-gradient(180deg,var(--gold),rgba(138,99,20,.12))}
+.metric:nth-child(3) .bar{background:linear-gradient(180deg,var(--safe),rgba(14,122,95,.12))}
+.metric:nth-child(4) .bar{background:linear-gradient(180deg,var(--moon-faint),rgba(22,21,27,.08))}
+
+/* CTA 与光晕淡化 */
+.cta-orb{background:radial-gradient(circle,rgba(138,99,20,.12),transparent 65%)}
+.btn-primary{color:#fff;background:linear-gradient(135deg,#8A6314,#6E4E0F);border-color:rgba(138,99,20,.5);box-shadow:0 8px 26px -12px rgba(138,99,20,.4)}
+.btn-primary:hover{box-shadow:0 14px 34px -12px rgba(138,99,20,.5)}
+.f-text h2 span,.cta h2 span{background:linear-gradient(100deg,var(--moon),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+
+/* ============================================================
+   置顶：反诈风险信号气泡图（Lucian #204 改造）
+   ============================================================ */
+.signal-section{min-height:auto;display:flex;flex-direction:column;align-items:center;
+  padding:clamp(84px,11vh,132px) clamp(20px,4vw,56px) 64px}
+.signal-grid{width:min(1120px,100%);display:grid;grid-template-columns:minmax(0,1fr) 360px;
+  gap:clamp(32px,6vw,80px);align-items:center}
+/* Lucian #357 风格：主题大字 + 颗粒扩散悬停 + 上下小字 */
+.u357-wrap{position:relative;display:inline-block;max-width:100%;padding:6px 4px}
+.u357-particles{position:absolute;left:-56px;top:-56px;width:calc(100% + 112px);height:calc(100% + 112px);
+  pointer-events:none;z-index:4}
+.u357-eyebrow,.u357-footnote{position:relative;z-index:3;margin:0;color:var(--moon-faint)}
+.u357-eyebrow{font-size:12px;font-weight:800;letter-spacing:.16em;margin-bottom:20px}
+.u357-footnote{font-size:14px;line-height:1.8;max-width:42ch;margin-top:22px}
+.u357-title{position:relative;z-index:3;margin:0;font-family:inherit;font-size:clamp(38px,5.4vw,66px);line-height:1.14;
+  letter-spacing:-.035em;cursor:crosshair;user-select:none;touch-action:manipulation}
+.u357-line{display:block;white-space:nowrap}
+.u357-line+.u357-line{margin-top:.08em}
+.u357-c{display:inline-block;color:hsl(42 18% var(--l,28%));font-weight:var(--w,700);
+  transform:scale(var(--s,1));transform-origin:center 60%;will-change:font-weight,transform,color;
+  text-shadow:0 0 var(--blur,0px) rgba(138,99,20,var(--sa,0))}
+.u357-line--accent .u357-c{color:hsl(38 46% var(--la,42%))}
+.u357-title:hover .u357-c{filter:contrast(1.08) saturate(1.18)}
+@media (prefers-reduced-motion:reduce){.u357-c{transition:none}}
+.signal-card{justify-self:center;width:360px;max-width:100%;padding:10px;border-radius:32px;
+  background:rgba(255,255,255,.72);border:1px solid var(--night-line);box-shadow:0 28px 70px -42px rgba(40,30,80,.35)}
+.signal-metrics{margin-top:46px}
+.metrics-strip .m{background:var(--night-1)}
+.metrics-strip .m .n{font-size:24px}
+
+/* Lucian #204 bubble chart, restyled for the warm-white token system */
+.duel-page .u204{position:relative;width:340px;max-width:100%;height:340px;border-radius:30px;overflow:hidden;
+  background:var(--night-1);color:var(--moon);box-shadow:0 0 0 1px var(--night-line)}
+.duel-page .u204 *{box-sizing:border-box}
+.duel-page .u204-tabs{position:absolute;left:50%;top:16px;transform:translateX(-50%);display:flex;padding:3px;
+  border-radius:999px;background:var(--night-2);box-shadow:inset 0 0 0 1px var(--night-line);z-index:2}
+.duel-page .u204-tb{position:relative;border:0;padding:6px 13px;white-space:nowrap;border-radius:999px;
+  background:none;color:var(--moon-dim);font:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:color .2s}
+.duel-page .u204-tb.is-on{color:#fff}
+.duel-page .u204-tb span{position:relative;z-index:1}
+.duel-page .u204-pill{position:absolute;top:3px;bottom:3px;border-radius:999px;background:#16151B;
+  transition:left .35s cubic-bezier(.3,1.3,.5,1),width .35s cubic-bezier(.3,1.3,.5,1)}
+.duel-page .u204-tb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.duel-page .u204-cv{position:absolute;inset:0;width:100%;height:100%;cursor:default;touch-action:manipulation}
+.duel-page .u204-lb{position:absolute;left:0;top:0;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.95);
+  box-shadow:0 0 0 1px var(--night-line);font-size:10.5px;font-weight:800;white-space:nowrap;pointer-events:none;
+  transition:opacity .3s;color:var(--moon);font-variant-numeric:tabular-nums}
+.duel-page .u204-lg{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;gap:14px;
+  font-size:10.5px;font-weight:750;color:var(--moon-dim);pointer-events:none}
+.duel-page .u204-lg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:0}
+.duel-page .u204-tip{position:absolute;left:0;top:0;width:220px;padding:9px 11px;border-radius:11px;
+  background:#16151B;color:#fff;font-size:10.5px;font-weight:700;line-height:1.45;white-space:normal;
+  pointer-events:none;opacity:0;transform:translate(-50%,-100%);transition:opacity .15s;z-index:3;
+  box-shadow:0 16px 34px -18px rgba(22,21,27,.7)}
+.duel-page .u204-tip b{font-weight:900;font-size:12px}
+.duel-page .u204-tip span{display:block;margin-top:3px;color:rgba(255,255,255,.86);font-weight:600}
+.duel-page .u204-tip em{display:block;margin-top:4px;color:#D8C9A8;font-style:normal;font-weight:700}
+.duel-page .u204-tip.is-on{opacity:1}
+.duel-page .u204-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 对弈图标注：浅底高对比，显著强化身份与动作入口 */
+.duel-stage{--tagw:200px}
+.tag{padding:11px 15px;background:rgba(255,255,255,.94);border-color:rgba(22,21,27,.16);opacity:.92;
+  box-shadow:0 14px 32px -20px rgba(22,21,27,.65)}
+.tag--black{border-right:4px solid var(--danger)}
+.tag--white{border-left:4px solid var(--safe)}
+.tag .main{font-size:18px;font-weight:800;letter-spacing:.06em;color:var(--moon);line-height:1.25}
+.tag .en{font-size:10.5px;font-weight:800;letter-spacing:.08em;margin-top:3px}
+.tag .sub{font-size:12.5px;font-weight:600;color:var(--moon-dim);margin-top:4px}
+.tag-line{height:2px;opacity:.8}
+.stage-hint{width:fit-content;margin:18px auto 0;padding:8px 18px;border-radius:999px;
+  background:rgba(255,255,255,.94);border:1px solid var(--night-line);
+  font-size:15px;font-weight:800;letter-spacing:.1em;color:var(--moon);
+  box-shadow:0 12px 30px -20px rgba(22,21,27,.5)}
+.stage-hint::before{width:7px;height:7px;margin-right:9px;vertical-align:2px}
+.entry-links{margin-top:14px}
+.entry-links a{font-size:13.5px;font-weight:700;color:var(--moon);border-bottom-color:rgba(22,21,27,.22);padding-bottom:2px}
+.entry-links a:hover,.entry-links a:focus-visible{color:var(--gold);border-bottom-color:var(--gold)}
+.hero-copy h1{font-size:clamp(36px,5vw,62px)}
+.hero-copy h1 span{color:var(--gold)}
+
+@media(max-width:900px){
+  .signal-grid{grid-template-columns:1fr}
+  .signal-card{justify-self:center}
+}
+@media(max-width:600px){
+  .signal-section{padding-top:72px}
+  .u357-title{font-size:clamp(32px,8.5vw,46px)}
+  .u357-eyebrow{font-size:11px;letter-spacing:.1em;margin-bottom:14px}
+  .u357-footnote{font-size:12px;margin-top:16px}
+  .duel-stage{--tagw:152px}
+  .tag{padding:8px 10px}
+  .tag .main{font-size:14px}
+  .tag .en{font-size:9px}
+  .tag .sub{font-size:11px}
+  .stage-hint{font-size:13px;padding:7px 14px}
+  .duel-page .u204{width:min(340px,86vw);height:340px}
+  .duel-page .u204-tb{padding:6px 9px;font-size:10.5px}
+}
+@media(max-height:760px){
+  .duel-stage{--tagw:184px}
+}
+
+/* 注入内容在首屏外时观察器可能延迟触发，功能内容始终可读 */
+.duel-page .reveal{opacity:1!important;transform:none!important}
