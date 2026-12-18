@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { classifyReverseReaction, createReverseSession, stepReverseSession, getReverseCaseBrief } from '@/lib/engine/reverse';
+import { classifyReverseReaction, createReverseSession, stepReverseSession, getReverseCaseBrief, endReverseSessionEarly } from '@/lib/engine/reverse';
 import { hasOffensiveAdvice, REVERSE_FEEDBACK_TEMPLATES } from '@/lib/score/reverseFeedback';
 
 describe('reverse challenge', () => {
@@ -93,5 +93,23 @@ describe('真实案卷链路版反转挑战', () => {
     expect(step.turn.stages?.length).toBeGreaterThan(0);
     expect(step.turn.coachNote).toContain('阶段');
     expect(hasOffensiveAdvice(step.turn.coachNote ?? '')).toBe(false);
+  });
+});
+
+describe('主动结束本局', () => {
+  it('进行中的会话主动结束 → 按未达标结算并给出结束原因', () => {
+    const session = createReverseSession('refund', undefined, 'student-mei');
+    const ended = endReverseSessionEarly({ ...session, turns: 4 });
+    expect(ended.outcome).toBe('lost');
+    expect(ended.outcomeReason).toContain('主动结束');
+    expect(ended.outcomeReason).toContain('4 轮');
+    expect(ended.turns).toBe(4);
+  });
+
+  it('已结算的会话原样返回，不覆盖既有结论', () => {
+    const won: ReturnType<typeof createReverseSession> = {
+      ...createReverseSession(), outcome: 'won', outcomeReason: '原本就赢了',
+    };
+    expect(endReverseSessionEarly(won)).toBe(won);
   });
 });

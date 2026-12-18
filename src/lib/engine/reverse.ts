@@ -378,6 +378,21 @@ export function stepReverseSession(
   return { turn, session };
 }
 
+/**
+ * 玩家主动结束本局（久攻不下时提前收手）。
+ * 语义：未达标即按「未诱导成功」结算，走与失败一致的复盘链路，但给出专门的结束原因。
+ * 只处理进行中的会话；已结算的会话原样返回，避免重复结算/覆盖既有结论。
+ */
+export function endReverseSessionEarly(session: ReverseSession): ReverseSession {
+  if (session.outcome !== 'continuing') return session;
+  const trustedCount = session.trustedStages?.length ?? 0;
+  return {
+    ...session,
+    outcome: 'lost',
+    outcomeReason: `你主动结束了本局：已进行 ${session.turns} 轮、推进 ${trustedCount} 个话术阶段，仍未让普通人放弃核实。现实中，对方一旦起疑并去官方渠道确认，骗局就到此为止——这正是你该在复盘里记住的退出点。`,
+  };
+}
+
 // ========= LLM 模式：构建普通人的 prompt（Server 专用）=========
 
 export function buildReverseCivilianPrompt(

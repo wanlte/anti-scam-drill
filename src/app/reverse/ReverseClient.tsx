@@ -7,6 +7,7 @@ import {
   createReverseSession,
   stepReverseSession,
   getReverseCaseBrief,
+  endReverseSessionEarly,
   CIVILIAN_PERSONAS,
   type ReverseSession,
   type ReverseTurnResult,
@@ -284,6 +285,19 @@ export function ReverseClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [input, loading, isOver, session, turns, llmAvailable, civilianId, submitStatic, allSignals, difficulty, handleSessionEnd]);
 
+  /**
+   * 主动结束本局：久攻不下时提前收手，按未达标结算。
+   * 与 reset()（放弃并最终回配置页）不同——这里要留下结果卡、存历史、计入战绩。
+   */
+  const endEarly = useCallback(() => {
+    if (!started || isOver || turns.length === 0 || loading) return;
+    abortRef.current?.abort();
+    const ended = endReverseSessionEarly(session);
+    setSession(ended);
+    handleSessionEnd(ended, allSignals);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [started, isOver, turns.length, loading, session, allSignals, handleSessionEnd]);
+
   const selectScenario = (id: string | null) => {
     setPendingScenarioId(id);
     const match = id ? REVERSE_SCENARIOS.find(s => s.id === id) : null;
@@ -434,6 +448,19 @@ export function ReverseClient() {
         {turns.map(turn => (
           <TurnBubble key={turn.id} turn={turn} civilianAvatar={civilian.avatar} stageLabel={stageLabel} />
         ))}
+        {/* 久攻不下时主动结束：至少一轮后出现，避免开局误触；与顶栏「返回配置」的放弃语义区分 */}
+        {!isOver && turns.length > 0 && !loading && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={endEarly}
+              className="inline-flex items-center gap-1.5 rounded-night border border-border bg-card px-3 py-1.5 font-mono text-[11px] tracking-wide text-muted-foreground transition-colors hover:border-accent/50 hover:text-foreground"
+              title="未达成目标就结束本局，照常给出复盘并计入战绩"
+            >
+              迟迟推不动？结束本局看复盘
+            </button>
+          </div>
+        )}
         {loading && (
           <div className="flex justify-start gap-2">
             <span className="mt-1 shrink-0 text-lg leading-none">{civilian.avatar}</span>
