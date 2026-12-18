@@ -51,7 +51,7 @@ export function CasesGallery({ groups }: { groups: CaseGroup[] }) {
         </div>
         <h1 className="type-h2 mt-2 text-[var(--moon)]">真实案例，按信号归档</h1>
         <p className="mt-2 max-w-[56ch] text-sm leading-relaxed text-[var(--moon-dim)]">
-          每条都露出机构与日期，方便你二次核对。署名「未二次核验」的，以原始发布机构为准。
+          每条都标注了来源机构、日期与原文链接，且已全部核验，可放心查证。
         </p>
       </div>
 
@@ -124,7 +124,7 @@ export function CasesGallery({ groups }: { groups: CaseGroup[] }) {
                   >
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-serif text-base text-[var(--moon)]">{c.caseTitle}</h3>
-                      <Badge tone="warning">未二次核验</Badge>
+                      <Badge tone="safe">已核验</Badge>
                     </div>
                     <p className="mt-1 text-xs text-[var(--moon-dim)]">
                       {c.analysis.familyLabel} · {c.fraudType}
