@@ -1,5 +1,6 @@
 import type { Detection, TurnResult } from '@/lib/types';
 import { runTurnLocal } from '@/lib/engine/turn';
+import { parseSSEChunk } from './sseParse';
 import { isLLMEnabled } from '@/lib/llm/client';
 import { isConfigured, loadConfig } from '@/lib/settingsStorage';
 
@@ -105,8 +106,11 @@ async function trySSE(opts: OrchestratorOpts): Promise<TurnResult | null> {
 
       try {
         if (type === 'scammer_chunk') {
-          opts.onChunk?.(data);
-          scammerReply += data;
+          // SSE data 是 JSON.stringify 后的字符串，必须解析掉外层引号，
+          // 否则逐块累加会得到带引号的碎片段，打字机也会把引号吐给 UI。
+          const text = parseSSEChunk(data);
+          opts.onChunk?.(text);
+          scammerReply += text;
         } else if (type === 'detections') {
           detections = JSON.parse(data);
         } else if (type === 'turn_state') {

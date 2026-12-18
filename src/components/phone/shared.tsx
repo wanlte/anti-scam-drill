@@ -9,6 +9,8 @@ export interface ChatSkinProps {
   messages: PhoneMessage[];
   /** 顶栏切到"对方正在输入…"，同时消息区显示三点 */
   typing?: boolean;
+  /** 逐字打字机当前已显示的文字。非空时替换三点气泡，逐字吐出并带光标 */
+  streamText?: string;
   /** 阶段提示条，插在顶栏下方（原来是页面顶部的 StageTransitionNotice） */
   notice?: ReactNode;
   /** 底部输入区，来电等介质不需要 */
@@ -145,6 +147,25 @@ export function TypingDots({ className = '', color = '#8f8f8f' }: { className?: 
           style={{ background: color, animationDelay: `${i * 160}ms` }}
         />
       ))}
+    </span>
+  );
+}
+
+/**
+ * 逐字打字机的文字内容：已吐出的文字 + 一个闪烁光标。
+ * 四个皮肤在 streamText 非空时都用它替换 TypingDots，保证"对方正在输入→逐字吐字"的观感一致。
+ */
+export function StreamingText({
+  text,
+  className = '',
+}: {
+  text: string;
+  className?: string;
+}) {
+  return (
+    <span className={`block whitespace-pre-wrap break-words ${className}`} aria-live="polite">
+      {text}
+      <span className="wb-typewriter-caret ml-[1px] inline-block h-[1em] w-[2px] translate-y-[2px] bg-current align-baseline" />
     </span>
   );
 }

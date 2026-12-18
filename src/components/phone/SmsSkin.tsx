@@ -3,6 +3,7 @@
 import type { PhoneMessage } from '@/lib/phone/types';
 import {
   TypingDots,
+  StreamingText,
   formatSeparator,
   shouldShowTime,
   useAutoScroll,
@@ -72,10 +73,10 @@ function SmsContent({ msg }: { msg: PhoneMessage }) {
   return <MessageBody payload={payload} />;
 }
 
-export function SmsSkin({ config, messages, typing, notice, composer }: ChatSkinProps) {
+export function SmsSkin({ config, messages, typing, streamText = '', notice, composer }: ChatSkinProps) {
   // 空列表时用一个固定时间即可：服务端与客户端必须算出同一结果，绝不能在渲染里读 Date.now()
   const lastAt = messages.length ? messages[messages.length - 1].at : 0;
-  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}`);
+  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}:${streamText.length}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col" style={{ background: SMS.canvas }}>
@@ -134,7 +135,9 @@ export function SmsSkin({ config, messages, typing, notice, composer }: ChatSkin
         {typing && (
           <div className="mb-[6px] flex justify-start">
             <SmsBubble mine={false}>
-              <TypingDots color="#8a8a8e" />
+              {streamText
+                ? <StreamingText text={streamText} className="text-[15px] leading-[1.42] text-[#1c1c1e]" />
+                : <TypingDots color="#8a8a8e" />}
             </SmsBubble>
           </div>
         )}

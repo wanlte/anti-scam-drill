@@ -25,6 +25,8 @@ export interface PhoneChatProps {
   messages?: PhoneMessage[];
   /** 用户正在输入中 */
   typing?: boolean;
+  /** 逐字打字机当前已显示的文字，非空时替换三点气泡 */
+  streamText?: string;
   /** 阶段提示（替换掉现在顶部的 StageTransitionNotice） */
   notice?: ReactNode;
   /** 底部输入区。短信/微信/群聊需要，来电界面不需要 */
@@ -42,6 +44,7 @@ export function PhoneChat({
   config,
   messages = [],
   typing = false,
+  streamText = '',
   notice,
   composer,
   callActions,
@@ -77,6 +80,7 @@ export function PhoneChat({
             config={config}
             messages={messages}
             typing={typing}
+            streamText={streamText}
             notice={notice}
             composer={composer}
           />
@@ -84,7 +88,7 @@ export function PhoneChat({
 
       case 'sms':
         return (
-          <SmsSkin config={config} messages={messages} typing={typing} notice={notice} composer={composer} />
+          <SmsSkin config={config} messages={messages} typing={typing} streamText={streamText} notice={notice} composer={composer} />
         );
 
       case 'incoming_call':
@@ -110,12 +114,12 @@ export function PhoneChat({
 
       case 'marketplace':
         return (
-          <MarketplaceSkin config={config} messages={messages} typing={typing} notice={notice} composer={composer} />
+          <MarketplaceSkin config={config} messages={messages} typing={typing} streamText={streamText} notice={notice} composer={composer} />
         );
 
       case 'fake_app':
         return (
-          <FakeAppSkin config={config} messages={messages} typing={typing} notice={notice} composer={composer} />
+          <FakeAppSkin config={config} messages={messages} typing={typing} streamText={streamText} notice={notice} composer={composer} />
         );
 
       default:

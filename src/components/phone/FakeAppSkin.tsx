@@ -1,7 +1,7 @@
 'use client';
 
 import type { PhoneMessage } from '@/lib/phone/types';
-import { TypingDots, useAutoScroll, type ChatSkinProps } from './shared';
+import { TypingDots, StreamingText, useAutoScroll, type ChatSkinProps } from './shared';
 import { MessageBody } from './WeChatSkin';
 
 /**
@@ -14,8 +14,8 @@ import { MessageBody } from './WeChatSkin';
  * 余额数字要放在最显眼的位置，因为那才是钩子。
  */
 
-export function FakeAppSkin({ config, messages, typing, notice, composer }: ChatSkinProps) {
-  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}`);
+export function FakeAppSkin({ config, messages, typing, streamText = '', notice, composer }: ChatSkinProps) {
+  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}:${streamText.length}`);
   const theme = config.appTheme || '#c0392b';
   const appName = config.appName || '环球优选';
 
@@ -129,7 +129,9 @@ export function FakeAppSkin({ config, messages, typing, notice, composer }: Chat
         {typing && (
           <div className="mb-3 flex justify-start">
             <div className="px-3 py-2.5" style={{ borderRadius: '14px 14px 14px 3px', background: 'rgba(255,255,255,0.08)' }}>
-              <TypingDots color="#c9c9cf" />
+              {streamText
+                ? <StreamingText text={streamText} className="text-[14px] leading-[1.5] text-white/90" />
+                : <TypingDots color="#c9c9cf" />}
             </div>
           </div>
         )}

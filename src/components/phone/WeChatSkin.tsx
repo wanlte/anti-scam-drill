@@ -5,6 +5,7 @@ import type { MessagePayload, PhoneMessage } from '@/lib/phone/types';
 import {
   ChatAvatar,
   TypingDots,
+  StreamingText,
   formatSeparator,
   shouldShowTime,
   useAutoScroll,
@@ -205,11 +206,12 @@ function Bubble({
   );
 }
 
-export function WeChatSkin({ config, messages, typing, notice, composer }: ChatSkinProps) {
+export function WeChatSkin({ config, messages, typing, streamText = '', notice, composer }: ChatSkinProps) {
   const isGroup = config.kind === 'wechat_group';
   // 空列表时用一个固定时间即可：服务端与客户端必须算出同一结果，绝不能在渲染里读 Date.now()
   const lastAt = messages.length ? messages[messages.length - 1].at : 0;
-  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}`);
+  // streamText 长度也进 signal：逐字吐字时每多一个字就滚到底，跟真人聊天视线一致
+  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}:${streamText.length}`);
 
   /** 群成员名 → 头像字。托儿也用真实名字，不能标"shill"，那等于给答案 */
   const memberOf = (msg: PhoneMessage) => {
@@ -319,7 +321,9 @@ export function WeChatSkin({ config, messages, typing, notice, composer }: ChatS
               className="flex items-center px-[14px] py-[11px]"
               style={{ borderRadius: 4, background: WX.theirs }}
             >
-              <TypingDots />
+              {streamText
+                ? <StreamingText text={streamText} className="text-[15px] leading-[1.42] text-[#1c1c1e]" />
+                : <TypingDots />}
             </div>
           </div>
         )}

@@ -7,12 +7,13 @@ import { LifeBuoy, ShieldAlert, UserRound } from 'lucide-react';
 import { useDrillStore } from '@/store/drillStore';
 import { usePsychologyStore } from '@/store/psychologyStore';
 import { runTurn } from '@/lib/runtime/orchestrator';
+import { advanceTypewriter } from '@/lib/runtime/typewriter';
 import { runTurnWithPsychology } from '@/lib/psychology/engine';
 import { toLegacyTurnResult } from '@/lib/psychology/adapter';
 import { updateContextMemory } from '@/lib/psychology/contextMemory';
 import { getScenario } from '@/data/scenarios';
 import { getPersona, getDefaultPersona, getLearnerPersona } from '@/data/personas';
-import type { Persona, PsychologySnapshot, SignalId } from '@/lib/types';
+import type { Persona, PsychologySnapshot, SignalId, TurnResult } from '@/lib/types';
 import { PhoneChat, PhoneStage } from './phone/PhoneChat';
 import { getChannelConfig, hasComposer } from '@/lib/phone/channels';
 import { buildMessages } from '@/lib/phone/toMessages';
@@ -22,8 +23,7 @@ import { selectTrainRiskBand, bandAdviceText } from '@/lib/drill/riskAdvice';
 import { RANDOM_SENTINEL } from '@/lib/randomPick';
 import { RiskHintBanner } from './RiskHintBanner';
 import { StageTransitionNotice } from './StageTransitionNotice';
-import type { DialogueRhythm, StageTransition } from '@/lib/psychology/types';
-import { computeRhythmDuration } from './MultiBubble';
+import type { StageTransition } from '@/lib/psychology/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { SessionProfileOverlay } from '@/components/profile/session-profile-overlay';
@@ -42,6 +42,11 @@ interface ChatStreamProps {
   /** 用户选择的最大轮数（0 = 跟随场景节点数） */
   maxTurns?: number;
 }
+
+/** 逐字打字机的节奏：每个字符出现的间隔（毫秒）。越大越慢，模拟真人边想边打。 */
+const TYPEWRITER_CHAR_MS = 42;
+/** 起手"正在输入"停留时间：收到内容前先空转这么久，像对方刚看到消息在思考 */
+const TYPEWRITER_LEAD_MS = 520;
 
 // 演练对话主界面。同构：降级/完整模式都走 runTurn，界面无感知。
 // blind=true 时隐藏场景名称，避免用户提前知道剧情而失去"不确定性"这一训练价值。
@@ -83,6 +88,15 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
   const psychSnapshotRef = useRef<PsychologySnapshot | null>(null);
   const typewriterTimerRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // ===== 逐字打字机 =====
+  // targetRef 收 SSE/本地引擎产出的完整台词；revealedText 是当前实际显示的字数。
+  // 两者分离是为了让"显示速度"与"生成速度"解耦：模型一口气返回也照样逐字吐。
+  const [revealedText, setRevealedText] = useState('');
+  const targetRef = useRef('');
+  const revealedLenRef = useRef(0);
+  /** 本轮是否已开始逐字吐字（false 时对话框显示"正在输入"三点） */
+  const [replyStreaming, setReplyStreaming] = useState(false);
 
   // 首次进入：启动演练 + 显示开场白
   useEffect(() => {
@@ -148,74 +162,30 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
     setInput('');
     setTyping(true);
 
-    try {
-      // 组装对话历史（WP14：让 LLM 记住上下文，避免"失忆式"重复机械）
-      const history: string[] = [];
-      for (const t of store.turns.slice(-6)) {
-        history.push(`用户：${t.userText}`);
-        history.push(`你（${persona.name}）：${t.scammerReply}`);
-      }
+    // 每轮开始：清空打字机。target 由 SSE chunk 或本地引擎填充，
+    // revealedLen 决定这一帧实际显示到第几个字——两者分离，显示速度不受生成速度影响。
+    if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
+    targetRef.current = '';
+    revealedLenRef.current = 0;
+    setRevealedText('');
+    setReplyStreaming(false);
 
-      const submitLearner = getLearnerPersona(learnerId);
+    let generationDone = false;
+    let settled = false;
+    let pending: {
+      result: TurnResult;
+      transition: StageTransition | null;
+      psychSnapshot: PsychologySnapshot | null;
+    } | null = null;
 
-      // 心理引擎条件分支：enabled=true 时使用新引擎，否则走旧路径
-      let result;
-      let rhythm: DialogueRhythm | null = null;
-      let psychResultTransition: StageTransition | null = null;
-      let psychSnapshot: PsychologySnapshot | null = null;
-      if (psychStore.enabled && psychStore.psychologyState) {
-        // 新引擎路径
-        const psychResult = await runTurnWithPsychology(
-          psychStore.psychologyState,
-          text,
-          psychStore.contextMemory ?? undefined,
-          { scenarioId, maxTurns: store.maxTurns },
-        );
-        // 转换为旧格式
-        result = toLegacyTurnResult(psychResult, text);
-        rhythm = psychResult.rhythm;
-        psychResultTransition = psychResult.transition ?? null;
-        // 从"本轮之后"的新状态取轨迹，而不是闭包里那个渲染期的旧 state
-        const after = psychResult.psychologyState;
-        psychSnapshot = {
-          history: after.history,
-          finalEmotionVector: after.emotionVector,
-          committedAmount: after.committedAmount,
-        };
-        // 更新心理引擎状态
-        psychStore.setPsychologyState(after);
-        // 用引擎返回的记忆覆盖（里面已累积 recentReplies，判重依赖它）
-        if (psychResult.contextMemory) {
-          psychStore.setContextMemory(psychResult.contextMemory);
-        } else if (psychStore.contextMemory) {
-          psychStore.setContextMemory(updateContextMemory(psychStore.contextMemory, text));
-        }
-      } else {
-        // 旧引擎路径
-        result = await runTurn({
-          scenarioId,
-          nodeIndex: store.currentNodeIndex,
-          userText: text,
-          stays: store.stayCount,
-          maxTurns: store.maxTurns,
-          personaId: safePersonaId,
-          learnerId,
-          learnerDirection: submitLearner.direction,
-          history,
-        });
-      }
-
-      // 触发打字机动画
-
-      // 阶段变化提示（仅心理引擎路径会带 transition）
-      setStageNotice(
-        psychResultTransition ? { scenarioId, transition: psychResultTransition } : null,
-      );
-
-      // 冻结一份心理轨迹，结束演练时写进快照
+    // 落地：打字机追平全文后，才把这一轮正式写进 store，UI 随之切到真实气泡。
+    const settle = () => {
+      if (settled || !pending) return;
+      settled = true;
+      if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
+      const { result, transition, psychSnapshot } = pending;
+      setStageNotice(transition ? { scenarioId, transition } : null);
       psychSnapshotRef.current = psychSnapshot;
-
-      // 注入 turn
       store.appendTurn({
         nodeIndex: store.currentNodeIndex,
         userText: text,
@@ -227,23 +197,116 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
         nextNodeIndex: result.nextNodeIndex,
         isTerminal: result.isTerminal,
       });
+      setRevealedText('');
+      setReplyStreaming(false);
+      setTyping(false);
+      if (result.isTerminal) {
+        store.finishDrill(psychSnapshotRef.current ?? undefined);
+      }
+    };
 
-      // 打字机/多气泡动画结束后切换状态
-      const fullLen = result.scammerReply.length;
-      // 有节奏信息时，按节奏实际播放时长计时；否则沿用原估算
-      const animationMs = rhythm
-        ? Math.min(20000, computeRhythmDuration(rhythm))
-        : Math.min(3000, fullLen * 40 + 200);
-      typewriterTimerRef.current = setTimeout(() => {
-        setTyping(false);
-        if (result.isTerminal) {
-          store.finishDrill(psychSnapshotRef.current ?? undefined);
+    // 打字机泵：每 tick 吐一个字；追平后若生成已结束就落地，否则放慢轮询等更多 chunk。
+    const pump = () => {
+      const target = targetRef.current;
+      if (revealedLenRef.current < target.length) {
+        // 用纯函数推进一个字：显示速度只跟 tick 走，与 SSE 生成速度解耦
+        const next = advanceTypewriter(target, revealedLenRef.current);
+        revealedLenRef.current = next.revealedLen;
+        setRevealedText(next.text);
+        setReplyStreaming(true);
+        typewriterTimerRef.current = setTimeout(pump, TYPEWRITER_CHAR_MS);
+        return;
+      }
+      // 已显示追平当前 target：生成结束才落地，否则放慢轮询等更多 chunk
+      if (generationDone) {
+        settle();
+        return;
+      }
+      typewriterTimerRef.current = setTimeout(pump, TYPEWRITER_CHAR_MS * 2);
+    };
+
+    try {
+      // 组装对话历史（WP14：让 LLM 记住上下文，避免"失忆式"重复机械）
+      const history: string[] = [];
+      for (const t of store.turns.slice(-6)) {
+        history.push(`用户：${t.userText}`);
+        history.push(`你（${persona.name}）：${t.scammerReply}`);
+      }
+      const submitLearner = getLearnerPersona(learnerId);
+
+      // 起手先空转一段：顶栏显示"对方正在输入…"、气泡显示三点，像真人在组织措辞。
+      typewriterTimerRef.current = setTimeout(pump, TYPEWRITER_LEAD_MS);
+
+      // AI 优先：配置了任何凭据就让台词完全由模型生成，心理引擎让位；
+      // 只有纯离线时才走本地心理引擎/规则句库。
+      const useAI = llmReady === true;
+      let result: TurnResult;
+      let transition: StageTransition | null = null;
+      let psychSnapshot: PsychologySnapshot | null = null;
+
+      if (useAI) {
+        result = await runTurn({
+          scenarioId,
+          nodeIndex: store.currentNodeIndex,
+          userText: text,
+          stays: store.stayCount,
+          maxTurns: store.maxTurns,
+          personaId: safePersonaId,
+          learnerId,
+          learnerDirection: submitLearner.direction,
+          history,
+          onChunk: (chunk) => { targetRef.current += chunk; },
+        });
+      } else if (psychStore.enabled && psychStore.psychologyState) {
+        const psychResult = await runTurnWithPsychology(
+          psychStore.psychologyState,
+          text,
+          psychStore.contextMemory ?? undefined,
+          { scenarioId, maxTurns: store.maxTurns },
+        );
+        result = toLegacyTurnResult(psychResult, text);
+        transition = psychResult.transition ?? null;
+        const after = psychResult.psychologyState;
+        psychSnapshot = {
+          history: after.history,
+          finalEmotionVector: after.emotionVector,
+          committedAmount: after.committedAmount,
+        };
+        psychStore.setPsychologyState(after);
+        if (psychResult.contextMemory) {
+          psychStore.setContextMemory(psychResult.contextMemory);
+        } else if (psychStore.contextMemory) {
+          psychStore.setContextMemory(updateContextMemory(psychStore.contextMemory, text));
         }
-      }, animationMs);
+        targetRef.current = result.scammerReply;
+      } else {
+        result = await runTurn({
+          scenarioId,
+          nodeIndex: store.currentNodeIndex,
+          userText: text,
+          stays: store.stayCount,
+          maxTurns: store.maxTurns,
+          personaId: safePersonaId,
+          learnerId,
+          learnerDirection: submitLearner.direction,
+          history,
+        });
+        targetRef.current = result.scammerReply;
+      }
+
+      // 兜底：SSE 静默降级到本地时 onChunk 不会被调用，这里补上全文。
+      if (!targetRef.current) targetRef.current = result.scammerReply;
+      pending = { result, transition, psychSnapshot };
+      generationDone = true;
+      // 若打字机因等待更多 chunk 而停着，唤醒它去追平并落地。
+      if (!settled) pump();
     } catch {
+      if (typewriterTimerRef.current) clearTimeout(typewriterTimerRef.current);
+      setRevealedText('');
+      setReplyStreaming(false);
       setTyping(false);
     }
-  }, [input, typing, store, scenarioId, psychStore, learnerId, persona.name, personaId]);
+  }, [input, typing, store, scenarioId, psychStore, learnerId, persona.name, personaId, llmReady]);
 
   if (!scenario) {
     return <div className="p-8 text-center text-muted-foreground">场景不存在。</div>;
@@ -358,6 +421,7 @@ export function ChatStream({ scenarioId, blind = false, personaId, learnerId, ma
           config={displayChannel}
           messages={messages}
           typing={typing}
+          streamText={revealedText}
           notice={notice}
           composer={composer}
           height={720}

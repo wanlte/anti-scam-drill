@@ -1,7 +1,7 @@
 'use client';
 
 import type { PhoneMessage } from '@/lib/phone/types';
-import { ChatAvatar, TypingDots, useAutoScroll, type ChatSkinProps } from './shared';
+import { ChatAvatar, TypingDots, StreamingText, useAutoScroll, type ChatSkinProps } from './shared';
 import { MessageBody } from './WeChatSkin';
 
 /**
@@ -21,10 +21,10 @@ const MK = {
   theirs: '#ffffff',
 } as const;
 
-export function MarketplaceSkin({ config, messages, typing, notice, composer }: ChatSkinProps) {
+export function MarketplaceSkin({ config, messages, typing, streamText = '', notice, composer }: ChatSkinProps) {
   // 空列表时用一个固定时间即可：服务端与客户端必须算出同一结果，绝不能在渲染里读 Date.now()
   const lastAt = messages.length ? messages[messages.length - 1].at : 0;
-  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}`);
+  const scroller = useAutoScroll(`${messages.length}:${typing ? 1 : 0}:${streamText.length}`);
   const meAvatar = '我';
   const themAvatar = config.avatar ?? config.title;
 
@@ -103,7 +103,9 @@ export function MarketplaceSkin({ config, messages, typing, notice, composer }: 
           <div className="mb-3 flex gap-2">
             <ChatAvatar label={themAvatar} size={36} radius={18} />
             <div className="px-[13px] py-[11px]" style={{ borderRadius: '4px 18px 18px 18px', background: MK.theirs }}>
-              <TypingDots />
+              {streamText
+                ? <StreamingText text={streamText} className="text-[15px] leading-[1.42] text-[#1c1c1e]" />
+                : <TypingDots />}
             </div>
           </div>
         )}
