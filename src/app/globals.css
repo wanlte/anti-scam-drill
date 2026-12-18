@@ -347,6 +347,16 @@ body::after {
   background: rgba(22, 21, 27, 0.06);
   /* display 交给 Tailwind 的 hidden/sm:flex 控制，两套导航互斥 */
 }
+
+/* 移动端顶部导航：横向可滑动，隐藏滚动条但保留惯性滚动 */
+.mobile-tab-scroll {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE / 旧 Edge */
+  -webkit-overflow-scrolling: touch;
+}
+.mobile-tab-scroll::-webkit-scrollbar {
+  display: none; /* Chrome / Safari */
+}
 header[data-header-theme='dark'] .nav-pill {
   background: rgba(255, 255, 255, 0.08);
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Home, Keyboard, Milestone, Settings, ShieldAlert, Swords } from 'lucide-react';
+import { Home, Keyboard, Milestone, Repeat2, Settings, ShieldAlert, Swords } from 'lucide-react';
 
 // 顶部导航：Lucian #321 胶囊轨道 + 弹性滑动指示块 + 色块覆盖转场。
 // 左：棋子标 + 名；中：胶囊导航（介绍/演练场/反转场/测试卷/复盘）+ 求助 danger 常驻；右：设置齿轮。
@@ -11,16 +11,17 @@ import { Home, Keyboard, Milestone, Settings, ShieldAlert, Swords } from 'lucide
 // 移动端复用同一条顶部栏：隐藏品牌文字与胶囊，直接放入 4 个主 tab。
 
 const NAV = [
-  { href: '/about', label: '介绍' },
-  { href: '/', label: '演练场' },
+  { href: '/', label: '介绍' },
+  { href: '/train', label: '演练场' },
   { href: '/reverse-field', label: '反转场' },
   { href: '/quiz', label: '测试卷' },
   { href: '/scorecard', label: '复盘' },
 ];
 
 const MOBILE_TABS = [
-  { href: '/', label: '演练场', icon: Home },
-  { href: '/reverse-field', label: '反转场', icon: Swords },
+  { href: '/', label: '介绍', icon: Home },
+  { href: '/train', label: '演练场', icon: Swords },
+  { href: '/reverse-field', label: '反转场', icon: Repeat2 },
   { href: '/quiz', label: '测试卷', icon: Keyboard },
   { href: '/scorecard', label: '复盘', icon: Milestone },
   { href: '/safecall', label: '求助', icon: ShieldAlert, danger: true },
@@ -139,7 +140,7 @@ export function AppHeader() {
 
         <nav
           aria-label="移动端主导航"
-          className="flex h-14 min-w-0 flex-1 items-stretch justify-end md:hidden"
+          className="mobile-tab-scroll flex h-14 min-w-0 flex-1 items-stretch justify-start gap-0.5 overflow-x-auto md:hidden"
         >
           {MOBILE_TABS.map((item) => {
             const active = isActive(item.href);
@@ -149,16 +150,14 @@ export function AppHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`inline-flex min-w-0 flex-1 items-center justify-center gap-1 border-b-2 px-0.5 text-xs transition-colors ${
+                className={`inline-flex min-w-[66px] shrink-0 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-2 text-xs transition-colors ${
                   active
                     ? 'border-[var(--moon-faint)] text-[var(--moon)]'
                     : 'border-transparent text-[var(--moon-faint)] hover:text-[var(--moon)]'
                 } ${item.danger ? 'text-[var(--danger)]' : ''}`}
               >
-                <span className="hidden min-[360px]:inline-flex" aria-hidden>
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                </span>
-                <span className="truncate">{item.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                <span>{item.label}</span>
               </Link>
             );
           })}
