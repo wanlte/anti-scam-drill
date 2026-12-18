@@ -10,9 +10,12 @@ function isBrowser(): boolean {
 export function loadPsychologyEnabled(): boolean {
   if (!isBrowser()) return false;
   try {
-    return window.localStorage.getItem(KEY) === '1';
+    // 默认开启：只有用户显式关闭（写入 '0'）时才返回关闭状态。
+    // 无记录（首次进入）或旧数据都视为开启。
+    return window.localStorage.getItem(KEY) !== '0';
   } catch {
-    return false;
+    // 隐私模式等无法读取时，保持默认开启
+    return true;
   }
 }
 

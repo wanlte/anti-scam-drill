@@ -20,9 +20,10 @@ interface PsychologyStore {
 }
 
 export const usePsychologyStore = create<PsychologyStore>((set, get) => ({
-  enabled: false,
-  psychologyState: null,
-  contextMemory: null,
+  // 默认开启：首屏即为启用态，避免 hydrate 前 ChatStream 走到半路拿到 null。
+  enabled: true,
+  psychologyState: createInitialPsychologyState(),
+  contextMemory: createEmptyMemory(),
 
   setEnabled: (enabled) => set(() => {
     const hasState = !!get().psychologyState;
@@ -39,7 +40,11 @@ export const usePsychologyStore = create<PsychologyStore>((set, get) => ({
 
   hydrate: () => {
     const enabled = loadPsychologyEnabled();
-    if (!enabled) return;
+    if (!enabled) {
+      // 用户显式关闭过：同步 store 开关（保留 state，便于重新打开后续跑）
+      set({ enabled: false });
+      return;
+    }
     set({
       enabled: true,
       psychologyState: get().psychologyState ?? createInitialPsychologyState(),
